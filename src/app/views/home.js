@@ -76,7 +76,7 @@
       <strong class="hero-amount">${WR.money(m.expense)}</strong>
       <div class="hero-split">
         <span><small>الدخل</small><b>${WR.money(m.income)}</b></span>
-        ${m.income ? `<span><small>${m.net >= 0 ? 'باقيلك من دخلك' : (isCurrent ? 'صرفك زايد هالشهر!' : 'صرفك زايد بهالشهر!')}</small><b class="${m.net < 0 ? 'neg' : ''}">${WR.money(Math.abs(m.net))}</b></span>`
+        ${m.income ? `<span><small>${m.net >= 0 ? 'الباقي بعد المصروف' : (isCurrent ? 'صرفك زايد هالشهر!' : 'صرفك زايد بهالشهر!')}</small><b class="${m.net < 0 ? 'neg' : ''}">${WR.money(Math.abs(m.net))}</b></span>`
           : `<span><small>رصيدك الكلي الآن</small><b>${WR.money(b.total)}</b></span>`}
       </div>
       ${m.budgetTotal ? `<div class="hero-budget">
