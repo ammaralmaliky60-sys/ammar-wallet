@@ -2,9 +2,6 @@
 (function (WR) {
   'use strict';
   const L = window.WRLedger, F = window.WRFormat;
-  // Short month names for chart axes ("تشرين" alone would be ambiguous).
-  const SHORT_MONTHS = ['ك2', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'ت1', 'ت2', 'ك1'];
-
   function filter(app) {
     const period = F.periodByKey(app.monthKey, app.state.settings.monthStartDay), previous = app.reportFilter;
     if (!previous || previous.key !== app.monthKey) {
@@ -48,23 +45,9 @@
   function reportData(app) {
     const state = app.state, key = app.monthKey, f = filter(app);
     const basePeriod = F.periodByKey(key, state.settings.monthStartDay), m = summary(state, key, f, basePeriod);
-    const previous = summary(state, F.shiftKey(key, -1), f, basePeriod);
-    const previousByCategory = new Map(previous.categories.map(c => [c.id, c.spent]));
-    const cmp = m.categories.map(c => ({ ...c, previous: previousByCategory.get(c.id) || 0,
-      delta: c.spent - (previousByCategory.get(c.id) || 0) }))
-      .filter(c => c.spent || c.previous).sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
-    const tr = [];
-    for (let i = 5; i >= 0; i--) {
-      const monthKey = F.shiftKey(key, -i), item = summary(state, monthKey, f, basePeriod);
-      tr.push({ key: monthKey, income: item.income, expense: item.expense });
-    }
-    const expenseByDate = new Map();
-    for (const t of m.list) if (t.type === 'expense') expenseByDate.set(t.date, (expenseByDate.get(t.date) || 0) + t.amount);
-    const days = [];
-    for (let date = m.from; date <= m.to; date = F.addDays(date, 1)) days.push({ date, amount: expenseByDate.get(date) || 0 });
     const incomeSources = L.incomeBySource(state, key, m.list);
     const extraIncome = L.additionalIncome(state, key, m.list);
-    return { f, m, cmp, tr, days, incomeSources, extraIncome };
+    return { f, m, incomeSources, extraIncome };
   }
 
   function extraIncomeCard({ total, groups }) {
@@ -78,33 +61,6 @@
     </section>`;
   }
 
-  /** Daily spending: one hue, day 1 on the right (reading direction), hover/focus titles, table fallback. */
-  function dailyChart(days, digits) {
-    const max = Math.max(1, ...days.map(d => d.amount)), W = 620, H = 160, gap = 2, bw = (W - gap * (days.length - 1)) / days.length;
-    const bars = days.map((d, i) => {
-      const h = d.amount ? Math.max(3, Math.round(d.amount / max * (H - 8))) : 0, x = W - (i + 1) * bw - i * gap;
-      return `<rect x="${x.toFixed(1)}" y="${H - h}" width="${bw.toFixed(1)}" height="${h}" rx="3" class="bar"><title>${WR.safe(F.dateLabel(d.date, { digits }))}: ${WR.safe(WR.moneyText(d.amount))}</title></rect>`;
-    }).join('');
-    // Ticks on days 1, 8, 15, 22, 29 of the month (the last day is left out when it would crowd day 29).
-    const ticks = days.map((d, i) => ({ d, i })).filter(({ i }) => i % 7 === 0 || (i === days.length - 1 && i % 7 > 2))
-      .map(({ d, i }) => `<text x="${(W - (i + 0.5) * bw - i * gap).toFixed(1)}" y="${H + 16}" text-anchor="middle">${WR.safe(F.dateLabel(d.date, { digits }).split(' ')[0])}</text>`).join('');
-    return `<svg class="chart" viewBox="0 -4 ${W} ${H + 24}" role="img" aria-label="الصرف اليومي خلال الفترة المحددة"><line x1="0" x2="${W}" y1="${H}" y2="${H}" class="axis"/>${bars}${ticks}</svg>`;
-  }
-  /** Income vs spending for the last 6 months: two series, legend + values in titles. */
-  function trendChart(rows, s) {
-    const max = Math.max(1, ...rows.flatMap(r => [r.income, r.expense])), W = 620, H = 150, group = W / rows.length, bw = Math.min(26, group / 3);
-    const g = rows.map((r, i) => {
-      const cx = W - (i + 0.5) * group;
-      const bar = (v, dx, cls, label) => { const h = v ? Math.max(3, Math.round(v / max * (H - 8))) : 0;
-        return `<rect x="${(cx + dx).toFixed(1)}" y="${H - h}" width="${bw}" height="${h}" rx="3" class="${cls}"><title>${label}: ${WR.safe(WR.moneyText(v))}</title></rect>`; };
-      const title = SHORT_MONTHS[F.AR_MONTHS.indexOf(F.periodTitle(r.key, s.monthStartDay, s.digits).replace(/ \S+$/, ''))];
-      return bar(r.income, 1, 'bar-income', 'الدخل') + bar(r.expense, -bw - 1, 'bar-expense', 'المصروف') +
-        `<text x="${cx.toFixed(1)}" y="${H + 16}" text-anchor="middle">${WR.safe(title)}</text>`;
-    }).join('');
-    return `<div class="legend"><span><i class="sw-income"></i>الدخل</span><span><i class="sw-expense"></i>المصروف</span></div>
-      <svg class="chart" viewBox="0 -4 ${W} ${H + 24}" role="img" aria-label="الدخل والمصروف لآخر 6 أشهر"><line x1="0" x2="${W}" y1="${H}" y2="${H}" class="axis"/>${g}</svg>`;
-  }
-
   function closedMonthCard(app) {
     const months = app.state.closings?.months || [];
     const month = months.find(row => row.start.slice(0,7) === app.monthKey);
@@ -113,7 +69,7 @@
       return last && app.monthKey === app.currentKey() ? `<button class="btn ghost" data-action="last-closing">خلاصة آخر شهر · ${WR.safe(last.end)}</button>` : '';
     }
     const action = month.open ? 'إغلاق بعد التصحيح' : 'إعادة فتح الشهر';
-    const header = `<header class="card-head"><h2>خلاصة الشهر</h2><button type="button" class="btn small ghost" data-action="toggle-closing" data-start="${month.start}">${action}</button></header>
+    const header = `<header class="card-head"><h2>خلاصة آخر شهر</h2><button type="button" class="btn small ghost" data-action="toggle-closing" data-start="${month.start}">${action}</button></header>
       <p>من <bdi>${month.start}</bdi> إلى <bdi>${month.end}</bdi></p>`;
     if (month.open) return `<section class="card">${header}<p>الشهر مفتوح للتصحيح. بعد الإغلاق تتحدّث الخلاصة.</p></section>`;
     const currency = F.currency(month.currency);
@@ -145,17 +101,16 @@
   }
 
   function render(app) {
-    const s = app.state, key = app.monthKey, today = app.today(), digits = s.settings.digits;
-    const { f, m, cmp, days, tr, incomeSources, extraIncome } = reportData(app), selected = new Set(f.categories);
+    const s = app.state, key = app.monthKey;
+    const { f, m, extraIncome } = reportData(app), selected = new Set(f.categories);
     const period = F.periodByKey(key, s.settings.monthStartDay);
     const usedCategories = new Set(L.transactionsIn(s, key).filter(t => t.type === 'expense').map(t => t.categoryId));
     const categories = s.categories.filter(c => usedCategories.has(c.id) || selected.has(c.id) || !c.archived);
     const filtered = selected.size || f.from !== period.start || f.to !== period.end;
-    const spentDays = days.filter(d => F.daysBetween(d.date, today) >= 0).length || 1;
     const rate = m.income ? Math.round(m.net / m.income * 100) : null;
     const netText = selected.size ? `مصروف ${selected.size} ${selected.size === 1 ? 'فئة محددة' : 'فئات محددة'}` :
       !m.income ? 'بعدك ما سجّلت دخل' : m.net > 0 ? `باقيلك ${rate}% من دخلك` : m.net < 0 ? (key === app.currentKey() ? 'صرفك زايد هالشهر!' : 'صرفك زايد بهالشهر!') : 'صرفك كدّ دخلك';
-    return WR.pageHead('التقارير', 'وين راحت فلوسك هذا الشهر، وكيف تقارن بما قبله.',
+    return WR.pageHead('التقارير', 'ملخص الفئات والدخل الإضافي وخلاصة آخر شهر.',
       '<button type="button" class="btn primary" data-action="export-pdf">' + WR.icon('download') + 'PDF</button>') +
       WR.monthBar() + closedMonthCard(app) +
       `<section class="card report-filters" aria-label="تصفية التقرير">
@@ -170,30 +125,13 @@
           ${categories.map(c => `<button type="button" class="fchip" data-action="report-category" data-id="${WR.safe(c.id)}" aria-pressed="${selected.has(c.id)}" style="--c:${c.color}">${WR.icon(c.icon)}${WR.safe(c.name)}</button>`).join('')}
         </div>
       </section>` +
-      `<section class="card"><div class="kpis kpis-3">
-        <div><span>الدخل</span><b class="pos">${WR.money(m.income)}</b></div>
-        <div><span>المصروف</span><b class="neg">${WR.money(m.expense)}</b></div>
-        <div><span>الصافي</span><b>${WR.money(m.net, { sign: m.net > 0 ? '+' : m.net < 0 ? '−' : '' })}</b></div></div>
-        <p class="net-note"><span class="pill" data-tone="${selected.size || !m.income ? 'muted' : m.net >= 0 ? 'ok' : 'over'}">${WR.icon(selected.size || !m.income ? 'clock' : m.net >= 0 ? 'check' : 'alert')}${netText}</span></p></section>
-      ${selected.size ? '' : extraIncomeCard(extraIncome)}
-      ${incomeSources.length ? `<section class="card"><header class="card-head"><h2>الدخل حسب المصدر</h2><span class="muted">${WR.money(m.income)}</span></header>
-        <div class="compare">${incomeSources.map(({ name, amount }) => `<div class="compare-row">
-          <span class="bar-name">${WR.safe(name)}</span><span class="compare-now">${WR.money(amount)}</span></div>`).join('')}</div></section>` : ''}
-      <div class="report-grid">
-        <section class="card"><header class="card-head"><h2>وين راحت فلوسك؟</h2><span class="muted">${WR.money(m.expense)}</span></header>
-          ${m.ranked.length ? WR.categoryBars(m.ranked, m.expense) + '<p class="hint">اضغط على أي فئة لعرض حركاتها.</p>' : WR.empty('pie', 'لا يوجد مصروف في هذا الشهر', 'عند تسجيل مصروف يظهر هنا توزيعه على الفئات.')}</section>
-        <section class="card"><header class="card-head"><h2>مقارنة بالفترة نفسها من الشهر السابق</h2></header>
-          ${cmp.length ? `<div class="compare">${cmp.map(c => `<div class="compare-row">
-            <span class="bar-name"><i style="--c:${c.color}">${WR.icon(c.icon)}</i>${WR.safe(c.name)}</span>
-            <span class="compare-now">${WR.money(c.spent)}</span>
-            <span class="pill" data-tone="${c.delta > 0 ? 'over' : c.delta < 0 ? 'ok' : 'muted'}">${c.delta ? WR.icon(c.delta > 0 ? 'expense' : 'income') + (c.delta > 0 ? 'زاد ' : 'قلّ ') + WR.money(Math.abs(c.delta)) : 'بدون تغيير'}</span></div>`).join('')}</div>`
-            : WR.empty('trend', 'لا توجد بيانات للمقارنة', 'تظهر المقارنة عندما يكون هناك مصروف في هذا الشهر أو الذي قبله.')}</section>
-        <section class="card"><header class="card-head"><h2>الصرف اليومي</h2><span class="muted">متوسط ${WR.money(Math.round(m.expense / spentDays))} يومياً</span></header>
-          ${dailyChart(days, digits)}</section>
-        <section class="card"><header class="card-head"><h2>آخر 6 أشهر</h2></header>${trendChart(tr, s.settings)}
-          <table class="sr-only"><caption>الدخل والمصروف لآخر 6 أشهر</caption><tr><th>الشهر</th><th>الدخل</th><th>المصروف</th></tr>
-          ${tr.map(r => `<tr><td>${WR.safe(F.periodTitle(r.key, s.settings.monthStartDay, digits))}</td><td>${WR.safe(WR.moneyText(r.income))}</td><td>${WR.safe(WR.moneyText(r.expense))}</td></tr>`).join('')}</table></section>
-      </div>`;
+      `<section class="card"><header class="card-head"><h2>تقرير الفئات</h2><span class="muted">${WR.money(m.expense)}</span></header>
+        <div class="kpis kpis-3"><div><span>الدخل</span><b class="pos">${WR.money(m.income)}</b></div>
+          <div><span>المصروف</span><b class="neg">${WR.money(m.expense)}</b></div>
+          <div><span>الصافي</span><b>${WR.money(m.net, { sign: m.net > 0 ? '+' : m.net < 0 ? '−' : '' })}</b></div></div>
+        <p class="net-note"><span class="pill" data-tone="${selected.size || !m.income ? 'muted' : m.net >= 0 ? 'ok' : 'over'}">${WR.icon(selected.size || !m.income ? 'clock' : m.net >= 0 ? 'check' : 'alert')}${netText}</span></p>
+        ${m.ranked.length ? WR.categoryBars(m.ranked, m.expense) + '<p class="hint">اضغط على أي فئة لعرض حركاتها.</p>' : WR.empty('pie', 'لا يوجد مصروف في هذا الشهر', 'عند تسجيل مصروف يظهر هنا توزيعه على الفئات.')}</section>
+      ${selected.size ? '' : extraIncomeCard(extraIncome)}`;
   }
 
   const TYPE_LABEL = { expense: 'مصروف', income: 'دخل', transfer: 'تحويل' };
