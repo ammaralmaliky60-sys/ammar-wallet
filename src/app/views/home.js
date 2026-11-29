@@ -63,6 +63,7 @@
   function render(app) {
     const s = app.state, today = app.today(), key = app.monthKey, isCurrent = key === app.currentKey();
     const m = L.monthSummary(s, key, { today }), b = L.balances(s);
+    const unified = L.unifiedWallet(s), { available, reserved } = L.walletTotals(s, b);
     const recent = L.sortNewest(L.transactionsIn(s, key)).slice(0, 5);
     const income = isCurrent ? L.incomeStatus(s, key, { today }) : [];
     const pending = income.filter(x => x.status !== 'received');
@@ -76,7 +77,7 @@
       <strong class="hero-amount">${WR.money(m.expense)}</strong>
       <div class="hero-split">
         <span><small>الدخل</small><b>${WR.money(m.income)}</b></span>
-        ${m.income ? `<span><small>${m.net >= 0 ? 'الباقي بعد المصروف' : (isCurrent ? 'صرفك زايد هالشهر!' : 'صرفك زايد بهالشهر!')}</small><b class="${m.net < 0 ? 'neg' : ''}">${WR.money(Math.abs(m.net))}</b></span>`
+        ${m.income ? `<span><small>${m.net >= 0 ? 'المتاح بعد المصروف' : (isCurrent ? 'صرفك زايد هالشهر!' : 'صرفك زايد بهالشهر!')}</small><b class="${m.net < 0 ? 'neg' : ''}">${WR.money(m.net >= 0 ? (unified ? available : m.net) : Math.abs(m.net))}</b></span>`
           : `<span><small>رصيدك الكلي الآن</small><b>${WR.money(b.total)}</b></span>`}
       </div>
       ${m.budgetTotal ? `<div class="hero-budget">
@@ -99,8 +100,6 @@
         <button type="button" class="btn small ghost" data-action="income-history" aria-haspopup="dialog">كل الأشهر</button></header>
       ${additionalIncomeRows(s, key)}
     </section>`;
-    const unified = L.unifiedWallet(s);
-    const { available, reserved } = L.walletTotals(s, b);
     const hasReserve = s.accounts.some(a => !a.archived && a.reserveTarget !== undefined);
     const accounts = `<section class="card ${unified ? 'home-wallet' : ''}">
       <header class="card-head"><h2>${unified ? 'فلوسي' : 'أرصدتك الآن'}</h2>
