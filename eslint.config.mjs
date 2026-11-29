@@ -38,7 +38,7 @@ export default [
     languageOptions: { sourceType: 'commonjs' }
   },
   {
-    files: ['sw.js'],
+    files: ['sw.js', 'push/onesignal/OneSignalSDKWorker.js'],
     languageOptions: { globals: { ...globals.serviceworker } }
   }
 ];

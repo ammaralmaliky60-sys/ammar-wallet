@@ -76,12 +76,13 @@ const ASSETS = [
   './src/app/views/transactions.js?v=3.2.4',
   './src/app/views/budget.js?v=0.056',
   './src/app/views/reports.js?v=1.2.1',
-  './src/app/views/settings.js?v=1.5.5',
+  './src/app/views/settings.js?v=1.5.8',
   './src/app/views/onboarding.js?v=3.2.4',
   './src/app/effects.js?v=1.4.2',
   './src/app/motion.js?v=1.4.2',
   './src/app/motion-beta.js?v=1.0.0',
   './src/app/notifications.js?v=1.5.6',
+  './src/app/broadcast.js?v=1.0.0',
   './src/app/start.js?v=3.0.0'
 ];
 

@@ -48,6 +48,12 @@
         <div class="seg appearance-options" role="group" aria-label="المظهر">${[['auto', 'phone', 'حسب الجهاز'], ['classic', 'sun', 'فاتح'], ['night', 'moon', 'داكن']].map(([v, icon, label]) =>
           `<button type="button" data-action="set-theme" data-id="${v}" aria-pressed="${theme === v}">${WR.icon(icon)}${label}</button>`).join('')}</div></section>
 
+      <section class="card"><header class="card-head"><h2>إشعارات الهاتف</h2></header>
+        <p class="muted">استقبل إعلانات وتحديثات دبّرها حتى عند إغلاق التطبيق. اختيارية؛ لا تُرسل أي بيانات مالية إلى خدمة الإشعارات، وقد تعالج الخدمة معرّف الاشتراك وبيانات الجهاز اللازمة للتوصيل.</p>
+        <p id="broadcastStatus" class="muted" role="status">جارٍ التحقق من الخدمة…</p>
+        <div class="btn-row"><button type="button" class="btn primary" id="broadcastEnable" disabled>تفعيل الإشعارات</button>
+          <button type="button" class="btn ghost" id="broadcastDisable" disabled>إيقاف الإشعارات</button></div>
+      </section>
       <section class="card"><header class="card-head"><h2>الميزات التجريبية</h2></header>
         <label class="motion-beta-setting"><span><b>الانتقالات الحركية الجديدة — Beta</b><small>DABBIRHA — Motion Identity Beta 1.0</small></span>
           <input type="checkbox" role="switch" id="motionBetaToggle" ${WR.motionBeta?.enabled() ? 'checked' : ''}></label>
@@ -63,6 +69,7 @@
   }
 
   function bind(root) {
+    WR.broadcast?.bind(root);
     const beta = root.querySelector('#motionBetaToggle');
     beta?.addEventListener('change', () => {
       const persisted = WR.motionBeta?.setEnabled(beta.checked);
