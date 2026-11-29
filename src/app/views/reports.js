@@ -124,6 +124,8 @@
     const usedCategories = new Set(L.transactionsIn(s, key).filter(t => t.type === 'expense').map(t => t.categoryId));
     const categories = s.categories.filter(c => usedCategories.has(c.id) || selected.has(c.id) || !c.archived);
     const filtered = selected.size || f.from !== period.start || f.to !== period.end;
+    const spendingNotice = selected.size ? '' : !m.income ? 'بعدك ما سجّلت دخل' : m.expense > m.income ? (key === app.currentKey() ? 'صرفك زايد هالشهر!' : 'صرفك زايد بهالشهر!') : '';
+    const spendingTone = !m.income ? 'muted' : 'over';
     const view = app.reportView || 'categories';
     const tabs = `<nav class="report-tabs rp-tabs" aria-label="أنواع التقارير">
       <button type="button" class="${view === 'categories' ? 'active' : ''}" data-action="report-view" data-view="categories" aria-pressed="${view === 'categories'}">${WR.icon('pie')}الفئات</button>
@@ -155,6 +157,7 @@
           <button type="button" class="rp-compare" data-action="report-compare">${WR.icon('chart')}مقارنة الأشهر</button></header>
         <p class="rp-big">${selected.size ? WR.money(m.expense) : WR.money(walletNow)}</p>
         <p class="rp-meter-label"><span>${selected.size ? selectionLabel : 'الرصيد الحالي حسب سجلاتك — لا يتغير بتصفية الفترة'}</span></p>
+        ${spendingNotice ? `<p class="net-note"><span class="pill" data-tone="${spendingTone}">${WR.icon(!m.income ? 'clock' : 'alert')}${spendingNotice}</span></p>` : ''}
         ${!selected.size && m.income ? `<div class="rp-meter" role="img" aria-label="صرفت ${spentShare}% من الدخل"><i style="width:${Math.min(100, spentShare)}%"${spentShare > 100 ? ' data-over' : ''}></i></div>
         <p class="rp-meter-label"><span>صرفت <b dir="ltr">${spentShare}%</b> من الدخل</span></p>` : ''}
         <div class="rp-stats">
