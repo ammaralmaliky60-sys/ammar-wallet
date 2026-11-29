@@ -337,3 +337,14 @@ body[data-theme="dark"] :is(.cinematic-bars i, .cinematic-progress i) { backgrou
 .month-countdown strong, .month-countdown small { display: block; }
 .month-countdown strong { font-size: 1rem; }
 .month-countdown small { margin-top: 3px; color: var(--text-muted); }
+
+.home-wallet { padding: 12px 14px !important; }
+.home-wallet .card-head { margin-bottom: 8px; }
+.home-wallet .balances { gap: 5px; }
+.home-wallet .balance.total { padding: 8px 10px; }
+.home-wallet .balance.total > b { font-size: clamp(18px, 2.4vw, 25px); }
+.home-wallet .month-countdown { margin-top: 5px; padding: 8px 10px; gap: 8px; }
+.home-wallet .month-countdown-icon { flex-basis: 32px; width: 32px; height: 32px; border-radius: 10px; }
+.home-wallet .month-countdown-icon .ic { width: 17px; height: 17px; }
+.home-wallet .month-countdown strong { font-size: .86rem; }
+.home-wallet .month-countdown small { font-size: .72rem; }
