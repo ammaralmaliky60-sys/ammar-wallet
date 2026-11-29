@@ -40,7 +40,7 @@
 
   // Spring response only, never intercepting an action or delaying a save.
   document.addEventListener('click', event => {
-    if (!enabled()) return;
+    if (!enabled() || WR.motionBeta?.active()) return;
     const target = event.target.closest?.('.nav-item,.tab-add,[data-action="add"],.icon-btn,.bar-row,.budget-row');
     if (!target || target.matches(':disabled,[aria-disabled="true"]')) return;
     const icon = target.querySelector('.ic');
@@ -58,6 +58,7 @@
   const baseToast = WR.toast;
   WR.toast = (message, opts = {}) => {
     baseToast(message, opts);
+    if (WR.motionBeta?.active()) { WR.motionBeta.feedback(message, opts); return; }
     if (!enabled()) return;
     const toast = document.querySelector('#toast');
     if (!toast) return;

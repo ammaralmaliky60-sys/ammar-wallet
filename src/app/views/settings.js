@@ -46,6 +46,10 @@
         <div class="seg appearance-options" role="group" aria-label="المظهر">${[['auto', 'phone', 'حسب الجهاز'], ['classic', 'sun', 'فاتح'], ['night', 'moon', 'داكن']].map(([v, icon, label]) =>
           `<button type="button" data-action="set-theme" data-id="${v}" aria-pressed="${theme === v}">${WR.icon(icon)}${label}</button>`).join('')}</div></section>
 
+      <section class="card"><header class="card-head"><h2>الميزات التجريبية</h2></header>
+        <label class="motion-beta-setting"><span><b>الانتقالات الحركية الجديدة — Beta</b><small>DABBIRHA — Motion Identity Beta 1.0</small></span>
+          <input type="checkbox" role="switch" id="motionBetaToggle" ${WR.motionBeta?.enabled() ? 'checked' : ''}></label>
+        <p class="muted">اختيارية ومعطلة افتراضياً؛ لا تغيّر الحسابات أو النسخ الاحتياطية. تحترم تقليل الحركة في الجهاز.</p></section>
       <section class="card"><header class="card-head"><h2>بياناتك</h2></header>
         <p class="muted">نزّل نسخة احتياطية كل أسبوع واحفظها خارج الجوال. الاستعادة تستبدل كل البيانات الحالية.</p>
         <div class="btn-row"><button type="button" class="btn primary" data-action="backup">${WR.icon('download')}نسخة احتياطية</button>
@@ -57,6 +61,11 @@
   }
 
   function bind(root) {
+    const beta = root.querySelector('#motionBetaToggle');
+    beta?.addEventListener('change', () => {
+      const persisted = WR.motionBeta?.setEnabled(beta.checked);
+      if (persisted === false) WR.toast('تعذر حفظ تفضيل الحركة؛ يعمل لهذه الجلسة فقط.', {tone:'warn'});
+    });
     root.querySelector('#generalForm').onsubmit = e => {
       e.preventDefault();
       const f = Object.fromEntries(new FormData(e.target)), s = WR.app.state;

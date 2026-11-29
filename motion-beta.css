@@ -1,0 +1,69 @@
+/* DABBIRHA — Motion Identity Beta 1.0. Scoped motion; existing colors and layout stay intact. */
+.motion-beta-setting { display:flex; align-items:center; justify-content:space-between; gap:12px; cursor:pointer; }
+.motion-beta-setting > span { display:grid; gap:4px; min-width:0; }
+.motion-beta-setting small { color:var(--text-muted); }
+.motion-beta-setting input { flex:0 0 auto; width:22px; height:22px; accent-color:var(--brand-green); }
+body[data-motion-beta] {
+  --beta-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+body[data-motion-beta] #main :is(.card,.monthbar,.tx,.budget-row,.bar-row,.list-row) {
+  transform-origin:top left;
+}
+body[data-motion-beta] #main .money .num { display:inline-block; }
+body[data-motion-beta] .beta-play { animation:beta-visual var(--beta-duration,250ms) var(--beta-ease) var(--beta-delay,0ms) backwards !important; }
+@keyframes beta-visual {
+  from { transform:var(--beta-transform,none); opacity:var(--beta-opacity,1); }
+  to { transform:none; opacity:1; }
+}
+body[data-motion-beta] .motion-enter > *, body[data-motion-beta] .motion-enter .card,
+body[data-motion-beta] .tabbar .nav-item.active .ic, body[data-motion-beta][data-page="settings"] .nav-item.active[href="#settings"] .ic,
+body[data-motion-beta] #themeBtn .ic, body[data-motion-beta] .effect-selected .ic {
+  animation:none;
+}
+body[data-motion-beta] :is(.btn,.icon-btn,.fchip,.tab-add,.nav-item,.budget-row,.bar-row,.list-row,.tx) {
+  transition:transform 160ms var(--beta-ease),opacity 160ms var(--beta-ease),background-color 160ms var(--beta-ease),border-color 160ms var(--beta-ease);
+}
+body[data-motion-beta] :is(.btn,.icon-btn,.fchip,.tab-add,.nav-item,.budget-row,.bar-row,.list-row,.tx):active:not(:disabled) {
+  transform:scale(.98);
+}
+body[data-motion-beta] .beta-success-mark { flex:none; display:inline-grid; place-items:center; width:23px; height:23px; color:var(--brand-gold); }
+body[data-motion-beta] .beta-success-mark .ic { width:20px; height:20px; }
+body[data-motion-beta] #toast:has(.beta-success-mark)::before { display:none; }
+body[data-motion-beta] #toast { transition:opacity 180ms var(--beta-ease),transform 260ms var(--beta-ease); }
+body[data-motion-beta] dialog#sheet[open] { animation:beta-sheet-enter 290ms var(--beta-ease) both; }
+@keyframes beta-sheet-enter {
+  from { opacity:.55; transform:translateY(18px) scale(.985); }
+  to { opacity:1; transform:none; }
+}
+@media (max-width:899px) {
+  body[data-motion-beta] dialog#sheet[open] { animation-name:beta-sheet-mobile; }
+  @keyframes beta-sheet-mobile {
+    from { opacity:.8; transform:translateY(100%); }
+    to { opacity:1; transform:none; }
+  }
+}
+@supports (transition-behavior: allow-discrete) {
+  body[data-motion-beta] dialog#sheet {
+    opacity:0; transform:translateY(18px) scale(.985); pointer-events:none;
+    transition:opacity 180ms var(--beta-ease),transform 290ms var(--beta-ease),display 290ms allow-discrete,overlay 290ms allow-discrete;
+  }
+  body[data-motion-beta] dialog#sheet[open] { opacity:1; transform:none; pointer-events:auto; animation:none; }
+  body[data-motion-beta] dialog#sheet::backdrop {
+    opacity:0; pointer-events:none;
+    transition:opacity 180ms var(--beta-ease),display 290ms allow-discrete,overlay 290ms allow-discrete;
+  }
+  body[data-motion-beta] dialog#sheet[open]::backdrop { opacity:1; pointer-events:auto; }
+  @starting-style {
+    body[data-motion-beta] dialog#sheet[open] { opacity:.55; transform:translateY(18px) scale(.985); }
+    body[data-motion-beta] dialog#sheet[open]::backdrop { opacity:0; }
+  }
+  @media (max-width:899px) {
+    body[data-motion-beta] dialog#sheet { transform:translateY(100%); }
+    @starting-style { body[data-motion-beta] dialog#sheet[open] { transform:translateY(100%); } }
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  body[data-motion-beta] .beta-play,body[data-motion-beta] dialog#sheet,body[data-motion-beta] dialog#sheet::backdrop {
+    animation:none !important; transition:none !important;
+  }
+}

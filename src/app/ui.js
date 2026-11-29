@@ -34,6 +34,7 @@
    */
   WR.sheet = ({ title, subtitle = '', body, submitLabel = 'حفظ', onSubmit, secondary, onOpen, wide = false }) => {
     const dialog = $('#sheet');
+    const wasOpen = dialog.open;
     dialog.classList.toggle('wide', wide);
     dialog.innerHTML = `<form class="sheet" method="dialog" novalidate>
       <header class="sheet-head"><div><h2>${WR.safe(title)}</h2>${subtitle ? `<p>${WR.safe(subtitle)}</p>` : ''}</div>
@@ -56,6 +57,7 @@
     WR.wireAmounts(form);
     if (!dialog.open) dialog.showModal();
     onOpen?.(form, { close, showError });
+    WR.motionBeta?.sheetContent(form, wasOpen);
     return { close, form, showError };
   };
   WR.closeSheet = () => { const d = $('#sheet'); if (d.open) d.close(); };

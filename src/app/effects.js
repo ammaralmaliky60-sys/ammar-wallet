@@ -5,7 +5,7 @@
   const controls = '.btn,.icon-btn,.nav-item,.tab-add,.fchip,.tx,.list-row,.budget-row,.bar-row,.quick-amounts button,.seg>button,.toast-action,.brand,.mobile-brand';
   const feedback = new Set(), layers = new Map(), selections = new Map();
   let pageFrame = 0, pageTimer = 0, lastPage = document.body.dataset.page;
-  const enabled = () => !reduced.matches && !document.hidden;
+  const enabled = () => !reduced.matches && !document.hidden && !window.WR?.motionBeta?.active();
 
   function select(control) {
     if (!enabled() || !control.isConnected) return;
@@ -94,6 +94,7 @@
     selections.forEach((timer, control) => { clearTimeout(timer); control.classList.remove('effect-selected'); });
     selections.clear();
   }
+  document.addEventListener('dabbirha-motion-beta-change', event => { if (event.detail) clear(); });
   reduced.addEventListener?.('change', () => { if (reduced.matches) clear(); });
   function visibility() {
     document.body.toggleAttribute('data-effects-paused', document.hidden);

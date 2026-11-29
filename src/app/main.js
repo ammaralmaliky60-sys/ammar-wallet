@@ -92,6 +92,7 @@
     const hash = location.hash.slice(1);
     app.page = PAGES.includes(hash) ? hash : 'home';
     if (!app.monthKey) app.monthKey = app.currentKey();
+    const motionFrame = WR.motionBeta?.beforeRender($('#main'), document.body.dataset.page, app.page);
     document.body.dataset.page = app.page;
     renderNav();
     const view = WR.views[app.page];
@@ -103,6 +104,7 @@
     </footer>`;
     WR.wireAmounts(main);
     view.bind?.(main, app);
+    WR.motionBeta?.afterRender(main, motionFrame);
   }
   WR.render = render;
 
