@@ -79,7 +79,7 @@
     return true;
   }
   function refreshMonth() {
-    try { if (syncClosings()) render(); }
+    try { if (syncClosings()) render(); else WR.notifications?.refresh(); }
     catch (error) { WR.toast(error.message,{tone:'error'}); }
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshMonth(); });
@@ -105,6 +105,7 @@
     WR.wireAmounts(main);
     view.bind?.(main, app);
     WR.motionBeta?.afterRender(main, motionFrame);
+    WR.notifications?.refresh();
   }
   WR.render = render;
 

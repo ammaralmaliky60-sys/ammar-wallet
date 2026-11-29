@@ -486,6 +486,28 @@
       return { source, expected, received, amount, status };
     });
   }
+  /** Live reminders, calculated without writing to the financial ledger. */
+  function reminders(state, { today = F.today(), hour = new Date().getHours() } = {}) {
+    const result = [];
+    const key = currentKey(state, today);
+    // Check the next period too: a reminder one day before the first day
+    // of a new financial month must not be lost.
+    const upcoming = [...incomeStatus(state, key, { today }), ...incomeStatus(state, F.shiftKey(key, 1), { today })];
+    for (const item of upcoming) {
+      if (item.status === 'received') continue;
+      const days = F.daysBetween(today, item.expected);
+      if (days > 1) continue;
+      const source = item.source;
+      const label = incomeSourceName(state, { sourceId: source.id });
+      result.push({ id: 'income:' + source.id + ':' + item.expected + ':' + (days < 0 ? 'late:' + today : days), kind: 'income',
+        title: days === 1 ? 'غداً موعد ' + label : days === 0 ? 'اليوم موعد ' + label : 'موعد ' + label + ' مضى',
+        date: item.expected, sourceId: source.id, amount: source.amount, days });
+    }
+    if (hour >= 20 && !state.transactions.some(t => t.type === 'expense' && t.date === today)) {
+      result.push({ id: 'expense:' + today, kind: 'expense', title: 'لا تنسى تسجيل مصروفات اليوم', date: today });
+    }
+    return result;
+  }
   function groupIncome(state, list, additionalOnly) {
     const groups = new Map();
     for (const t of list) {
@@ -534,5 +556,5 @@
     removeCategory, removeIncomeSource, removeAccount, updateSettings,
     unifiedWallet, ensureWallet, walletTotals, moveReserve, balances, currentKey, transactionsIn, reserves, sortNewest,
     rollMonths, pendingClosing, closeMonth, setMonthOpen, monthSummary, incomeStatus, incomeBySource, additionalIncome, resolveIncomeSource, incomeSourceName,
-    SPOUSE_INCOME_NAME, isSpouseIncomeName, incomeEntryChoices, ensureIncomeEntrySource, monthlyIncomeSources, trend, dailyExpense, compare, budgetLevel };
+    SPOUSE_INCOME_NAME, isSpouseIncomeName, incomeEntryChoices, ensureIncomeEntrySource, monthlyIncomeSources, reminders, trend, dailyExpense, compare, budgetLevel };
 });
