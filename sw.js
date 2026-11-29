@@ -39,6 +39,7 @@ const ASSETS = [
   './splash.css?v=1.0.0',
   './motion-beta.css?v=1.0.0',
   './touch.css?v=1.0.0',
+  './financial-control.css?v=1.5.0',
   './fonts/dabburha/marhey-400-arabic.woff2',
   './fonts/dabburha/marhey-400-latin.woff2',
   './fonts/dabburha/rubik-400-arabic.woff2',
@@ -56,11 +57,11 @@ const ASSETS = [
 
   // App
   './src/app/version.js',
-  './src/app/splash.js?v=1.0.0',
+  './src/app/splash.js?v=1.5.0',
   './src/app/icons.js?v=3.0.5',
   './src/app/ui.js?v=1.4.2',
   './src/app/store.js?v=3.2.0',
-  './src/app/main.js?v=1.4.2',
+  './src/app/main.js?v=1.5.0',
   './src/app/views/entry.js?v=1.3.1',
   './src/app/views/home.js?v=1.2.0',
   './src/app/views/transactions.js?v=3.2.4',
