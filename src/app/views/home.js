@@ -67,7 +67,7 @@
     const message = days === 0 ? 'اليوم نهاية الشهر المالي، خلّها مسك الختام!' :
       days === 1 ? 'باقيلك يوم واحد ويخلص الشهر المالي، شدّ حيلك!' :
         `باقيلك ${count} يوم ويخلص الشهر المالي، بعدك تلحك ترتّب صرفك!`;
-    return `<aside class="month-countdown" role="status"><span class="month-countdown-icon">${WR.icon('calendar')}</span><span><strong>${message}</strong><small>رتّب الباقي وخلي صرفك محسوب.</small></span></aside>`;
+    return `<span class="month-countdown" role="status"><span class="month-countdown-icon">${WR.icon('calendar')}</span><span><strong>${message}</strong><small>رتّب الباقي وخلي صرفك محسوب.</small></span></span>`;
   }
 
   function render(app) {
@@ -112,7 +112,7 @@
     </section>`;
     const hasReserve = s.accounts.some(a => !a.archived && a.reserveTarget !== undefined);
     const accounts = `<section class="card ${unified ? 'home-wallet' : ''}">
-      <header class="card-head"><h2>${unified ? 'فلوسي' : 'أرصدتك الآن'}</h2>
+      <header class="card-head"><div class="wallet-heading"><h2>${unified ? 'فلوسي' : 'أرصدتك الآن'}</h2>${unified ? monthCountdown(app) : ''}</div>
         ${!unified ? `<a href="#settings" class="link">الحسابات${WR.icon('next')}</a>` : (hasReserve ? WR.reserveButton() : '')}</header>
       <div class="balances">
         <div class="balance total ${(unified ? available : b.total) < 0 ? 'neg' : ''}">
@@ -137,7 +137,7 @@
     </section>`;
 
     return WR.pageHead(greeting(s.settings.name), WR.safe(F.dateLabel(today, { long: true, digits: s.settings.digits })),
-      WR.monthBar()) + monthCountdown(app) + `<div class="home-grid">
+      WR.monthBar()) + `<div class="home-grid">
         <div class="col">${hero}${additionalIncome}${latest}</div>
         <div class="col">${accounts}${where}${incomeCard}</div>
       </div>`;

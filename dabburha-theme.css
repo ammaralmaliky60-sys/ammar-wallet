@@ -315,13 +315,13 @@ body[data-theme="dark"] :is(.cinematic-bars i, .cinematic-progress i) { backgrou
   display: flex;
   align-items: center;
   gap: 12px;
-  margin: 0 0 16px;
+  margin-top: 8px;
   padding: 14px 16px;
   border: 1px solid color-mix(in srgb, var(--brand-gold) 55%, var(--line));
   border-radius: 18px;
   background: linear-gradient(135deg, color-mix(in srgb, var(--brand-gold) 16%, var(--surface)), var(--surface));
   color: var(--text);
-  box-shadow: 0 8px 22px rgb(0 0 0 / 10%);
+  box-shadow: 0 6px 16px rgb(0 0 0 / 10%);
 }
 .month-countdown-icon {
   display: grid;
