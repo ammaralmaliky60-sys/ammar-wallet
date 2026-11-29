@@ -389,6 +389,16 @@
       /^(?:ال)?مكافا(?:ت|ه)$/.test(label) ? 'reward' :
       /^(?:ال)?عمل اضافي$/.test(label) ? 'side-work' : '');
   }
+  // Ready-to-configure recurring payroll sources. Missing rows are only
+  // placeholders: no amount, transaction, or schedule is silently created.
+  function monthlyIncomeSources(state) {
+    const active = state.incomeSources.filter(s => !s.archived);
+    return INCOME_ENTRY_TYPES.filter(p => p.kind === 'salary' || p.kind === 'incentives').map(p => {
+      const matches = active.filter(s => incomeEntryKind(s.name, s.id) === p.kind);
+      const source = matches.find(s => s.day !== null) || matches.find(s => s.name === p.label) || matches[0];
+      return source || { id: '@' + p.kind, name: p.label, day: null, amount: 0, accountId: '', virtual: true };
+    });
+  }
   function incomeEntryChoices(state, entry) {
     const resolved = entry.type === 'income' ? resolveIncomeSource(state, entry) : null;
     const sources = state.incomeSources.filter(s => !s.archived || s.id === resolved?.sourceId);
@@ -524,5 +534,5 @@
     removeCategory, removeIncomeSource, removeAccount, updateSettings,
     unifiedWallet, ensureWallet, walletTotals, moveReserve, balances, currentKey, transactionsIn, reserves, sortNewest,
     rollMonths, pendingClosing, closeMonth, setMonthOpen, monthSummary, incomeStatus, incomeBySource, additionalIncome, resolveIncomeSource, incomeSourceName,
-    SPOUSE_INCOME_NAME, isSpouseIncomeName, incomeEntryChoices, ensureIncomeEntrySource, trend, dailyExpense, compare, budgetLevel };
+    SPOUSE_INCOME_NAME, isSpouseIncomeName, incomeEntryChoices, ensureIncomeEntrySource, monthlyIncomeSources, trend, dailyExpense, compare, budgetLevel };
 });

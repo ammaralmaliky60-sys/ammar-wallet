@@ -338,3 +338,26 @@ test('income presets are always available and reuse legacy source IDs without ch
  assert.deepEqual(L.additionalIncome(s).groups.map(g=>[g.name,g.amount]),[['مساهمة',1000]]);
  assert.equal(s.transactions.at(-1).sourceId,'old-wife');
 });
+
+test('monthly salary and incentives are configurable presets without creating phantom receipts', () => {
+ let s = L.createState({monthStartDay:23});
+ const initial = JSON.stringify(s);
+ assert.deepEqual(L.monthlyIncomeSources(s).map(x=>[x.id,x.name,x.day]), [['@salary','الراتب',null],['@incentives','حوافز شهرية',null]]);
+ assert.equal(JSON.stringify(s),initial);
+ assert.deepEqual(L.incomeStatus(s,'2026-10',{today:'2026-10-25'}),[]);
+ s=L.saveIncomeSource(s,{id:'salary',name:'الراتب',day:23,amount:900000,accountId:'card'});
+ s=L.saveIncomeSource(s,{id:'old-bonus',name:'الحافز الشهري',day:null,amount:0,accountId:'card'});
+ assert.deepEqual(L.monthlyIncomeSources(s).map(x=>x.id),['salary','old-bonus']);
+ const before=L.balances(s);
+ s=L.saveIncomeSource(s,{id:'old-bonus',day:10,amount:150000});
+ const opt={today:'2026-11-10'};
+ const status=()=>L.incomeStatus(s,'2026-10',opt).find(x=>x.source.id==='old-bonus');
+ assert.equal(status().status,'due');
+ assert.equal(status().expected,'2026-11-10');
+ assert.deepEqual(L.balances(s),before);
+ s=L.addTransaction(s,{type:'income',date:opt.today,amount:140000,accountId:'card',sourceId:'old-bonus'},opt).state;
+ assert.equal(status().status,'received');
+ assert.equal(status().amount,140000);
+ assert.equal(L.balances(s).total,before.total+140000);
+ assert.equal(L.incomeStatus(s,'2026-11',{today:'2026-11-23'}).find(x=>x.source.id==='old-bonus').status,'upcoming');
+});
