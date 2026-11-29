@@ -14,12 +14,21 @@
     today: () => F.today(),
     currentKey() { return L.currentKey(app.state, app.today()); },
     /** Saves a new state, re-renders, and offers to undo. */
-    commit(next, message, { undo = true, tone = 'ok' } = {}) {
+    commit(next, message, { undo = true, tone = 'ok', closingChange = false } = {}) {
+      const saved = WR.store.load();
+      if (saved.status === 'ok' && JSON.stringify(saved.state) !== JSON.stringify(app.state)) {
+        app.state = saved.state;
+        render();
+        throw new Error('تحدّثت البيانات من نافذة ثانية. راجع التعديل وأعد المحاولة.');
+      }
+      if (syncClosings() || (!closingChange && next.settings.monthStartDay === app.state.settings.monthStartDay && JSON.stringify(next.closings) !== JSON.stringify(app.state.closings))) {
+        render(); throw new Error('تغيّرت حالة الشهر. راجع الحركة وأعد المحاولة.');
+      }
       const previous = app.state;
       WR.store.save(next);
       app.state = next;
       render();
-      if (message) WR.toast(message, { tone, action: undo && previous ? { label: 'تراجع', run: () => { WR.store.save(previous); app.state = previous; render(); WR.toast('تم التراجع'); } } : undefined });
+      if (message) WR.toast(message, { tone, action: undo && previous ? { label: 'تراجع', run: () => { if (app.state !== next || syncClosings() || JSON.stringify(WR.store.load().state) !== JSON.stringify(next)) { render(); return; } WR.store.save(previous); app.state = previous; render(); WR.toast('تم التراجع'); } } : undefined });
     },
     go(page, opts = {}) { Object.assign(app, opts); if (location.hash !== '#' + page) location.hash = page; else render(); }
   };
@@ -59,8 +68,33 @@
     else settingsLink.removeAttribute('aria-current');
     WR.motion?.syncTabIndicator();
   }
+  function syncClosings() {
+    if (!app.state) return false;
+    let next = L.rollMonths(app.state, app.today());
+    if (next === app.state) return false;
+    const saved = WR.store.load();
+    if (saved.status === 'ok') next = L.rollMonths(saved.state, app.today());
+    const previous = app.state.closings;
+    WR.store.save(next);
+    app.state = next;
+    if (previous && next.closings.months.length > previous.months.length) {
+      const last = next.closings.months.at(-1);
+      if (app.monthKey === previous.start.slice(0,7)) app.monthKey = app.currentKey();
+      WR.toast('اكتملت خلاصة الشهر في التقارير', {action:{label:'عرض', run:()=>app.go('reports',{monthKey:last.start.slice(0,7)})}});
+    }
+    return true;
+  }
+  function refreshMonth() {
+    try { if (syncClosings()) render(); }
+    catch (error) { WR.toast(error.message,{tone:'error'}); }
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshMonth(); });
+  window.addEventListener('pageshow',refreshMonth);
+  document.addEventListener('submit',refreshMonth,true);
+  setInterval(() => { if (!document.hidden) refreshMonth(); },60000);
   function render() {
     if (!app.state) return;
+    syncClosings();
     const hash = location.hash.slice(1);
     app.page = PAGES.includes(hash) ? hash : 'home';
     if (!app.monthKey) app.monthKey = app.currentKey();

@@ -105,6 +105,45 @@
       <svg class="chart" viewBox="0 -4 ${W} ${H + 24}" role="img" aria-label="الدخل والمصروف لآخر 6 أشهر"><line x1="0" x2="${W}" y1="${H}" y2="${H}" class="axis"/>${g}</svg>`;
   }
 
+  function closedMonthCard(app) {
+    const months = app.state.closings?.months || [];
+    const month = months.find(row => row.start.slice(0,7) === app.monthKey);
+    if (!month) {
+      const last = months.at(-1);
+      return last && app.monthKey === app.currentKey() ? `<button class="btn ghost" data-action="last-closing">خلاصة آخر شهر · ${WR.safe(last.end)}</button>` : '';
+    }
+    const action = month.open ? 'إغلاق بعد التصحيح' : 'إعادة فتح الشهر';
+    const header = `<header class="card-head"><h2>خلاصة الشهر</h2><button type="button" class="btn small ghost" data-action="toggle-closing" data-start="${month.start}">${action}</button></header>
+      <p>من <bdi>${month.start}</bdi> إلى <bdi>${month.end}</bdi></p>`;
+    if (month.open) return `<section class="card">${header}<p>الشهر مفتوح للتصحيح. بعد الإغلاق تتحدّث الخلاصة.</p></section>`;
+    const currency = F.currency(month.currency);
+    const money = n => F.formatAmount(n,currency.dec,app.state.settings.digits)+' '+currency.unit;
+    const history = months.filter(m => !m.open && m.start <= month.start && m.currency === month.currency).slice(-3);
+    const previous = history.at(-2);
+    const categories = month.categories.slice().sort((a,b)=>b.spent-a.spent);
+    const advice = [], rows = [];
+    for (const c of categories) {
+      const label = WR.safe(c.name), diff = c.spent-c.budget;
+      const past = history.map(m => m.categories.find(row => row.id === c.id)).filter(Boolean);
+      const before = previous?.categories.find(row => row.id === c.id);
+      let comparison = diff > 0 ? 'فوق السقف بـ '+money(diff) : 'باقي '+money(-diff);
+      if (!c.budget) comparison = 'ميزانية مفتوحة'+(before ? ' · التغيّر عن آخر شهر مغلق '+money(c.spent-before.spent) : '');
+      if (c.budget || c.spent || before?.spent) rows.push(`<p><b>${label}</b> · صرفت ${money(c.spent)} · ${c.budget ? 'السقف '+money(c.budget)+' · ' : ''}${comparison}</p>`);
+      if (diff <= 0 || !c.budget || history.length < 2) continue;
+      if (past.filter(row => row.budget && row.spent > row.budget).length >= 2) {
+        const average = Math.round(past.reduce((sum,row)=>sum+row.spent,0)/past.length);
+        if (average > c.budget) advice.push({diff,text:`${label} تجاوزت سقفها أكثر من مرة. راجع سقف ${money(c.budget)} وفكّر برفعه إلى متوسط صرفك ${money(average)}.`});
+      } else if (before && before.spent <= before.budget && before.budget) {
+        advice.push({diff,text:`حتى ترجع لسقف ${label} البالغ ${money(c.budget)}، قلّل صرف الشهر القادم بمقدار ${money(diff)} عن هذا الشهر.`});
+      }
+    }
+    const tips = advice.sort((a,b)=>b.diff-a.diff).slice(0,3);
+    return `<section class="card">${header}<p>الدخل ${money(month.income)} · المصروف ${money(month.expense)} · الصافي ${money(month.income-month.expense)}</p>
+      ${month.expense ? `<p>أعلى صرف كان على ${WR.safe(categories[0].name)} · ${money(categories[0].spent)}</p>` : '<p>ما مسجّل مصروف بهالشهر.</p>'}
+      <details><summary>تفاصيل الفئات</summary>${rows.join('')}</details>
+      ${tips.length ? '<h3>نصائح للشهر القادم</h3><ul>'+tips.map(t=>'<li>'+t.text+'</li>').join('')+'</ul>' : ''}</section>`;
+  }
+
   function render(app) {
     const s = app.state, key = app.monthKey, today = app.today(), digits = s.settings.digits;
     const { f, m, cmp, days, tr, incomeSources, extraIncome } = reportData(app), selected = new Set(f.categories);
@@ -118,7 +157,7 @@
       !m.income ? 'بعدك ما سجّلت دخل' : m.net > 0 ? `باقيلك ${rate}% من دخلك` : m.net < 0 ? (key === app.currentKey() ? 'صرفك زايد هالشهر!' : 'صرفك زايد بهالشهر!') : 'صرفك كدّ دخلك';
     return WR.pageHead('التقارير', 'وين راحت فلوسك هذا الشهر، وكيف تقارن بما قبله.',
       '<button type="button" class="btn primary" data-action="export-pdf">' + WR.icon('download') + 'PDF</button>') +
-      WR.monthBar() +
+      WR.monthBar() + closedMonthCard(app) +
       `<section class="card report-filters" aria-label="تصفية التقرير">
         <header class="report-filter-head"><div><h2>تصفية التقرير</h2><p class="muted">اختر فترة وفئة أو أكثر.</p></div>
           ${filtered ? `<button type="button" class="btn small ghost" data-action="report-reset">إلغاء التصفية</button>` : ''}</header>
@@ -195,6 +234,14 @@
   WR.views = WR.views || {};
   WR.views.reports = { render, bind };
   WR.actions = Object.assign(WR.actions || {}, {
+    'last-closing': () => WR.app.go('reports',{monthKey:WR.app.state.closings.months.at(-1).start.slice(0,7)}),
+    'toggle-closing': async ({start}) => {
+      const month = WR.app.state.closings.months.find(m=>m.start===start);
+      const open = !month.open, title = open ? 'إعادة فتح الشهر' : 'إغلاق بعد التصحيح';
+      if (!await WR.confirm({title,text:open ? 'تريد تفتح الشهر حتى تصحّح حركاته؟' : 'تريد تثبّت الحركات وتحسب الخلاصة من جديد؟'})) return;
+      try { WR.app.commit(L.setMonthOpen(WR.app.state,start,open),title,{undo:false,closingChange:true}); }
+      catch (error) { WR.toast(error.message,{tone:'error'}); }
+    },
     'report-category': data => {
       const f = filter(WR.app), selected = new Set(f.categories);
       if (selected.has(data.id)) selected.delete(data.id); else selected.add(data.id);

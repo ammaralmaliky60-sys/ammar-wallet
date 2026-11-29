@@ -268,3 +268,33 @@ test('extra income respects linked sources, whole labels and manual source corre
  assert.deepEqual(breakdown(), [['أجور تصميم', 175], ['دخل آخر', 10]]);
  assert.equal(s.transactions.find(t => t.id === 'wife').inferIncomeSource, undefined);
 });
+
+test('financial closing on the tenth locks both sides of date edits and retains historical budgets',()=>{
+ let s=L.createState({monthStartDay:10});
+ s=L.rollMonths(s,'2026-12-09');
+ s=L.saveCategory(s,{id:'dining',budget:100});
+ const expense={id:'meal',type:'expense',date:'2026-12-09',categoryId:'dining',accountId:'cash',amount:120};
+ s=L.addTransaction(s,expense,{today:'2026-12-09'}).state;
+ s=L.addTransaction(s,{id:'move',type:'transfer',accountId:'cash',toAccountId:'card',date:expense.date,amount:10},{today:expense.date}).state;
+ const closed=L.rollMonths(s,'2026-12-10');
+ const first=closed.closings.months[0];
+ assert.deepEqual([first.start,first.end,first.expense,first.income],['2026-11-10','2026-12-09',120,0]);
+ assert.equal(L.rollMonths(closed,'2026-12-10'),closed);
+ assert.throws(()=>L.addTransaction(closed,{...expense,id:'new'},{today:'2026-12-10'}),/مغلق/);
+ assert.throws(()=>L.removeTransaction(closed,'meal'),/مغلق/);
+ assert.throws(()=>L.updateTransaction(closed,'meal',{date:'2026-12-10'},{today:'2026-12-10'}),/مغلق/);
+ s=L.addTransaction(closed,{...expense,id:'later',date:'2026-12-10'},{today:'2026-12-10'}).state;
+ assert.throws(()=>L.updateTransaction(s,'later',{date:'2026-12-09'},{today:'2026-12-10'}),/مغلق/);
+ s=L.saveCategory(s,{id:'dining',budget:500});
+ s=L.setMonthOpen(s,first.start,true);
+ s=L.updateTransaction(s,'meal',{amount:90},{today:'2026-12-11'});
+ s=L.rollMonths(s,'2027-03-10');
+ assert.equal(s.closings.months.length,4);
+ assert.equal(s.closings.months[0].open,true);
+ assert.equal(s.closings.months.at(-1).expense,0);
+ s=L.setMonthOpen(s,first.start,false);
+ assert.equal(s.closings.months[0].expense,90);
+ assert.equal(s.closings.months[0].categories.find(c=>c.id==='dining').budget,100);
+ assert.ok(L.validate(JSON.parse(JSON.stringify(s))));
+ assert.throws(()=>L.validate({...s,closings:{start:'broken',months:[]}}));
+});
