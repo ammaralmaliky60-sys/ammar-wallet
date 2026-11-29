@@ -58,7 +58,8 @@ test('static PWA manifest uses updated script versions',()=>{
 test('PDF pages render every wallet, every transaction, and report identity',async()=>{
  const drawn=[],ctx={
   save(){},restore(){},setTransform(){},beginPath(){},closePath(){},moveTo(){},lineTo(){},arcTo(){},
-  fill(){},stroke(){},fillRect(){},strokeRect(){},
+  fill(){},stroke(){},fillRect(){},strokeRect(){},bezierCurveTo(){},translate(){},rotate(){},rect(){},ellipse(){},
+  createLinearGradient(){return {addColorStop(){}};},
   fillText(s){drawn.push(String(s));},
   measureText(s){return {width:String(s).length*11};}
  };
