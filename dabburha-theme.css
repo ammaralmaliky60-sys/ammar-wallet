@@ -310,3 +310,30 @@ body[data-theme="dark"] :is(.cinematic-bars i, .cinematic-progress i) { backgrou
 @media (max-width: 520px) {
   .report-tabs button { padding-inline: 5px; font-size: .82rem; }
 }
+
+.month-countdown {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--brand-gold) 55%, var(--line));
+  border-radius: 18px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--brand-gold) 16%, var(--surface)), var(--surface));
+  color: var(--text);
+  box-shadow: 0 8px 22px rgb(0 0 0 / 10%);
+}
+.month-countdown-icon {
+  display: grid;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 13px;
+  background: var(--brand-gold);
+  color: #17112e;
+}
+.month-countdown-icon .ic { width: 22px; height: 22px; }
+.month-countdown strong, .month-countdown small { display: block; }
+.month-countdown strong { font-size: 1rem; }
+.month-countdown small { margin-top: 3px; color: var(--text-muted); }

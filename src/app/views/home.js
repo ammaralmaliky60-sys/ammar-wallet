@@ -60,6 +60,16 @@
       ${rows || `<p class="muted">${key ? 'ما عندك دخل إضافي مسجّل بهالشهر.' : 'ما عندك دخل إضافي مسجّل لحد الآن.'}</p>`}`;
   }
 
+  function monthCountdown(app) {
+    const s = app.state, period = F.periodByKey(app.currentKey(), s.settings.monthStartDay), days = F.daysBetween(app.today(), period.end);
+    if (days < 0) return '';
+    const count = F.formatAmount(days, 0, s.settings.digits);
+    const message = days === 0 ? 'اليوم نهاية الشهر المالي، خلّها مسك الختام!' :
+      days === 1 ? 'باقيلك يوم واحد ويخلص الشهر المالي، شدّ حيلك!' :
+        `باقيلك ${count} يوم ويخلص الشهر المالي، بعدك تلحك ترتّب صرفك!`;
+    return `<aside class="month-countdown" role="status"><span class="month-countdown-icon">${WR.icon('calendar')}</span><span><strong>${message}</strong><small>رتّب الباقي وخلي صرفك محسوب.</small></span></aside>`;
+  }
+
   function render(app) {
     const s = app.state, today = app.today(), key = app.monthKey, isCurrent = key === app.currentKey();
     const m = L.monthSummary(s, key, { today }), b = L.balances(s);
@@ -127,7 +137,7 @@
     </section>`;
 
     return WR.pageHead(greeting(s.settings.name), WR.safe(F.dateLabel(today, { long: true, digits: s.settings.digits })),
-      WR.monthBar()) + `<div class="home-grid">
+      WR.monthBar()) + monthCountdown(app) + `<div class="home-grid">
         <div class="col">${hero}${additionalIncome}${latest}</div>
         <div class="col">${accounts}${where}${incomeCard}</div>
       </div>`;
