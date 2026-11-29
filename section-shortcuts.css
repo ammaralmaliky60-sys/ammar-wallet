@@ -1,0 +1,12 @@
+/* Financial Control action grid; adapts to both themes and small phones. */
+.section-shortcut-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;direction:rtl}
+.section-shortcut-grid .section-shortcut{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-height:76px;min-width:0;padding:10px 5px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);color:var(--text);font:inherit;font-size:12px;font-weight:600;line-height:1.5;text-align:center;cursor:pointer}
+.section-shortcut .ic{width:23px;height:23px;flex:none;color:var(--gold-text)}
+.section-shortcut:active{transform:scale(.97)}
+.section-shortcut:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.shortcut-budget-fields{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
+.shortcut-comparison{display:grid;gap:8px;margin-block:12px}
+.shortcut-data-row{display:grid;gap:5px;padding:12px;background:var(--surface-2);border:1px solid var(--border);border-radius:12px;overflow-wrap:anywhere}
+#report-spending-analysis{scroll-margin-top:85px}
+@media(max-width:360px){.section-shortcut-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.section-shortcut:active{transform:none}}

@@ -138,7 +138,7 @@
         </div>`}
         <p class="muted" role="status">الفترة: <bdi>${f.from}</bdi> — <bdi>${f.to}</bdi>${view === 'extra' ? '' : ' · عدد الحركات: ' + m.list.length}</p>
       </section>`;
-    const categoryReport = `<section class="card"><header class="card-head"><h2>تقرير الفئات</h2><span class="muted">${WR.money(m.expense)}</span></header>
+    const categoryReport = `<section class="card" id="report-spending-analysis"><header class="card-head"><h2>تقرير الفئات</h2><span class="muted">${WR.money(m.expense)}</span></header>
         <div class="kpis kpis-3"><div><span>الدخل</span><b class="pos">${selected.size ? '—' : WR.money(m.income)}</b></div>
           <div><span>المصروف</span><b class="neg">${WR.money(m.expense)}</b></div>
           <div><span>الصافي</span><b>${selected.size ? '—' : WR.money(m.net, { sign: m.net > 0 ? '+' : m.net < 0 ? '−' : '' })}</b></div></div>
@@ -147,7 +147,12 @@
     const content = view === 'extra' ? filterCard + extraIncomeCard(extraIncome) : view === 'closing' ? closedMonthCard(app) : filterCard + categoryReport;
     return WR.pageHead('التقارير', 'اختر نوع التقرير الذي تريد عرضه.',
       view === 'closing' ? '' : '<button type="button" class="btn primary" data-action="export-pdf">' + WR.icon('download') + 'PDF</button>') +
-      WR.monthBar() + tabs + content;
+      WR.monthBar() + WR.sectionShortcuts('اختصارات التقارير', [
+        ['download','تصدير PDF','report-shortcut-pdf'],
+        ['chart','مقارنة الأشهر','report-compare'],
+        ['pie','تحليل الصرف','report-analysis'],
+        ['book','إغلاق الشهر','report-closing']
+      ]) + tabs + content;
   }
 
   const TYPE_LABEL = { expense: 'مصروف', income: 'دخل', transfer: 'تحويل' };
@@ -180,6 +185,31 @@
     WR.toast('جارٍ إنشاء تقرير PDF…');
     Promise.resolve(window.ThukhrPDF.download(data)).then(info => WR.toast(`تم تنزيل التقرير، عدد الصفحات: ${info.pages}`))
       .catch(e => WR.toast('تعذر إنشاء PDF: ' + (e?.message || 'خطأ غير معروف'), { tone: 'error' }));
+  }
+
+  function compareMonths() {
+    const app=WR.app,s=app.state,key=app.monthKey,today=app.today();
+    const months=L.trend(s,key,3);
+    const last=months.at(-1),previous=months.at(-2),delta=last.expense-previous.expense;
+    const body='<p class="muted">مقارنة إجمالي الحركات في ثلاثة أشهر مالية تنتهي بالشهر المحدد، دون تصفية الفئات أو الأيام. الشهر الجاري قد يكون غير مكتمل.</p><div class="shortcut-comparison">'+months.map(m=>{
+      const title=F.periodTitle(m.key,s.settings.monthStartDay,s.settings.digits);
+      const count=L.transactionsIn(s,m.key).length;
+      return '<div class="shortcut-data-row"><b>'+WR.safe(title)+(m.key===L.currentKey(s,today)?' · حتى اليوم':'')+'</b><span>الدخل '+WR.money(m.income)+'</span><span>المصروف '+WR.money(m.expense)+'</span><strong>الصافي '+WR.money(m.income-m.expense)+'</strong>'+(!count?'<small class="muted">لا توجد حركات مسجلة</small>':'')+'</div>';
+    }).join('')+'</div><p class="muted">تغير الصرف عن الشهر السابق: '+(delta>0?'زيادة ':delta<0?'انخفاض ':'بدون تغير ')+WR.money(Math.abs(delta))+'</p>';
+    WR.sheet({title:'مقارنة الأشهر',body,wide:true});
+  }
+  function spendingAnalysis() {
+    const app=WR.app;app.reportView='categories';WR.render();
+    document.getElementById('report-spending-analysis')?.scrollIntoView({block:'start',behavior:'auto'});
+  }
+  function shortcutPdf() {
+    const app=WR.app;
+    if(app.reportView==='closing'){app.reportView='categories';WR.render();}
+    exportPdf();
+  }
+  function shortcutClosing() {
+    const app=WR.app,pending=L.pendingClosing(app.state,app.today());
+    app.go('reports',{monthKey:pending?pending.start.slice(0,7):app.monthKey,reportView:'closing'});
   }
 
   function bind(root, app) {
@@ -224,6 +254,8 @@
       app.reportFilter = { key: app.monthKey, categories: [], from: period.start, to: period.end };
       WR.render();
     },
+    'report-shortcut-pdf': shortcutPdf, 'report-compare': compareMonths,
+    'report-analysis': spendingAnalysis, 'report-closing': shortcutClosing,
     'export-pdf': exportPdf
   });
 })(window.WR = window.WR || {});

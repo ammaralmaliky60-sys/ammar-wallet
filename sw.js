@@ -40,6 +40,7 @@ const ASSETS = [
   './motion-beta.css?v=1.0.0',
   './financial-control.css?v=1.5.0',
   './notifications.css?v=1.5.11',
+  './section-shortcuts.css?v=1.5.13',
   './touch.css?v=1.0.0',
   './fonts/dabburha/marhey-400-arabic.woff2',
   './fonts/dabburha/marhey-400-latin.woff2',
@@ -60,7 +61,7 @@ const ASSETS = [
 
   // Core (order mirrors index.html)
   './src/core/format.js?v=3.0.0',
-  './src/core/ledger.js?v=1.5.6',
+  './src/core/ledger.js?v=1.5.13',
   './src/core/migrate.js?v=3.0.0',
   './report-pdf.js?v=3.4.1',
 
@@ -74,8 +75,9 @@ const ASSETS = [
   './src/app/views/entry.js?v=1.5.4',
   './src/app/views/home.js?v=1.5.5',
   './src/app/views/transactions.js?v=3.2.4',
-  './src/app/views/budget.js?v=0.056',
-  './src/app/views/reports.js?v=1.2.2',
+  './src/app/section-shortcuts.js?v=1.5.13',
+  './src/app/views/budget.js?v=1.5.13',
+  './src/app/views/reports.js?v=1.5.13',
   './src/app/views/settings.js?v=1.5.8',
   './src/app/views/onboarding.js?v=3.2.4',
   './src/app/effects.js?v=1.4.2',

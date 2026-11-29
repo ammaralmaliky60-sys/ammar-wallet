@@ -326,6 +326,37 @@
       return { account, balance, paidThisMonth, needed: Math.max(0, account.reserveTarget - paidThisMonth - balance) };
     });
   }
+  // Monthly ceilings are recurring settings. Preserve archived snapshots and
+  // never pretend that an unarchived historical period has a saved budget.
+  function checkBudgetShortcutPeriod(state, key, today) {
+    if (key !== currentKey(state, today)) fail('اختر الشهر المالي الحالي لتعديل السقوف.');
+    if (pendingClosing(state, today)) fail('أغلق الشهر السابق أولاً حتى لا تتغير سقوفه قبل الأرشفة.');
+  }
+  function previousBudgetPlan(state, key) {
+    const previousKey = F.shiftKey(key, -1);
+    const month = state.closings?.months.find(m => m.start.slice(0,7) === previousKey && !m.open);
+    if (!month) return null;
+    const saved = new Map(month.categories.map(c => [c.id, c.budget]));
+    return state.categories.filter(c => !c.archived && saved.has(c.id)).map(c => ({id:c.id, name:c.name, current:c.budget, budget:saved.get(c.id)}));
+  }
+  function applyBudgetPlan(state, key, items, {today=F.today()}={}) {
+    checkBudgetShortcutPeriod(state, key, today);
+    if (!Array.isArray(items) || !items.length) fail('لا توجد سقوف لتعديلها.');
+    const ids = new Set();
+    for (const item of items) {
+      if (!item || ids.has(item.id) || !money(item.budget,{zero:true}) || !state.categories.some(c=>c.id===item.id&&!c.archived)) fail('إحدى الفئات أو السقوف غير صالحة.');
+      ids.add(item.id);
+    }
+    const limits = new Map(items.map(item=>[item.id,item.budget]));
+    return withChange(state,s=>{
+      for (const c of s.categories) if (limits.has(c.id)) c.budget=limits.get(c.id);
+    });
+  }
+  function exceededBudgetRows(state,key) {
+    const saved=state.closings?.months.find(m=>m.start.slice(0,7)===key&&!m.open);
+    if (saved) return {archived:true,rows:saved.categories.filter(c=>c.budget>0&&c.spent>c.budget).map(c=>({...c,over:c.spent-c.budget})).sort((a,b)=>b.over-a.over)};
+    return {archived:false,rows:monthSummary(state,key).categories.filter(c=>c.budget>0&&c.spent>c.budget).map(c=>({...c,over:c.spent-c.budget})).sort((a,b)=>b.over-a.over)};
+  }
   function budgetLevel(spent, budget) {
     if (!budget) return spent ? 'unplanned' : 'empty';
     if (spent > budget) return 'over';
@@ -556,5 +587,5 @@
     removeCategory, removeIncomeSource, removeAccount, updateSettings,
     unifiedWallet, ensureWallet, walletTotals, moveReserve, balances, currentKey, transactionsIn, reserves, sortNewest,
     rollMonths, pendingClosing, closeMonth, setMonthOpen, monthSummary, incomeStatus, incomeBySource, additionalIncome, resolveIncomeSource, incomeSourceName,
-    SPOUSE_INCOME_NAME, isSpouseIncomeName, incomeEntryChoices, ensureIncomeEntrySource, monthlyIncomeSources, reminders, trend, dailyExpense, compare, budgetLevel };
+    SPOUSE_INCOME_NAME, isSpouseIncomeName, incomeEntryChoices, ensureIncomeEntrySource, monthlyIncomeSources, reminders, trend, dailyExpense, compare, budgetLevel, previousBudgetPlan, applyBudgetPlan, exceededBudgetRows };
 });
