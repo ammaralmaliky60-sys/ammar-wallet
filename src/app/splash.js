@@ -1,4 +1,4 @@
-/* Adopted launch animation: let the source's final 7.3s credit shimmer finish. Tap or Escape skips. */
+/* Adopted launch animation: compressed choreography, with final credit held briefly. Tap or Escape skips. */
 (function(){
   'use strict';
   const splash=document.getElementById('splash');
@@ -10,5 +10,5 @@
   splash.addEventListener('click',leave);
   document.addEventListener('keydown',onKey);
   const font=document.fonts?Promise.all([document.fonts.load('800 72px "Noto Sans Arabic Splash"','دبّرها'),document.fonts.load('400 20px "Noto Sans Arabic Splash"','كل دينار إله حساب')]):Promise.resolve();
-  Promise.race([font,new Promise(r=>setTimeout(r,200))]).catch(()=>{}).then(()=>{if(done)return;splash.classList.add('play');timer=setTimeout(leave,reduced?0:7400)});
+  Promise.race([font,new Promise(r=>setTimeout(r,200))]).catch(()=>{}).then(()=>{if(done)return;splash.classList.add('play');timer=setTimeout(leave,reduced?0:3500)});
 })();
