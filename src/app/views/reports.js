@@ -18,7 +18,7 @@
   function rangeFor(state, key, f, basePeriod) {
     const period = F.periodByKey(key, state.settings.monthStartDay);
     const first = Math.min(period.days - 1, F.daysBetween(basePeriod.start, f.from));
-    const last = Math.min(period.days - 1, F.daysBetween(basePeriod.start, f.to));
+    const last = f.to === basePeriod.end ? period.days - 1 : Math.min(period.days - 1, F.daysBetween(basePeriod.start, f.to));
     return { period, from: F.addDays(period.start, first), to: F.addDays(period.start, Math.max(first, last)) };
   }
 
@@ -49,7 +49,13 @@
     const m = summary(state, key, effective, basePeriod);
     const incomeSources = L.incomeBySource(state, key, m.list);
     const extraIncome = L.additionalIncome(state, key, m.list);
-    return { f, m, incomeSources, extraIncome };
+    const extraOnly = app.reportView === 'extra';
+    const categoryOnly = !extraOnly && effective.categories.length > 0;
+    const dateOnly = !categoryOnly && !extraOnly && (m.from !== basePeriod.start || m.to !== basePeriod.end);
+    const scoped = extraOnly || categoryOnly || dateOnly;
+    const list = extraOnly ? extraIncome.groups.flatMap(g=>g.transactions) : m.list;
+    const scopeLabel = (extraOnly ? 'الدخل الإضافي' : categoryOnly ? 'الفئات المختارة: ' + m.categories.map(c=>c.name).join('، ') : 'جميع الحركات') + ' · ' + m.from + ' — ' + m.to;
+    return { f, m, incomeSources, extraIncome, extraOnly, categoryOnly, dateOnly, scoped, list, scopeLabel };
   }
 
   function extraIncomeCard({ total, groups }) {
@@ -111,11 +117,11 @@
 
   function render(app) {
     const s = app.state, key = app.monthKey;
-    const { f, m, extraIncome } = reportData(app), selected = new Set(f.categories);
+    const { f, m, extraIncome, list, scopeLabel } = reportData(app), selected = new Set(f.categories);
     const period = F.periodByKey(key, s.settings.monthStartDay);
     const usedCategories = new Set(L.transactionsIn(s, key).filter(t => t.type === 'expense').map(t => t.categoryId));
     const categories = s.categories.filter(c => usedCategories.has(c.id) || selected.has(c.id) || !c.archived);
-    const filtered = selected.size || f.from !== period.start || f.to !== period.end;
+    const filtered = (app.reportView !== 'extra' && selected.size) || f.from !== period.start || f.to !== period.end;
     const rate = m.income ? Math.round(m.net / m.income * 100) : null;
     const netText = selected.size ? `مصروف ${selected.size} ${selected.size === 1 ? 'فئة محددة' : 'فئات محددة'}` :
       !m.income ? 'بعدك ما سجّلت دخل' : m.net > 0 ? `باقيلك ${rate}% من دخلك` : m.net < 0 ? (key === app.currentKey() ? 'صرفك زايد هالشهر!' : 'صرفك زايد بهالشهر!') : 'صرفك كدّ دخلك';
@@ -136,15 +142,16 @@
           <button type="button" class="fchip" data-action="report-all-categories" aria-pressed="${!selected.size}">كل الفئات</button>
           ${categories.map(c => `<button type="button" class="fchip" data-action="report-category" data-id="${WR.safe(c.id)}" aria-pressed="${selected.has(c.id)}" style="--c:${c.color}">${WR.icon(c.icon)}${WR.safe(c.name)}</button>`).join('')}
         </div>`}
-        <p class="muted" role="status">الفترة: <bdi>${f.from}</bdi> — <bdi>${f.to}</bdi>${view === 'extra' ? '' : ' · عدد الحركات: ' + m.list.length}</p>
+        <p class="muted" role="status">الفترة: <bdi>${f.from}</bdi> — <bdi>${f.to}</bdi>${' · عدد الحركات المطابقة: ' + list.length}</p>
       </section>`;
+    const scopeSummary = view === 'closing' ? '' : '<section class="card report-scope-summary"><header class="card-head"><h2>نطاق التقرير المستخرج</h2></header><p class="muted">'+WR.safe(scopeLabel)+'</p><p>عدد الحركات المطابقة: <b>'+list.length+'</b> · '+(view==='extra'?'إجمالي الدخل الإضافي '+WR.money(extraIncome.total):'إجمالي المصروف '+WR.money(m.expense))+'</p></section>';
     const categoryReport = `<section class="card" id="report-spending-analysis"><header class="card-head"><h2>تقرير الفئات</h2><span class="muted">${WR.money(m.expense)}</span></header>
         <div class="kpis kpis-3"><div><span>الدخل</span><b class="pos">${selected.size ? '—' : WR.money(m.income)}</b></div>
           <div><span>المصروف</span><b class="neg">${WR.money(m.expense)}</b></div>
           <div><span>الصافي</span><b>${selected.size ? '—' : WR.money(m.net, { sign: m.net > 0 ? '+' : m.net < 0 ? '−' : '' })}</b></div></div>
         <p class="net-note"><span class="pill" data-tone="${selected.size || !m.income ? 'muted' : m.net >= 0 ? 'ok' : 'over'}">${WR.icon(selected.size || !m.income ? 'clock' : m.net >= 0 ? 'check' : 'alert')}${netText}</span></p>
         ${m.ranked.length ? WR.categoryBars(m.ranked, m.expense) + '<p class="hint">اضغط على أي فئة لعرض حركاتها.</p>' : WR.empty('pie', 'لا يوجد مصروف في هذا الشهر', 'عند تسجيل مصروف يظهر هنا توزيعه على الفئات.')}</section>`;
-    const content = view === 'extra' ? filterCard + extraIncomeCard(extraIncome) : view === 'closing' ? closedMonthCard(app) : filterCard + categoryReport;
+    const content = view === 'extra' ? filterCard + scopeSummary + extraIncomeCard(extraIncome) : view === 'closing' ? closedMonthCard(app) : filterCard + scopeSummary + categoryReport;
     return WR.pageHead('التقارير', 'اختر نوع التقرير الذي تريد عرضه.',
       view === 'closing' ? '' : '<button type="button" class="btn primary" data-action="export-pdf">' + WR.icon('download') + 'PDF</button>') +
       WR.monthBar() + WR.sectionShortcuts('اختصارات التقارير', [
@@ -161,25 +168,24 @@
   function exportPdf() {
     if (!window.ThukhrPDF?.download) throw new Error('مكوّن PDF غير متاح. أعد تحميل الصفحة.');
     const app = WR.app, s = app.state, key = app.monthKey;
-    const { f, m, incomeSources, extraIncome } = reportData(app);
-    const extraOnly = app.reportView === 'extra';
-    const categoryOnly = !extraOnly && f.categories.length > 0;
-    const scoped = categoryOnly || extraOnly;
-    const list = (extraOnly ? extraIncome.groups.flatMap(g => g.transactions) : m.list).slice().sort((a, b) => a.date.localeCompare(b.date));
+    // Capture the visible date controls too, including an input whose change
+    // event has not yet fired when a PDF shortcut is tapped on mobile.
+    readVisibleDates(app);
+    const { m, incomeSources, extraIncome, extraOnly, categoryOnly, dateOnly, scoped, list: scopedEntries, scopeLabel } = reportData(app);
+    const list = scopedEntries.slice().sort((a,b)=>a.date.localeCompare(b.date));
     const income = extraOnly ? extraIncome.total : m.income;
     const expense = extraOnly ? 0 : m.expense;
-    const scopeLabel = extraOnly ? 'الدخل الإضافي' : categoryOnly ? 'الفئات المختارة: ' + m.categories.map(c => c.name).join('، ') : 'جميع الحركات';
     const data = {
       period: key, from: m.from, to: m.to, ownerName: s.settings.name || '',
-      currency: WR.cur().unit, brand: 'دبّرها', scopeLabel, scoped, extraOnly, categoryOnly,
+      currency: WR.cur().unit, brand: 'دبّرها', scopeLabel, scoped, extraOnly, categoryOnly, dateOnly,
       stats: { incomeValue: income, expenseValue: expense, opening: scoped ? '—' : WR.fmt(L.balances(s, F.addDays(m.from, -1)).total), income: categoryOnly ? '—' : WR.fmt(income), expenses: extraOnly ? '—' : WR.fmt(expense),
-        net: scoped ? '—' : WR.fmt(m.net), total: scoped ? WR.fmt(extraOnly ? income : expense) : WR.fmt(L.balances(s, m.to).total), count: String(list.length) },
+        net: categoryOnly || extraOnly ? '—' : WR.fmt(m.net), total: extraOnly ? WR.fmt(income) : categoryOnly ? WR.fmt(expense) : dateOnly ? WR.fmt(m.net) : WR.fmt(L.balances(s, m.to).total), count: String(list.length) },
       incomeSources: (extraOnly ? extraIncome.groups : incomeSources).map(({ name, amount }) => ({ name, amount: WR.fmt(amount) })),
       extraIncomeTotal: WR.moneyText(extraIncome.total),
       extraIncomeEntries: extraIncome.groups.flatMap(({ name, transactions }) => transactions.map(t => ({
         date: t.date, type: TYPE_LABEL.income, source: name, note: t.note, amount: WR.fmt(t.amount)
       }))),
-      wallets: (extraOnly ? [] : m.categories).filter(c => c.spent || c.budget).map(c => ({ name: c.name, budget: c.budget ? WR.fmt(c.budget) : '—', spent: WR.fmt(c.spent), balance: c.budget ? WR.fmt(c.remaining) : '—' })),
+      wallets: (extraOnly ? [] : m.categories).filter(c => categoryOnly || c.spent || (!dateOnly && c.budget)).map(c => ({ name: c.name, budget: !dateOnly && c.budget ? WR.fmt(c.budget) : '—', spent: WR.fmt(c.spent), balance: !dateOnly && c.budget ? WR.fmt(c.remaining) : '—' })),
       entries: list.map(t => ({ id: t.id, date: t.date, type: TYPE_LABEL[t.type], category: detail(t), note: t.note, amount: WR.fmt(t.amount) }))
     };
     WR.toast('جارٍ إنشاء تقرير PDF…');
@@ -189,13 +195,17 @@
 
   function compareMonths() {
     const app=WR.app,s=app.state,key=app.monthKey,today=app.today();
-    const months=L.trend(s,key,3);
+    readVisibleDates(app);
+    const { f, extraOnly, categoryOnly, scopeLabel }=reportData(app);
+    const basePeriod=F.periodByKey(key,s.settings.monthStartDay);
+    const effective=extraOnly?{...f,categories:[]}:f;
+    const months=[2,1,0].map(offset=>{const k=F.shiftKey(key,-offset),m=summary(s,k,effective,basePeriod);const extra=extraOnly?L.additionalIncome(s,k,m.list):null;return {key:k,from:m.from,to:m.to,income:extra?extra.total:m.income,expense:extra?0:m.expense,count:extra?extra.groups.reduce((n,g)=>n+g.transactions.length,0):m.list.length};});
     const last=months.at(-1),previous=months.at(-2),delta=last.expense-previous.expense;
-    const body='<p class="muted">مقارنة إجمالي الحركات في ثلاثة أشهر مالية تنتهي بالشهر المحدد، دون تصفية الفئات أو الأيام. الشهر الجاري قد يكون غير مكتمل.</p><div class="shortcut-comparison">'+months.map(m=>{
+    const body='<p class="muted">مقارنة ثلاثة أشهر مالية بنفس الفئات ونطاق الأيام النسبي. الشهر الجاري قد يكون غير مكتمل.</p><p class="muted">'+WR.safe(scopeLabel)+'</p><div class="shortcut-comparison">'+months.map(m=>{
       const title=F.periodTitle(m.key,s.settings.monthStartDay,s.settings.digits);
-      const count=L.transactionsIn(s,m.key).length;
-      return '<div class="shortcut-data-row"><b>'+WR.safe(title)+(m.key===L.currentKey(s,today)?' · حتى اليوم':'')+'</b><span>الدخل '+WR.money(m.income)+'</span><span>المصروف '+WR.money(m.expense)+'</span><strong>الصافي '+WR.money(m.income-m.expense)+'</strong>'+(!count?'<small class="muted">لا توجد حركات مسجلة</small>':'')+'</div>';
-    }).join('')+'</div><p class="muted">تغير الصرف عن الشهر السابق: '+(delta>0?'زيادة ':delta<0?'انخفاض ':'بدون تغير ')+WR.money(Math.abs(delta))+'</p>';
+      const count=m.count;
+      return '<div class="shortcut-data-row"><b>'+WR.safe(title)+(m.key===L.currentKey(s,today)?' · حتى اليوم':'')+'</b><small class="muted">'+WR.safe(m.from+' — '+m.to)+'</small>'+(categoryOnly?'': '<span>الدخل '+WR.money(m.income)+'</span>')+(extraOnly?'':'<span>المصروف '+WR.money(m.expense)+'</span>')+(!categoryOnly&&!extraOnly?'<strong>الصافي '+WR.money(m.income-m.expense)+'</strong>':'')+(!count?'<small class="muted">لا توجد حركات مسجلة</small>':'')+'</div>';
+    }).join('')+'</div>'+(extraOnly?'':'<p class="muted">تغير الصرف عن الشهر السابق: '+(delta>0?'زيادة ':delta<0?'انخفاض ':'بدون تغير ')+WR.money(Math.abs(delta))+'</p>');
     WR.sheet({title:'مقارنة الأشهر',body,wide:true});
   }
   function spendingAnalysis() {
@@ -212,6 +222,15 @@
     app.go('reports',{monthKey:pending?pending.start.slice(0,7):app.monthKey,reportView:'closing'});
   }
 
+  function readVisibleDates(app) {
+    const f=filter(app);
+    const from=document.querySelector('[data-report-date="from"]')?.value;
+    const to=document.querySelector('[data-report-date="to"]')?.value;
+    if(F.isDate(from))f.from=from;
+    if(F.isDate(to))f.to=to;
+    filter(app);
+  }
+
   function bind(root, app) {
     root.querySelectorAll('[data-report-date]').forEach(input => input.addEventListener('change', () => {
       const f = filter(app), field = input.dataset.reportDate;
@@ -225,7 +244,7 @@
   WR.views = WR.views || {};
   WR.views.reports = { render, bind };
   WR.actions = Object.assign(WR.actions || {}, {
-    'report-view': data => { WR.app.reportView = data.view; WR.render(); },
+    'report-view': data => { readVisibleDates(WR.app); WR.app.reportView = data.view; WR.render(); },
     'archive-month': ({key}) => WR.app.go('reports',{monthKey:key,reportView:'closing'}),
     'close-month': async ({start}) => {
       const app = WR.app;
@@ -243,12 +262,13 @@
       catch (error) { WR.toast(error.message,{tone:'error'}); }
     },
     'report-category': data => {
+      readVisibleDates(WR.app);
       const f = filter(WR.app), selected = new Set(f.categories);
       if (selected.has(data.id)) selected.delete(data.id); else selected.add(data.id);
       f.categories = [...selected];
       WR.render();
     },
-    'report-all-categories': () => { filter(WR.app).categories = []; WR.render(); },
+    'report-all-categories': () => { readVisibleDates(WR.app); filter(WR.app).categories = []; WR.render(); },
     'report-reset': () => {
       const app = WR.app, period = F.periodByKey(app.monthKey, app.state.settings.monthStartDay);
       app.reportFilter = { key: app.monthKey, categories: [], from: period.start, to: period.end };

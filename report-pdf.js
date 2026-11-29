@@ -95,7 +95,7 @@ function pageHeader(ctx,data,isFirst){
   rtl(ctx,data.brand||'دبّرها',1172,53,52,C.navy,800,450);
   line(ctx,1060,86,1172,86,C.mint,4);
   if(isFirst){
-    rtl(ctx,data.extraOnly?'تقرير الدخل الإضافي':data.categoryOnly?'تقرير المصروفات حسب الفئات':'ملخص الشهر المالي',995,119,43,C.navy,800,660);
+    rtl(ctx,data.extraOnly?'تقرير الدخل الإضافي':data.categoryOnly?'تقرير المصروفات حسب الفئات':data.dateOnly?'تقرير الفترة المحددة':'ملخص الشهر المالي',995,119,43,C.navy,800,660);
     rtl(ctx,'الفترة: '+data.from+'  —  '+(data.to||data.from),1172,177,21,C.ink,500,680);
     if(data.currency)rtl(ctx,'العملة: '+data.currency,513,177,21,C.gray,500,230);
     line(ctx,550,163,550,191,C.mint,1.5);
@@ -260,7 +260,7 @@ function renderPage(data,sections,pageNo,totalPages){
     rounded(ctx,heroX,heroY,heroW,heroH,19,gradient(ctx,heroX,heroY,heroW,heroH,[[0,'#65408E'],[.65,'#3E1E65'],[1,'#281344']]));
     rounded(ctx,heroX+12,heroY+12,4,heroH-24,2,'#E8C67B');
     kpiIcon(ctx,1140,heroY+33,'balance','#F3D38A');
-    rtl(ctx,data.extraOnly?'إجمالي الدخل الإضافي':data.categoryOnly?'إجمالي المصروف المحدد':'رصيد نهاية الفترة',1112,heroY+46,20,'#F3EAFB',600,238);
+    rtl(ctx,data.extraOnly?'إجمالي الدخل الإضافي':data.categoryOnly?'إجمالي المصروف المحدد':data.dateOnly?'صافي الفترة المحددة':'رصيد نهاية الفترة',1112,heroY+46,20,'#F3EAFB',600,238);
     rtl(ctx,data.stats.total,1140,heroY+102,43,C.white,800,278);
     rtl(ctx,data.currency||'',1140,heroY+135,17,'#EBD9B3',500,278);
     const cards=[
