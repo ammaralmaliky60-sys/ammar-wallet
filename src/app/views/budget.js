@@ -15,10 +15,12 @@
         <span class="budget-numbers"><small>صرفت ${WR.money(c.spent)}${c.budget ? ` من ${WR.money(c.budget)}` : ''}</small><small class="budget-left">${status}</small></span></span></button>`;
   }
 
-  function reserveCard(app) {
+  WR.reserveButton = () => `<button type="button" class="reserve-shortcut" data-action="show-reserves" aria-haspopup="dialog">المبالغ المعزولة${WR.icon('next')}</button>`;
+
+  function reserveDetails(app) {
     const items = L.reserves(app.state, app.currentKey());
-    return `<section class="card reserves">
-      <header class="card-head"><h2>مبالغ معزولة</h2>
+    return `<div class="reserves">
+      <header class="card-head">
         <button type="button" class="btn small ghost" data-action="edit-reserve">${WR.icon('plus')}مبلغ معزول جديد</button></header>
       ${items.length ? items.map(({ account, balance, paidThisMonth, needed }) => `<article class="reserve-item">
         <header class="reserve-head">
@@ -34,7 +36,7 @@
             `<button type="button" class="btn small ${style}" data-action="reserve-move" data-mode="${mode}" data-id="${WR.safe(account.id)}" ${mode !== 'fund' && !balance ? 'disabled' : ''}>${WR.icon(icon)}${label}</button>`).join('')}
         </div>
       </article>`).join('') : '<p class="muted">اعزل مبلغ من رصيدك لدفعة مثل سلفة الدوام. تقدر تزيده أو ترجع منه لحسابك عند الحاجة.</p>'}
-    </section>`;
+    </div>`;
   }
 
   function editReserve(id) {
@@ -101,8 +103,8 @@
     const usedPct = m.budgetTotal ? Math.min(100, Math.round(m.budgetedSpent / m.budgetTotal * 100)) : 0;
     const archivedSpent = m.categories.filter(c => c.archived);
     return WR.pageHead('الميزانية', 'تابع صرفك حسب الفئة واعزل مبالغ للدفعات الجاية.',
-      '<button type="button" class="btn ghost" data-action="new-category">' + WR.icon('plus') + 'فئة جديدة</button>') +
-      reserveCard(app) + WR.monthBar() +
+      `<div class="btn-row">${WR.reserveButton()}<button type="button" class="btn ghost" data-action="new-category">${WR.icon('plus')}فئة جديدة</button></div>`) +
+      WR.monthBar() +
       `<section class="card budget-summary">
         <div class="kpis"><div><span>مجموع السقوف</span><b>${WR.money(m.budgetTotal)}</b></div>
           <div><span>صرفت منها</span><b>${WR.money(m.budgetedSpent)}</b></div>
@@ -162,6 +164,7 @@
   WR.views = WR.views || {};
   WR.views.budget = { render };
   WR.actions = Object.assign(WR.actions || {}, {
+    'show-reserves': () => WR.sheet({ title: 'المبالغ المعزولة', body: reserveDetails(WR.app) }),
     'edit-category': d => editCategory(d.id),
     'new-category': () => editCategory(null),
     'edit-reserve': d => editReserve(d.id),

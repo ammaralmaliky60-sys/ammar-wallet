@@ -270,3 +270,18 @@ body[data-theme="dark"] :is(.cinematic-bars i, .cinematic-progress i) { backgrou
   backdrop-filter: none !important;
 }
 .hero { box-shadow: 5px 5px 0 #17112E !important; }
+
+.reserve-shortcut {
+  display: inline-flex;
+  align-items: center;
+  gap: .2em;
+  min-height: 44px;
+  padding-inline: .35em;
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+  font: inherit;
+  font-size: .85rem;
+  cursor: pointer;
+}
+.reserve-shortcut .ic { width: 1em; height: 1em; }

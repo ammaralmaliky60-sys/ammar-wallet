@@ -104,16 +104,14 @@
     const hasReserve = s.accounts.some(a => !a.archived && a.reserveTarget !== undefined);
     const accounts = `<section class="card ${unified ? 'home-wallet' : ''}">
       <header class="card-head"><h2>${unified ? 'فلوسي' : 'أرصدتك الآن'}</h2>
-        ${!unified ? `<a href="#settings" class="link">الحسابات${WR.icon('next')}</a>` : ''}</header>
+        ${!unified ? `<a href="#settings" class="link">الحسابات${WR.icon('next')}</a>` : (hasReserve ? WR.reserveButton() : '')}</header>
       <div class="balances">
         <div class="balance total ${(unified ? available : b.total) < 0 ? 'neg' : ''}">
           <span class="balance-label">${WR.icon('wallet')}${unified ? 'المتاح للصرف' : 'المجموع'}</span>
           <b>${WR.money(unified ? available : b.total)}</b>
           ${reserved ? `<small class="balance-after-reserve">${unified ? 'المجموع ' + WR.money(b.total) : 'المتاح للصرف ' + WR.money(available)}</small>` : ''}
         </div>
-        ${unified ? (hasReserve ? `<a href="#budget" class="balance reserve-link"><span class="balance-label">${WR.icon('wallet')}المبالغ المعزولة</span>
-          <b>${WR.money(reserved)}${WR.icon('next')}</b></a>` : '') :
-          s.accounts.filter(a => !a.archived).map(a => `<div class="balance ${b.accounts[a.id] < 0 ? 'neg' : ''}">
+        ${unified ? '' : s.accounts.filter(a => !a.archived).map(a => `<div class="balance ${b.accounts[a.id] < 0 ? 'neg' : ''}">
             <span class="balance-label">${WR.icon(a.id === 'card' ? 'card' : a.id === 'cash' ? 'cash' : 'wallet')}${WR.safe(a.name)}</span><b>${WR.money(b.accounts[a.id])}</b></div>`).join('')}
       </div>
     </section>`;
