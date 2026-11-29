@@ -314,40 +314,37 @@ body[data-theme="dark"] :is(.cinematic-bars i, .cinematic-progress i) { backgrou
 .month-countdown {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-top: 8px;
-  padding: 14px 16px;
-  border: 1px solid color-mix(in srgb, var(--brand-gold) 55%, var(--line));
-  border-radius: 18px;
-  background: linear-gradient(135deg, color-mix(in srgb, var(--brand-gold) 16%, var(--surface)), var(--surface));
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  margin: 0;
+  padding: 2px 6px;
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
   color: var(--text);
-  box-shadow: 0 6px 16px rgb(0 0 0 / 10%);
 }
 .month-countdown-icon {
   display: grid;
-  flex: 0 0 42px;
-  width: 42px;
-  height: 42px;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
   place-items: center;
-  border-radius: 13px;
+  border-radius: 7px;
   background: var(--brand-gold);
   color: #17112e;
 }
-.month-countdown-icon .ic { width: 22px; height: 22px; }
+.month-countdown-icon .ic { width: 15px; height: 15px; }
+.month-countdown-copy { min-width: 0; text-align: center; line-height: 1.2; }
 .month-countdown strong, .month-countdown small { display: block; }
-.month-countdown strong { font-size: 1rem; }
-.month-countdown small { margin-top: 3px; color: var(--text-muted); }
+.month-countdown strong { font-size: 10px; white-space: nowrap; }
+.month-countdown small { margin-top: 2px; font-size: 9px; color: var(--text-muted); }
 
 .home-wallet { padding: 12px 14px !important; }
 .home-wallet .card-head { margin-bottom: 8px; }
 .home-wallet .balances { gap: 5px; }
 .home-wallet .balance.total { padding: 8px 10px; }
 .home-wallet .balance.total > b { font-size: clamp(18px, 2.4vw, 25px); }
-.home-wallet .month-countdown { margin-top: 5px; padding: 8px 10px; gap: 8px; }
-.home-wallet .month-countdown-icon { flex-basis: 32px; width: 32px; height: 32px; border-radius: 10px; }
-.home-wallet .month-countdown-icon .ic { width: 17px; height: 17px; }
-.home-wallet .month-countdown strong { font-size: .86rem; }
-.home-wallet .month-countdown small { font-size: .72rem; }
 
 body[data-page="home"] .page-head { align-items: center; gap: 8px; }
 body[data-page="home"] .page-head .page-actions { width: auto; flex: 0 0 auto; }
@@ -369,4 +366,24 @@ body[data-page="home"] .page-head .monthbar-label small { display: none; }
   body[data-page="home"] .page-head .monthbar { width: 116px; }
   body[data-page="home"] .page-head .monthbar .icon-btn { width: 25px; height: 25px; }
   body[data-page="home"] .page-head .monthbar-label b { font-size: 9px; }
+}
+
+/* Keep the financial countdown next to the month selector on the home page. */
+body[data-page="home"] .page-head .page-actions:has(.month-countdown) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 6px;
+  width: 302px;
+  max-width: 100%;
+}
+body[data-page="home"] .page-head .page-actions:has(.month-countdown) .monthbar {
+  width: 100%;
+}
+@media (max-width: 600px) {
+  body[data-page="home"] .page-head:has(.month-countdown) { flex-wrap: wrap; }
+  body[data-page="home"] .page-head .page-actions:has(.month-countdown) {
+    width: 100%;
+    flex: 1 1 100%;
+  }
 }
