@@ -110,10 +110,13 @@
     const rate = m.income ? Math.round(m.net / m.income * 100) : null;
     const netText = selected.size ? `مصروف ${selected.size} ${selected.size === 1 ? 'فئة محددة' : 'فئات محددة'}` :
       !m.income ? 'بعدك ما سجّلت دخل' : m.net > 0 ? `باقيلك ${rate}% من دخلك` : m.net < 0 ? (key === app.currentKey() ? 'صرفك زايد هالشهر!' : 'صرفك زايد بهالشهر!') : 'صرفك كدّ دخلك';
-    return WR.pageHead('التقارير', 'ملخص الفئات والدخل الإضافي وخلاصة آخر شهر.',
-      '<button type="button" class="btn primary" data-action="export-pdf">' + WR.icon('download') + 'PDF</button>') +
-      WR.monthBar() + closedMonthCard(app) +
-      `<section class="card report-filters" aria-label="تصفية التقرير">
+    const view = app.reportView || 'categories';
+    const tabs = `<nav class="report-tabs" aria-label="أنواع التقارير">
+      <button type="button" class="${view === 'categories' ? 'active' : ''}" data-action="report-view" data-view="categories" aria-pressed="${view === 'categories'}">تقرير الفئات</button>
+      <button type="button" class="${view === 'extra' ? 'active' : ''}" data-action="report-view" data-view="extra" aria-pressed="${view === 'extra'}">الدخل الإضافي</button>
+      <button type="button" class="${view === 'closing' ? 'active' : ''}" data-action="report-view" data-view="closing" aria-pressed="${view === 'closing'}">تحليل آخر الشهر</button>
+    </nav>`;
+    const filterCard = `<section class="card report-filters" aria-label="تصفية التقرير">
         <header class="report-filter-head"><div><h2>تصفية التقرير</h2><p class="muted">اختر فترة وفئة أو أكثر.</p></div>
           ${filtered ? `<button type="button" class="btn small ghost" data-action="report-reset">إلغاء التصفية</button>` : ''}</header>
         <div class="report-date-range">
@@ -124,14 +127,17 @@
           <button type="button" class="fchip" data-action="report-all-categories" aria-pressed="${!selected.size}">كل الفئات</button>
           ${categories.map(c => `<button type="button" class="fchip" data-action="report-category" data-id="${WR.safe(c.id)}" aria-pressed="${selected.has(c.id)}" style="--c:${c.color}">${WR.icon(c.icon)}${WR.safe(c.name)}</button>`).join('')}
         </div>
-      </section>` +
-      `<section class="card"><header class="card-head"><h2>تقرير الفئات</h2><span class="muted">${WR.money(m.expense)}</span></header>
+      </section>`;
+    const categoryReport = `<section class="card"><header class="card-head"><h2>تقرير الفئات</h2><span class="muted">${WR.money(m.expense)}</span></header>
         <div class="kpis kpis-3"><div><span>الدخل</span><b class="pos">${WR.money(m.income)}</b></div>
           <div><span>المصروف</span><b class="neg">${WR.money(m.expense)}</b></div>
           <div><span>الصافي</span><b>${WR.money(m.net, { sign: m.net > 0 ? '+' : m.net < 0 ? '−' : '' })}</b></div></div>
         <p class="net-note"><span class="pill" data-tone="${selected.size || !m.income ? 'muted' : m.net >= 0 ? 'ok' : 'over'}">${WR.icon(selected.size || !m.income ? 'clock' : m.net >= 0 ? 'check' : 'alert')}${netText}</span></p>
-        ${m.ranked.length ? WR.categoryBars(m.ranked, m.expense) + '<p class="hint">اضغط على أي فئة لعرض حركاتها.</p>' : WR.empty('pie', 'لا يوجد مصروف في هذا الشهر', 'عند تسجيل مصروف يظهر هنا توزيعه على الفئات.')}</section>
-      ${selected.size ? '' : extraIncomeCard(extraIncome)}`;
+        ${m.ranked.length ? WR.categoryBars(m.ranked, m.expense) + '<p class="hint">اضغط على أي فئة لعرض حركاتها.</p>' : WR.empty('pie', 'لا يوجد مصروف في هذا الشهر', 'عند تسجيل مصروف يظهر هنا توزيعه على الفئات.')}</section>`;
+    const content = view === 'extra' ? extraIncomeCard(extraIncome) : view === 'closing' ? closedMonthCard(app) : filterCard + categoryReport;
+    return WR.pageHead('التقارير', 'اختر نوع التقرير الذي تريد عرضه.',
+      '<button type="button" class="btn primary" data-action="export-pdf">' + WR.icon('download') + 'PDF</button>') +
+      WR.monthBar() + tabs + content;
   }
 
   const TYPE_LABEL = { expense: 'مصروف', income: 'دخل', transfer: 'تحويل' };
@@ -172,6 +178,7 @@
   WR.views = WR.views || {};
   WR.views.reports = { render, bind };
   WR.actions = Object.assign(WR.actions || {}, {
+    'report-view': data => { WR.app.reportView = data.view; WR.render(); },
     'last-closing': () => WR.app.go('reports',{monthKey:WR.app.state.closings.months.at(-1).start.slice(0,7)}),
     'toggle-closing': async ({start}) => {
       const month = WR.app.state.closings.months.find(m=>m.start===start);

@@ -285,3 +285,28 @@ body[data-theme="dark"] :is(.cinematic-bars i, .cinematic-progress i) { backgrou
   cursor: pointer;
 }
 .reserve-shortcut .ic { width: 1em; height: 1em; }
+
+.report-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0 0 14px;
+}
+.report-tabs button {
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+.report-tabs button.active {
+  border-color: var(--brand-green);
+  background: var(--selected);
+  color: var(--text);
+}
+@media (max-width: 520px) {
+  .report-tabs button { padding-inline: 5px; font-size: .82rem; }
+}
