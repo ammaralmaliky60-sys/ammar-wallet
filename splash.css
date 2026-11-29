@@ -1,63 +1,47 @@
-/* دبّرها — splash.css: the launch screen shown once while the app opens.
-   Continues from the system splash (same --bg and icon), then animates the
-   brand mark and name in the app's own fonts (Marhey for the name, Rubik for
-   the tagline) before fading into the app. Purely decorative. */
-.splash{
-  position:fixed;inset:0;z-index:9999;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;
-  background:var(--bg,#F4F1FF);color:var(--text,#17112E);
-  padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom);
-  overflow:hidden;cursor:pointer;
-  -webkit-tap-highlight-color:transparent;
-}
-.splash[hidden]{display:none}
-/* Soft brand glow behind the mark */
-.splash::before{
-  content:"";position:absolute;left:50%;top:50%;width:520px;height:520px;margin:-300px 0 0 -260px;
-  border-radius:50%;
-  background:radial-gradient(circle,color-mix(in srgb,var(--d-violet,#5B3DF5) 22%,transparent) 0%,transparent 62%);
-  opacity:0;transform:scale(.6);
-  animation:splash-glow 1.4s .15s cubic-bezier(.2,.8,.2,1) forwards;
-}
-.splash-mark{position:relative;width:132px;height:132px;filter:drop-shadow(0 14px 28px rgba(91,61,245,.32))}
-.splash-mark svg{width:100%;height:100%;display:block;overflow:visible}
-.splash-tile{transform-origin:256px 256px;transform:scale(.55);opacity:0;animation:splash-pop .7s cubic-bezier(.34,1.56,.64,1) forwards}
-.splash-ring{transform-origin:256px 256px;stroke-dasharray:100;stroke-dashoffset:100;
-  animation:splash-draw .75s .3s cubic-bezier(.65,0,.35,1) forwards,splash-turn .9s 1.15s cubic-bezier(.65,0,.35,1) forwards}
-.splash-arrow{transform-origin:182px 150px;transform:scale(0);animation:splash-pop .45s .95s cubic-bezier(.34,1.56,.64,1) forwards}
-.splash-arrow-turn{transform-origin:256px 256px;animation:splash-turn .9s 1.15s cubic-bezier(.65,0,.35,1) forwards}
-.splash-dot{transform-origin:256px 256px;transform:scale(0);animation:splash-pop .5s .45s cubic-bezier(.34,1.56,.64,1) forwards}
-.splash-star{transform-origin:256px 256px;transform:scale(0) rotate(-90deg);
-  animation:splash-star .6s .7s cubic-bezier(.34,1.56,.64,1) forwards,splash-twinkle 1.6s 1.4s ease-in-out infinite}
-.splash-name{
-  margin:0;font-family:var(--font-display,"Marhey","Rubik",system-ui,sans-serif);font-weight:700;
-  font-size:46px;line-height:1.25;letter-spacing:0;color:var(--text,#17112E);
-  clip-path:inset(0 0 0 100%);transform:translateY(10px);opacity:0;
-  animation:splash-write .8s .85s cubic-bezier(.2,.8,.2,1) forwards;
-}
-.splash-name b{color:var(--d-violet,#5B3DF5);font-weight:inherit}
-:root[data-theme="dark"] .splash-name b{color:var(--highlight,#FFB020)}
-.splash-tag{
-  margin:-12px 0 0;font-family:var(--font-ui,"Rubik",system-ui,sans-serif);font-weight:400;
-  font-size:15px;color:var(--text-muted,#59536E);
-  opacity:0;transform:translateY(8px);animation:splash-rise .6s 1.35s ease-out forwards;
-}
-/* Leaving: mark lifts slightly while the screen dissolves into the app */
-.splash.is-leaving{animation:splash-out .45s cubic-bezier(.4,0,.2,1) forwards;pointer-events:none}
-.splash.is-leaving .splash-mark{animation:splash-lift .45s cubic-bezier(.4,0,.2,1) forwards}
-
-@keyframes splash-pop{to{transform:scale(1) rotate(0);opacity:1}}
-@keyframes splash-draw{to{stroke-dashoffset:0}}
-@keyframes splash-turn{from{transform:rotate(0)}to{transform:rotate(360deg)}}
-@keyframes splash-star{to{transform:scale(1) rotate(0)}}
-@keyframes splash-twinkle{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(1.18) rotate(45deg)}}
-@keyframes splash-glow{to{opacity:1;transform:scale(1)}}
-@keyframes splash-write{to{clip-path:inset(0 0 0 0);transform:none;opacity:1}}
-@keyframes splash-rise{to{opacity:1;transform:none}}
-@keyframes splash-out{to{opacity:0;visibility:hidden}}
-@keyframes splash-lift{to{transform:scale(1.12) translateY(-6px)}}
-
-/* No motion: show the finished launch screen briefly, then fade. */
-@media (prefers-reduced-motion:reduce){
-  .splash *,.splash::before{animation:none!important;transform:none!important;opacity:1!important;clip-path:none!important;stroke-dashoffset:0!important}
-}
+/* Launch screen adopted from the user's supplied standalone HTML. Scoped to the splash only. */
+@font-face{font-family:"Noto Sans Arabic Splash";src:url("./fonts/financial-control/NotoSansArabic.ttf") format("truetype");font-weight:100 900;font-stretch:normal;font-display:swap}
+#splash.fc-launch{--w:#f3eefb;--g:#ffc04d;position:fixed;inset:0;z-index:9999;display:grid;place-items:center;overflow:hidden;cursor:pointer;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);background:linear-gradient(160deg,#110f1a 0%,#221a2f 35%,#2e2140 65%,#46335f 100%)!important;color:var(--w);font-family:"Noto Sans Arabic Splash","IBM Plex Sans Arabic",Tahoma,sans-serif;-webkit-tap-highlight-color:transparent}
+#splash .fc-stage{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding:24px;width:100%;min-width:0}
+#splash .fc-glow{position:absolute;top:2%;left:50%;width:min(80vw,420px);aspect-ratio:1;transform:translateX(-50%);background:radial-gradient(circle,rgba(255,192,77,.16) 0%,rgba(160,110,230,.10) 40%,transparent 70%)!important;filter:blur(10px)!important;opacity:0;pointer-events:none}
+#splash .fc-logo{width:clamp(150px,26vh,250px);max-width:70vw;height:auto;overflow:visible;position:relative}
+#splash .fc-title{margin:clamp(18px,4vh,40px) 0 0;font-family:inherit!important;font-weight:800;font-size:clamp(64px,10vh,104px);line-height:1.15;color:var(--w);clip-path:inset(0 0 0 100%);filter:blur(8px)!important;opacity:0}
+#splash .fc-y{color:var(--g)}
+#splash .fc-tag{margin:clamp(6px,1.4vh,14px) 0 0;color:var(--g);font-size:clamp(20px,3vh,30px);font-weight:400}
+#splash .fc-tag span{display:inline-block;opacity:0;transform:translateY(14px)}
+#splash .fc-rule{width:min(240px,50vw);height:1px;margin:clamp(34px,6vh,60px) auto clamp(14px,2vh,20px);background:linear-gradient(90deg,transparent,rgba(255,192,77,.7),transparent)!important;transform:scaleX(0)}
+#splash .fc-credit{margin:0;font-size:clamp(14px,2vh,19px);font-weight:400;color:rgba(243,238,251,.72);opacity:0;transform:translateY(10px)}
+#splash .fc-credit b{font-weight:700;color:var(--g);background:linear-gradient(100deg,var(--g) 0%,var(--g) 40%,#fff3d6 50%,var(--g) 60%,var(--g) 100%)!important;background-size:250% 100%!important;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent}
+#splash .fc-mark{fill:var(--w);fill-opacity:0;stroke:var(--w);stroke-width:3;stroke-linejoin:round;stroke-dasharray:1100;stroke-dashoffset:1100}
+#splash .fc-bar{fill:var(--g);opacity:0;transform:translateX(-70px);transform-box:fill-box}
+#splash .fc-dot{fill:var(--g);opacity:0;transform-box:fill-box;transform-origin:center;transform:translateY(-120px) rotate(-180deg) scale(.3)}
+#splash.play .fc-glow{animation:fcGlowIn 1.4s .2s ease-out forwards,fcPulse 4s 1.6s ease-in-out infinite}
+#splash.play .fc-mark{animation:fcDraw 1.2s .25s cubic-bezier(.65,0,.35,1) forwards,fcFill .5s 1.1s ease-out forwards}
+#splash.play .fc-bar{animation:fcSlide .7s 1.35s cubic-bezier(.34,1.56,.64,1) forwards}
+#splash.play .fc-dot{animation:fcDrop .9s 1.75s cubic-bezier(.34,1.4,.64,1) forwards}
+#splash.play .fc-logo{animation:fcFloat 5s 3s ease-in-out infinite}
+#splash.play .fc-title{animation:fcReveal 1s 2.3s cubic-bezier(.22,1,.36,1) forwards;filter:none!important}
+#splash.play .fc-y{display:inline-block;animation:fcPop .6s 3.05s cubic-bezier(.34,1.56,.64,1) both}
+#splash.play .fc-tag span{animation:fcUp .55s cubic-bezier(.22,1,.36,1) forwards}
+#splash.play .fc-tag span:nth-child(1){animation-delay:3.2s}
+#splash.play .fc-tag span:nth-child(2){animation-delay:3.35s}
+#splash.play .fc-tag span:nth-child(3){animation-delay:3.5s}
+#splash.play .fc-tag span:nth-child(4){animation-delay:3.65s}
+#splash.play .fc-rule{animation:fcGrow .9s 4.1s cubic-bezier(.22,1,.36,1) forwards}
+#splash.play .fc-credit{animation:fcUp .8s 4.4s cubic-bezier(.22,1,.36,1) forwards}
+#splash.play .fc-credit b{animation:fcShine 2.2s 5.1s ease-in-out forwards}
+#splash.is-leaving{animation:fcLeave .25s ease-out forwards;pointer-events:none}
+@keyframes fcDraw{to{stroke-dashoffset:0}}
+@keyframes fcFill{to{fill-opacity:1;stroke-width:0}}
+@keyframes fcSlide{to{opacity:1;transform:none}}
+@keyframes fcDrop{0%{opacity:0;transform:translateY(-120px) rotate(-180deg) scale(.3)}40%{opacity:1}100%{opacity:1;transform:none}}
+@keyframes fcFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes fcReveal{to{clip-path:inset(0);opacity:1}}
+@keyframes fcPop{0%,100%{transform:scale(1)}45%{transform:scale(1.12);text-shadow:0 0 24px rgba(255,192,77,.6)}}
+@keyframes fcUp{to{opacity:1;transform:none}}
+@keyframes fcGrow{to{transform:scaleX(1)}}
+@keyframes fcShine{from{background-position:100% 0}to{background-position:0 0}}
+@keyframes fcGlowIn{to{opacity:1}}
+@keyframes fcPulse{0%,100%{opacity:1;transform:translateX(-50%) scale(1)}50%{opacity:.65;transform:translateX(-50%) scale(1.08)}}
+@keyframes fcLeave{to{opacity:0;visibility:hidden}}
+@media(max-height:500px){#splash .fc-stage{padding:8px}#splash .fc-logo{width:min(24vh,125px)}#splash .fc-title{font-size:clamp(32px,9vh,64px);margin-top:8px}#splash .fc-tag{font-size:17px}#splash .fc-rule{margin:12px auto 8px}#splash .fc-credit{font-size:12px}}
+@media(prefers-reduced-motion:reduce){#splash,#splash *{animation:none!important}#splash .fc-mark{fill-opacity:1;stroke-width:0}#splash .fc-bar,#splash .fc-dot,#splash .fc-title,#splash .fc-tag span,#splash .fc-credit,#splash .fc-rule{opacity:1!important;transform:none!important;clip-path:none!important;filter:none!important}}
