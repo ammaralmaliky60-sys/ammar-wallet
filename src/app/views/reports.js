@@ -112,7 +112,7 @@
       <div class="rp-stats rp-stats-plain">
         <div class="rp-stat" data-kind="income"><span>الدخل</span><b>${amount(month.income)}</b></div>
         <div class="rp-stat" data-kind="expense"><span>المصروف</span><b>${amount(month.expense)}</b></div>
-        <div class="rp-stat" data-kind="net"><span>الصافي</span><b>${amount(net, net > 0 ? '<span class="sign">+</span>' : '')}</b></div>
+        <div class="rp-stat" data-kind="net"><span>صافي الشهر</span><b>${amount(net, net > 0 ? '<span class="sign">+</span>' : '')}</b></div>
       </div>
       ${month.expense ? `<p class="rp-top">${WR.icon('trend')}<span>أعلى صرف كان على <b>${WR.safe(categories[0].name)}</b> · ${money(categories[0].spent)}</span></p>` : '<p class="rp-note">ما مسجّل مصروف بهالشهر.</p>'}
       ${rows.length ? `<details class="rp-details"><summary>تفاصيل الفئات <small>${rows.length}</small>${WR.icon('next')}</summary><div class="rp-crows">${rows.join('')}</div></details>` : ''}
@@ -149,16 +149,25 @@
         <p class="rp-status" role="status">${WR.icon('calendar')}<span><bdi>${f.from}</bdi> — <bdi>${f.to}</bdi></span>${view === 'extra' ? '' : '<span class="rp-dot"></span><span>' + m.list.length + ' ' + (m.list.length === 1 ? 'حركة' : 'حركات') + '</span>'}</p>
       </section>`;
     const spentShare = m.income ? Math.round(m.expense / m.income * 100) : 0;
+    // Match the live home wallet exactly, including exclusion of reserved money in unified mode.
+    const balances = L.balances(s), unified = L.unifiedWallet(s);
+    const { available } = L.walletTotals(s, balances);
+    const walletNow = unified ? available : balances.total;
+    const walletLabel = unified ? 'فلوسي الآن' : 'أرصدتك الآن';
+    const selectionLabel = m.categories.map(c => WR.safe(c.name)).join('، ');
+    const periodNet = WR.money(m.net, { sign: m.net > 0 ? '+' : m.net < 0 ? '−' : '' });
     const summaryCard = `<section class="card rp-summary" aria-labelledby="rp-summary-title">
-        <header class="rp-summary-head"><div><span class="rp-eyebrow">ملخص الفترة</span><h2 id="rp-summary-title">${selected.size ? 'مصروف الفئات المحددة' : 'الصافي'}</h2></div>
+        <header class="rp-summary-head"><div><span class="rp-eyebrow">ملخص الفترة</span><h2 id="rp-summary-title">${selected.size ? 'مصروف الفئات المحددة' : walletLabel}</h2></div>
           <button type="button" class="rp-compare" data-action="report-compare">${WR.icon('chart')}مقارنة الأشهر</button></header>
-        <p class="rp-big">${selected.size ? WR.money(m.expense) : WR.money(m.net, { sign: m.net > 0 ? '+' : m.net < 0 ? '−' : '' })}</p>
+        <p class="rp-big">${selected.size ? WR.money(m.expense) : WR.money(walletNow)}</p>
+        <p class="rp-meter-label"><span>${selected.size ? selectionLabel : 'الرصيد الحالي حسب سجلاتك — لا يتغير بتصفية الفترة'}</span></p>
         <p class="net-note"><span class="pill" data-tone="${selected.size || !m.income ? 'muted' : m.net >= 0 ? 'ok' : 'over'}">${WR.icon(selected.size || !m.income ? 'clock' : m.net >= 0 ? 'check' : 'alert')}${netText}</span></p>
         ${!selected.size && m.income ? `<div class="rp-meter" role="img" aria-label="صرفت ${spentShare}% من الدخل"><i style="width:${Math.min(100, spentShare)}%"${spentShare > 100 ? ' data-over' : ''}></i></div>
         <p class="rp-meter-label"><span>صرفت <b dir="ltr">${spentShare}%</b> من الدخل</span></p>` : ''}
         <div class="rp-stats">
-          <div class="rp-stat" data-kind="income"><span>${WR.icon('income')}الدخل</span><b>${selected.size ? '—' : WR.money(m.income)}</b></div>
-          <div class="rp-stat" data-kind="expense"><span>${WR.icon('expense')}المصروف</span><b>${WR.money(m.expense)}</b></div>
+          ${selected.size ? `<div class="rp-stat" data-kind="net"><span>${WR.icon('wallet')}${walletLabel} · الرصيد الحالي</span><b>${WR.money(walletNow)}</b></div>` : `<div class="rp-stat" data-kind="income"><span>${WR.icon('income')}دخل الفترة</span><b>${WR.money(m.income)}</b></div>
+          <div class="rp-stat" data-kind="expense"><span>${WR.icon('expense')}مصروف الفترة</span><b>${WR.money(m.expense)}</b></div>
+          <div class="rp-stat" data-kind="net" style="grid-column:1/-1"><span>صافي الفترة · الدخل ناقص المصروف</span><b>${periodNet}</b></div>`}
         </div>
       </section>`;
     const strip = m.ranked.length ? `<div class="rp-strip" aria-hidden="true">${m.ranked.map(c => `<i style="--c:${c.color};flex-grow:${Math.max(1, Math.round(c.share * 1000))}"></i>`).join('')}</div>` : '';
