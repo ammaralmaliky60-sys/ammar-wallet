@@ -79,7 +79,7 @@ function pageHeader(ctx,data,isFirst){
   rect(ctx,1092,height-8,80,5,C.mint);
   rtl(ctx,data.brand||'دبّرها',1172,42,29,C.navy2,700,660);
   if(isFirst){
-    rtl(ctx,'ملخص الشهر المالي',1172,96,36,C.navy,700,1030);
+    rtl(ctx,data.extraOnly?'تقرير الدخل الإضافي':data.categoryOnly?'تقرير المصروفات حسب الفئات':'ملخص الشهر المالي',1172,96,36,C.navy,700,1030);
     rtl(ctx,'الفترة: '+data.from+'  —  '+(data.to||data.from),1172,146,19,C.gray,450);
     if(data.currency)rtl(ctx,'العملة: '+data.currency,347,146,19,C.gray,278);
   }else{
@@ -213,11 +213,15 @@ function renderPage(data,sections,pageNo,totalPages){
     // Dominant balance hero; the values are always supplied by the local ledger.
     rounded(ctx,69,306,1103,172,20,C.navy);
     rounded(ctx,1142,331,5,119,2,C.mint);
-    rtl(ctx,'رصيد نهاية الفترة',1120,343,22,'#DDD6FF',600,625);
+    rtl(ctx,data.extraOnly?'إجمالي الدخل الإضافي':data.categoryOnly?'إجمالي المصروف المحدد':'رصيد نهاية الفترة',1120,343,22,'#DDD6FF',600,625);
     rtl(ctx,data.stats.total,1120,398,48,C.white,800,650);
     rtl(ctx,data.currency||'',1120,445,18,'#DDD6FF',500,625);
     const income=Number(data.stats.incomeValue),expense=Number(data.stats.expenseValue);
-    if(Number.isFinite(income)&&Number.isFinite(expense)&&income>0&&expense>=0){
+    if(data.scopeLabel && data.scoped){
+      rtl(ctx,'نطاق التصفية',520,345,19,'#DDD6FF',500,400);
+      ctx.save();font(ctx,18);const scopeLines=wrap(ctx,data.scopeLabel,410,4);ctx.restore();
+      scopeLines.forEach((value,i)=>rtl(ctx,value,520,375+i*22,18,C.white,500,410));
+    }else if(Number.isFinite(income)&&Number.isFinite(expense)&&income>0&&expense>=0){
       const ratio=expense/income;
       rtl(ctx,'المصروف من الدخل',520,345,19,'#DDD6FF',500,400);
       rtl(ctx,new Intl.NumberFormat('ar-IQ',{style:'percent',maximumFractionDigits:1}).format(ratio),520,389,30,C.white,700,400);
