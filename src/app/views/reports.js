@@ -158,7 +158,7 @@
     const data = {
       period: key, from: m.from, to: m.to, ownerName: s.settings.name || '',
       currency: WR.cur().unit, brand: 'دبّرها',
-      stats: { opening: categoryOnly ? WR.fmt(0) : WR.fmt(L.balances(s, F.addDays(m.from, -1)).total), income: WR.fmt(m.income), expenses: WR.fmt(m.expense),
+      stats: { incomeValue: m.income, expenseValue: m.expense, opening: categoryOnly ? WR.fmt(0) : WR.fmt(L.balances(s, F.addDays(m.from, -1)).total), income: WR.fmt(m.income), expenses: WR.fmt(m.expense),
         net: WR.fmt(m.net), total: categoryOnly ? WR.fmt(m.net) : WR.fmt(L.balances(s, m.to).total), count: String(list.length) },
       incomeSources: incomeSources.map(({ name, amount }) => ({ name, amount: WR.fmt(amount) })),
       extraIncomeTotal: WR.moneyText(extraIncome.total),

@@ -11,9 +11,9 @@ const PAGE_W=1240, PAGE_H=1754, PDF_W=595.28, PDF_H=841.89;
 const SCALE=Math.min(2.5,Math.sqrt(16e6/(PAGE_W*PAGE_H))), IMG_W=Math.round(PAGE_W*SCALE), IMG_H=Math.round(PAGE_H*SCALE);
 const JPEG_QUALITY=.92;
 const C={
-  navy:'#17112E', navy2:'#5B3DF5', mint:'#FFB020', mintSoft:'#F4F1FF',
-  mintInk:'#4A2FD6', coral:'#FF5C7A', rose:'#FFE7EC', paper:'#FFFFFF',
-  ink:'#17112E', gray:'#59536E', line:'#ECE8FA', soft:'#F4F1FF', white:'#FFFFFF'
+  navy:'#17112E', navy2:'#5635EF', mint:'#F5B942', mintSoft:'#F4F1FF',
+  mintInk:'#4A2FD6', coral:'#B82D50', rose:'#FFE7EC', paper:'#FFFFFF',
+  ink:'#17112E', gray:'#59536E', line:'#ECE8FA', soft:'#FAF9FD', white:'#FFFFFF'
 };
 const fmt=v=>String(v===undefined||v===null?'':v);
 function font(ctx,size=22,weight=400){
@@ -74,16 +74,17 @@ function prepareReport(report,when=new Date()){
 }
 function pageHeader(ctx,data,isFirst){
   const height=isFirst?180:117;
-  rect(ctx,0,0,PAGE_W,height,C.navy2);
-  rect(ctx,0,height-4,PAGE_W,4,C.mint);
-  rtl(ctx,data.brand||'دبّرها',1172,42,29,C.white,700,660);
+  rect(ctx,0,0,PAGE_W,height,C.paper);
+  line(ctx,69,height-5,1172,height-5,C.line,2);
+  rect(ctx,1092,height-8,80,5,C.mint);
+  rtl(ctx,data.brand||'دبّرها',1172,42,29,C.navy2,700,660);
   if(isFirst){
-    rtl(ctx,'ملخص الشهر المالي',1172,96,36,C.white,700,1030);
-    rtl(ctx,'الفترة: '+data.from+'  —  '+(data.to||data.from),1172,146,19,'#D4E5F3',450);
-    if(data.currency)rtl(ctx,'العملة: '+data.currency,347,146,19,'#D4E5F3',278);
+    rtl(ctx,'ملخص الشهر المالي',1172,96,36,C.navy,700,1030);
+    rtl(ctx,'الفترة: '+data.from+'  —  '+(data.to||data.from),1172,146,19,C.gray,450);
+    if(data.currency)rtl(ctx,'العملة: '+data.currency,347,146,19,C.gray,278);
   }else{
-    rtl(ctx,'تفاصيل التقرير · متابعة',1172,82,22,C.white,600);
-    rtl(ctx,'صاحب التقرير: '+data.ownerName,675,42,20,'#D4E5F3',500,530);
+    rtl(ctx,'تفاصيل التقرير · متابعة',1172,82,22,C.navy,600);
+    rtl(ctx,'صاحب التقرير: '+data.ownerName,675,42,20,C.gray,500,530);
   }
 }
 function metaCard(ctx,data){
@@ -104,7 +105,7 @@ function heading(ctx,title,y){
 }
 function kpi(ctx,x,y,width,label,value,tone='neutral'){
   const accent=tone==='income'?C.mint:tone==='expense'?C.coral:C.navy2;
-  rounded(ctx,x,y,width,91,15,C.white,C.line);
+  rounded(ctx,x,y,width,91,15,tone==='expense'?C.rose:tone==='income'?C.mintSoft:C.white,C.line);
   rounded(ctx,x+width-15,y+13,5,65,2,accent);
   rtl(ctx,label,x+width-32,y+28,18,C.gray,500,width-63);
   rtl(ctx,value,x+width-32,y+63,26,tone==='expense'?C.coral:C.ink,700,width-63);
@@ -120,7 +121,7 @@ const TABLES=[
 function layoutPages(data){
   const pages=[[]];
   // The first page also contains the period, owner and balance summary.
-  let y=data.entries.length?536:576;
+  let y=data.entries.length?700:740;
   for(const table of TABLES){
     const rows=data[table.key]||[];
     let offset=0;
@@ -151,10 +152,11 @@ function drawSection(ctx,section,data){
   else if(table.key==='extraIncomeEntries')title+=' · المجموع '+data.extraIncomeTotal;
   heading(ctx,title,y);
   const headY=y+HEADER_OFFSET;
-  rounded(ctx,69,headY,1103,HEADER_HEIGHT,9,C.navy2);
+  rounded(ctx,69,headY,1103,HEADER_HEIGHT,8,C.mintSoft);
+  line(ctx,69,headY+HEADER_HEIGHT,1172,headY+HEADER_HEIGHT,C.navy2,2);
   let right=1172;
   table.headings.forEach((label,i)=>{
-    rtl(ctx,label,right-14,headY+HEADER_HEIGHT/2,18,C.white,600,table.widths[i]-26);
+    rtl(ctx,label,right-14,headY+HEADER_HEIGHT/2,18,C.navy,600,table.widths[i]-26);
     right-=table.widths[i];
   });
   rows.forEach((row,i)=>{
@@ -168,7 +170,8 @@ function drawSection(ctx,section,data){
     const values=table.key==='wallets'?[row.name,row.budget,row.spent,row.balance]:[row.name,row.amount];
     right=1172;
     values.forEach((value,j)=>{
-      rtl(ctx,value,right-14,rowY+table.rowHeight/2,19,j===3?C.mintInk:C.ink,j===0?650:550,table.widths[j]-26);
+      const negative=j===3&&/[-−]/.test(fmt(value));
+      rtl(ctx,value,right-14,rowY+table.rowHeight/2,19,negative?C.coral:j===3?C.mintInk:C.ink,j===0?650:550,table.widths[j]-26);
       right-=table.widths[j];
     });
   });
@@ -207,16 +210,30 @@ function renderPage(data,sections,pageNo,totalPages){
   pageHeader(ctx,data,firstPage);
   if(firstPage){
     metaCard(ctx,data);
+    // Dominant balance hero; the values are always supplied by the local ledger.
+    rounded(ctx,69,306,1103,172,20,C.navy);
+    rounded(ctx,1142,331,5,119,2,C.mint);
+    rtl(ctx,'رصيد نهاية الفترة',1120,343,22,'#DDD6FF',600,625);
+    rtl(ctx,data.stats.total,1120,398,48,C.white,800,650);
+    rtl(ctx,data.currency||'',1120,445,18,'#DDD6FF',500,625);
+    const income=Number(data.stats.incomeValue),expense=Number(data.stats.expenseValue);
+    if(Number.isFinite(income)&&Number.isFinite(expense)&&income>0&&expense>=0){
+      const ratio=expense/income;
+      rtl(ctx,'المصروف من الدخل',520,345,19,'#DDD6FF',500,400);
+      rtl(ctx,new Intl.NumberFormat('ar-IQ',{style:'percent',maximumFractionDigits:1}).format(ratio),520,389,30,C.white,700,400);
+      rounded(ctx,102,426,418,12,6,'#42395B');
+      if(ratio>0){const w=418*Math.min(1,ratio);rounded(ctx,520-w,426,w,12,6,ratio>1?'#FF8AA0':C.mint);}
+    }
     const cards=[
-      ['رصيد بداية الشهر',data.stats.opening||'0','neutral'],
       ['الدخل',data.stats.income,'income'],
       ['المصروف',data.stats.expenses,'expense'],
       ['صافي الدخل والمصروف',data.stats.net||'0','neutral'],
-      ['رصيد نهاية الشهر',data.stats.total,'income'],
+      ['رصيد بداية الفترة',data.stats.opening||'0','neutral'],
       ['عدد الحركات',data.stats.count||'0','neutral']
     ];
-    cards.forEach((v,i)=>kpi(ctx,69+(2-i%3)*374,306+Math.floor(i/3)*103,355,v[0],v[1],v[2]));
-    if(!data.entries.length)rtl(ctx,'لا توجد حركات مالية ضمن الفترة المحددة.',1172,534,20,C.gray,500,1103);
+    cards.slice(0,3).forEach((v,i)=>kpi(ctx,69+(2-i)*374,490,355,v[0],v[1],v[2]));
+    cards.slice(3).forEach((v,i)=>kpi(ctx,69+(1-i)*559,593,544,v[0],v[1],v[2]));
+    if(!data.entries.length)rtl(ctx,'لا توجد حركات مالية ضمن الفترة المحددة.',1172,713,20,C.gray,500,1103);
   }
   sections.forEach(section=>drawSection(ctx,section,data));
   footer(ctx,data,pageNo,totalPages);
