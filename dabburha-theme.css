@@ -387,3 +387,16 @@ body[data-page="home"] .page-head .page-actions:has(.month-countdown) .monthbar 
     flex: 1 1 100%;
   }
 }
+
+/* Transaction confirmations: top center, including safe areas on phones. */
+#toast[data-position="top-center"] {
+  top: calc(env(safe-area-inset-top, 0px) + 12px);
+  bottom: auto;
+  left: max(12px, env(safe-area-inset-left, 0px));
+  right: max(12px, env(safe-area-inset-right, 0px));
+  width: max-content;
+  max-width: min(520px, calc(100% - max(12px, env(safe-area-inset-left, 0px)) - max(12px, env(safe-area-inset-right, 0px))));
+  margin-inline: auto;
+  transform: translateY(-16px);
+}
+#toast[data-position="top-center"].show { transform: translateY(0); }

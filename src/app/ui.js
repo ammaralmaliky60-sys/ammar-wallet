@@ -16,9 +16,10 @@
 
   // ---- toast with an optional action (e.g. undo) ----
   let toastTimer;
-  WR.toast = (message, { action, tone = 'ok' } = {}) => {
+  WR.toast = (message, { action, tone = 'ok', position = 'bottom' } = {}) => {
     const el = $('#toast');
     el.dataset.tone = tone;
+    el.dataset.position = position === 'top-center' ? 'top-center' : 'bottom';
     el.innerHTML = `<span>${WR.safe(message)}</span>${action ? `<button type="button" class="toast-action">${WR.safe(action.label)}</button>` : ''}`;
     el.classList.add('show');
     if (action) el.querySelector('.toast-action').onclick = () => { el.classList.remove('show'); action.run(); };

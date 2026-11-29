@@ -14,7 +14,7 @@
     today: () => F.today(),
     currentKey() { return L.currentKey(app.state, app.today()); },
     /** Saves a new state, re-renders, and offers to undo. */
-    commit(next, message, { undo = true, tone = 'ok', closingChange = false } = {}) {
+    commit(next, message, { undo = true, tone = 'ok', closingChange = false, toastPosition = 'bottom' } = {}) {
       const saved = WR.store.load();
       if (saved.status === 'ok' && JSON.stringify(saved.state) !== JSON.stringify(app.state)) {
         app.state = saved.state;
@@ -28,7 +28,7 @@
       WR.store.save(next);
       app.state = next;
       render();
-      if (message) WR.toast(message, { tone, action: undo && previous ? { label: 'تراجع', run: () => { if (app.state !== next || syncClosings() || JSON.stringify(WR.store.load().state) !== JSON.stringify(next)) { render(); return; } WR.store.save(previous); app.state = previous; render(); WR.toast('تم التراجع'); } } : undefined });
+      if (message) WR.toast(message, { tone, position: toastPosition, action: undo && previous ? { label: 'تراجع', run: () => { if (app.state !== next || syncClosings() || JSON.stringify(WR.store.load().state) !== JSON.stringify(next)) { render(); return; } WR.store.save(previous); app.state = previous; render(); WR.toast('تم التراجع'); } } : undefined });
     },
     go(page, opts = {}) { Object.assign(app, opts); if (location.hash !== '#' + page) location.hash = page; else render(); }
   };
