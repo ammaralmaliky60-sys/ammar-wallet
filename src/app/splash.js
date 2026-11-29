@@ -1,34 +1,14 @@
-/* دبّرها — splash.js: dismisses the launch screen in index.html.
-   Waits for the brand fonts (so the name never swaps font mid-animation),
-   lets the animation finish, then fades into the app. Tap skips it. */
-(function () {
+/* Adopted launch animation: compressed choreography, with final credit held briefly. Tap or Escape skips. */
+(function(){
   'use strict';
-  const splash = document.getElementById('splash');
-  if (!splash) return;
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const HOLD = reduced ? 700 : 2300;   // time on screen before leaving
-  const LEAVE = reduced ? 200 : 450;   // matches .is-leaving in splash.css
-  let done = false;
-
-  // Hold every animation until Marhey/Rubik are ready (max 600 ms), so the
-  // name is drawn in the same font the app uses.
-  splash.style.animationPlayState = 'paused';
-  const paused = [...splash.querySelectorAll('*')];
-  paused.forEach(el => { el.style.animationPlayState = 'paused'; });
-  const fonts = document.fonts
-    ? Promise.all([document.fonts.load('700 46px Marhey', 'دبّرها'), document.fonts.load('400 15px Rubik', 'دبّرها')])
-    : Promise.resolve();
-  Promise.race([fonts, new Promise(r => setTimeout(r, 600))]).catch(() => {}).then(() => {
-    splash.style.animationPlayState = '';
-    paused.forEach(el => { el.style.animationPlayState = ''; });
-    setTimeout(leave, HOLD);
-  });
-
-  function leave() {
-    if (done) return;
-    done = true;
-    splash.classList.add('is-leaving');
-    setTimeout(() => splash.remove(), LEAVE);
-  }
-  splash.addEventListener('click', leave);
+  const splash=document.getElementById('splash');
+  if(!splash)return;
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let done=false,timer;
+  const leave=()=>{if(done)return;done=true;clearTimeout(timer);document.removeEventListener('keydown',onKey);if(reduced){splash.remove();return;}splash.classList.add('is-leaving');setTimeout(()=>splash.remove(),250)};
+  function onKey(e){if(e.key==='Escape'||e.key==='Tab'){leave();}}
+  splash.addEventListener('click',leave);
+  document.addEventListener('keydown',onKey);
+  const font=document.fonts?Promise.all([document.fonts.load('800 72px "Noto Sans Arabic Splash"','دبّرها'),document.fonts.load('400 20px "Noto Sans Arabic Splash"','كل دينار إله حساب')]):Promise.resolve();
+  Promise.race([font,new Promise(r=>setTimeout(r,200))]).catch(()=>{}).then(()=>{if(done)return;splash.classList.add('play');timer=setTimeout(leave,reduced?0:3500)});
 })();

@@ -36,8 +36,9 @@ const ASSETS = [
   './neo-finance.css?v=3.2.0',
   './ui-polish.css?v=3.2.13',
   './dabburha-theme.css?v=1.3.1',
-  './splash.css?v=1.0.0',
+  './splash.css?v=1.5.3',
   './motion-beta.css?v=1.0.0',
+  './financial-control.css?v=1.5.0',
   './touch.css?v=1.0.0',
   './fonts/dabburha/marhey-400-arabic.woff2',
   './fonts/dabburha/marhey-400-latin.woff2',
@@ -48,6 +49,14 @@ const ASSETS = [
   './fonts/dabburha/rubik-800-arabic.woff2',
   './fonts/dabburha/rubik-800-latin.woff2',
 
+  './fonts/financial-control/IBMPlexSansArabic-Regular.ttf',
+  './fonts/financial-control/IBMPlexSansArabic-Medium.ttf',
+  './fonts/financial-control/IBMPlexSansArabic-SemiBold.ttf',
+  './fonts/financial-control/IBMPlexSansArabic-Bold.ttf',
+  './fonts/financial-control/IBMPlexMono-Regular.ttf',
+  './fonts/financial-control/IBMPlexMono-SemiBold.ttf',
+  './fonts/financial-control/NotoSansArabic.ttf',
+
   // Core (order mirrors index.html)
   './src/core/format.js?v=3.0.0',
   './src/core/ledger.js?v=1.2.0',
@@ -56,11 +65,11 @@ const ASSETS = [
 
   // App
   './src/app/version.js',
-  './src/app/splash.js?v=1.0.0',
+  './src/app/splash.js?v=1.5.3',
   './src/app/icons.js?v=3.0.5',
   './src/app/ui.js?v=1.4.2',
   './src/app/store.js?v=3.2.0',
-  './src/app/main.js?v=1.4.2',
+  './src/app/main.js?v=1.5.0',
   './src/app/views/entry.js?v=1.3.1',
   './src/app/views/home.js?v=1.2.0',
   './src/app/views/transactions.js?v=3.2.4',
