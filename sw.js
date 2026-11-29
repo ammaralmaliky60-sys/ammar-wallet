@@ -35,7 +35,7 @@ const ASSETS = [
   './styles.css?v=3.0.3',
   './neo-finance.css?v=3.2.0',
   './ui-polish.css?v=3.2.13',
-  './dabburha-theme.css?v=1.2.7',
+  './dabburha-theme.css?v=1.2.11',
   './splash.css?v=1.0.0',
   './touch.css?v=1.0.0',
   './fonts/dabburha/marhey-400-arabic.woff2',

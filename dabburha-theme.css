@@ -348,3 +348,25 @@ body[data-theme="dark"] :is(.cinematic-bars i, .cinematic-progress i) { backgrou
 .home-wallet .month-countdown-icon .ic { width: 17px; height: 17px; }
 .home-wallet .month-countdown strong { font-size: .86rem; }
 .home-wallet .month-countdown small { font-size: .72rem; }
+
+body[data-page="home"] .page-head { align-items: center; gap: 8px; }
+body[data-page="home"] .page-head .page-actions { width: auto; flex: 0 0 auto; }
+body[data-page="home"] .page-head .monthbar {
+  width: 148px;
+  min-width: 0;
+  margin: 0;
+  padding: 2px;
+  gap: 2px;
+  border-radius: 12px;
+}
+body[data-page="home"] .page-head .monthbar .icon-btn { width: 28px; height: 28px; }
+body[data-page="home"] .page-head .monthbar-label { gap: 3px; line-height: 1.1; }
+body[data-page="home"] .page-head .monthbar-label .ic { display: none; }
+body[data-page="home"] .page-head .monthbar-label b { font-size: 10px; }
+body[data-page="home"] .page-head .monthbar-label small { display: none; }
+@media (max-width: 520px) {
+  body[data-page="home"] .page-head { gap: 5px; }
+  body[data-page="home"] .page-head .monthbar { width: 116px; }
+  body[data-page="home"] .page-head .monthbar .icon-btn { width: 25px; height: 25px; }
+  body[data-page="home"] .page-head .monthbar-label b { font-size: 9px; }
+}
