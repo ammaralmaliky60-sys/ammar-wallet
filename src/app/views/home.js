@@ -102,7 +102,7 @@
       <header class="card-head"><h2>دخلك المتوقع</h2></header>
       ${pending.map(x => `<div class="income-row" data-status="${x.status}">
         <span class="tx-ic" style="--c:var(--brand-gold)">${WR.icon('income')}</span>
-        <span class="tx-text"><b>${WR.safe(x.source.name)}</b><small><span class="status-text" data-tone="${x.status}">${INCOME[x.status][1]}</span> · ${WR.safe(F.dateLabel(x.expected, { digits: s.settings.digits, relativeTo: today }))}${x.source.amount ? ' · ' + WR.safe(WR.moneyText(x.source.amount)) : ''}</small></span>
+        <span class="tx-text"><b>${WR.safe(L.incomeSourceName(s, { sourceId: x.source.id }))}</b><small><span class="status-text" data-tone="${x.status}">${INCOME[x.status][1]}</span> · ${WR.safe(F.dateLabel(x.expected, { digits: s.settings.digits, relativeTo: today }))}${x.source.amount ? ' · ' + WR.safe(WR.moneyText(x.source.amount)) : ''}</small></span>
         <button type="button" class="btn small ghost" data-action="receive" data-id="${WR.safe(x.source.id)}">${WR.icon('check')}استلمت</button></div>`).join('')}
     </section>` : '';
 

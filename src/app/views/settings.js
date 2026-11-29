@@ -36,7 +36,7 @@
       <section class="card"><header class="card-head"><h2>مصادر الدخل</h2><button type="button" class="btn small ghost" data-action="edit-source">${WR.icon('plus')}مصدر</button></header>
         <p class="muted">تابع الدخل حسب المصدر. للمصادر المنتظمة تقدر تضيف يوم تذكير.</p>
         <div class="list">${s.incomeSources.filter(x => !x.archived).map(x => `<button type="button" class="list-row" data-action="edit-source" data-id="${WR.safe(x.id)}">
-          <span class="tx-ic" style="--c:var(--brand-gold)">${WR.icon('income')}</span><span class="tx-text"><b>${WR.safe(x.name)}</b><small>${x.day === null ? 'بدون موعد ثابت' : 'يوم ' + x.day + ' من كل شهر'}${unified ? '' : ' · ' + WR.safe(WR.account(x.accountId).name)}</small></span>
+          <span class="tx-ic" style="--c:var(--brand-gold)">${WR.icon('income')}</span><span class="tx-text"><b>${WR.safe(L.incomeSourceName(s, { sourceId: x.id }))}</b><small>${x.day === null ? 'بدون موعد ثابت' : 'يوم ' + x.day + ' من كل شهر'}${unified ? '' : ' · ' + WR.safe(WR.account(x.accountId).name)}</small></span>
           <span class="tx-amount">${x.amount ? WR.money(x.amount) : '<small class="muted">بدون مبلغ متوقع</small>'}</span></button>`).join('') || '<p class="muted">لا توجد مصادر دخل بعد.</p>'}</div></section>
 
       <section class="card"><header class="card-head"><h2>الفئات</h2><a class="link" href="#budget">إدارتها من الميزانية</a></header>
@@ -102,8 +102,8 @@
     const x = id ? s.incomeSources.find(v => v.id === id) : { name: '', day: null, amount: 0, accountId: unified ? '' : accounts[0].id };
     if (!x) return;
     WR.sheet({
-      title: id ? `«${x.name}»` : 'مصدر دخل جديد', subtitle: 'اترك اليوم فارغاً إذا كان الدخل يوصلك بدون موعد ثابت.',
-      body: WR.field({ label: 'الاسم', name: 'name', value: x.name, attrs: 'required maxlength="40" placeholder="مثلاً: الراتب"' }) +
+      title: id ? `«${L.incomeSourceName(s, { sourceId: x.id })}»` : 'مصدر دخل جديد', subtitle: 'اترك اليوم فارغاً إذا كان الدخل يوصلك بدون موعد ثابت.',
+      body: WR.field({ label: 'الاسم', name: 'name', value: L.isSpouseIncomeName(x.name) ? L.SPOUSE_INCOME_NAME : x.name, attrs: 'required maxlength="40" placeholder="مثلاً: الراتب"' }) +
         WR.field({ label: 'يوم الاستلام الشهري (اختياري)', name: 'day', type: 'number', value: x.day ?? '', attrs: 'min="1" max="31" inputmode="numeric"' }) +
         WR.amountField({ label: 'المبلغ المتوقع', name: 'amount', value: x.amount ? F.amountInputValue(x.amount, WR.cur().dec) : '', attrs: '' }) +
         (unified ? '' : WR.chips({ name: 'accountId', value: x.accountId, label: 'يصل إلى حساب', cls: 'chips-row',

@@ -3,7 +3,7 @@
   'use strict';
   const L = window.WRLedger, F = window.WRFormat;
   const TYPES = [['expense', 'مصروف', 'expense'], ['income', 'دخل', 'income'], ['transfer', 'تحويل', 'transfer']];
-  const SPOUSE_OPTION = '@spouse', INFERRED_OPTION = '@inferred';
+  const INFERRED_OPTION = '@inferred';
   const IQD_BANKNOTES = [250, 500, 1000, 5000, 10000, 25000, 50000];
 
   /** The account used most recently for this type (a sensible default). */
@@ -11,26 +11,6 @@
     const t = L.sortNewest(state.transactions).find(x => x.type === type);
     const active = state.accounts.filter(a => !a.archived && a.reserveTarget === undefined);
     return active.some(a => a.id === t?.accountId) ? t.accountId : active[0].id;
-  }
-
-  function incomeChoices(state, entry) {
-    const resolved = entry.type === 'income' ? L.resolveIncomeSource(state, entry) : null;
-    const sources = state.incomeSources.filter(s => !s.archived || s.id === resolved?.sourceId);
-    const spouseSources = sources.filter(s => L.isSpouseIncomeName(s.name) && !L.resolveIncomeSource(state, { sourceId: s.id }).payroll);
-    const spouse = spouseSources.find(s => s.id === resolved?.sourceId) || spouseSources.find(s => s.name === L.SPOUSE_INCOME_NAME) || spouseSources[0];
-    const options = sources.filter(s => !spouseSources.includes(s) || s === spouse)
-      .map(s => ({ value: s.id, label: s === spouse ? L.SPOUSE_INCOME_NAME : s.name, icon: s === spouse ? 'home' : 'income' }));
-    if (!spouse) options.push({ value: SPOUSE_OPTION, label: L.SPOUSE_INCOME_NAME, icon: 'home' });
-    let selected = resolved?.sourceId || '';
-    if (!selected && resolved && resolved.name !== 'دخل آخر') {
-      if (resolved.name === L.SPOUSE_INCOME_NAME) selected = spouse?.id || SPOUSE_OPTION;
-      else {
-        selected = INFERRED_OPTION;
-        options.push({ value: selected, label: resolved.name, icon: 'income' });
-      }
-    }
-    options.push({ value: '', label: 'دخل آخر', icon: 'dots' });
-    return { options, selected };
   }
 
   function open({ type = 'expense', tx = null, preset = {} } = {}) {
@@ -57,7 +37,7 @@
           `<option value="${WR.safe(a.id)}" ${a.id === accountId ? 'selected' : ''}>${WR.safe(a.name)}</option>`).join('')}
       </select></label></details>` : '') : WR.chips({ name: 'accountId', value: accountId, label: 'الحساب', options: regular.map(accountOption) });
     const categories = s.categories.filter(c => !c.archived || c.id === v.categoryId);
-    const income = incomeChoices(s, v);
+    const income = L.incomeEntryChoices(s, v);
     const dateChoice = v.date === today ? 'today' : v.date === F.addDays(today, -1) ? 'yesterday' : 'other';
 
     const body = `<div class="entry" data-type="${v.type}">
@@ -120,12 +100,8 @@
           if (t === 'expense') entry.categoryId = data.categoryId;
           else if (data.sourceId === INFERRED_OPTION || (tx?.type === 'income' && !tx.sourceId && data.sourceId === income.selected)) {
             entry.sourceId = null;
-          } else if (data.sourceId === SPOUSE_OPTION) {
-            const source = current.incomeSources.find(x => !x.archived && x.name === L.SPOUSE_INCOME_NAME);
-            entry.sourceId = source?.id || L.uid();
-            if (!source) current = L.saveIncomeSource(current, { id: entry.sourceId, name: L.SPOUSE_INCOME_NAME, day: null, amount: 0, accountId });
           } else {
-            entry.sourceId = data.sourceId || null;
+            ({ state: current, sourceId: entry.sourceId } = L.ensureIncomeEntrySource(current, data.sourceId, accountId));
             if (!entry.sourceId && income.selected) entry.inferIncomeSource = false;
           }
         }

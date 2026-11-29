@@ -80,7 +80,7 @@ test('receipts from before and after migration are grouped without rewriting or 
  const {total, groups} = L.additionalIncome(state);
  assert.equal(total, 100000);
  assert.deepEqual(groups.map(g => [g.name,g.amount,g.transactions.map(t => t.id)]), [
-   ['مساهمة الزوجة',75000,['new-spouse','old-spouse']], ['دخل آخر',25000,['v2tx18']]
+   ['مساهمة',75000,['new-spouse','old-spouse']], ['دخل آخر',25000,['v2tx18']]
  ]);
  assert.equal(L.additionalIncome(state,'2026-10').total, 25000, 'period starts October 23');
  assert.equal(L.additionalIncome(state,'2026-09').total, 75000);

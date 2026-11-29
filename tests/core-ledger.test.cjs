@@ -237,10 +237,10 @@ test('irregular contributions total by source and month without creating a remin
    s = L.addTransaction(s, { type: 'income', accountId: 'cash', sourceId: 'spouse', date, amount }, opts).state;
  }
  assert.deepEqual(L.incomeStatus(s, '2026-11', opts), []);
- assert.deepEqual(L.incomeBySource(s, '2026-11'), [{ name: 'مساهمة الزوجة', amount: 75000 }]);
- assert.deepEqual(L.incomeBySource(s, '2026-10'), [{ name: 'مساهمة الزوجة', amount: 30000 }]);
+ assert.deepEqual(L.incomeBySource(s, '2026-11'), [{ name: 'مساهمة', amount: 75000 }]);
+ assert.deepEqual(L.incomeBySource(s, '2026-10'), [{ name: 'مساهمة', amount: 30000 }]);
  s = L.removeIncomeSource(s, 'spouse');
- assert.deepEqual(L.incomeBySource(s, '2026-11'), [{ name: 'مساهمة الزوجة', amount: 75000 }]);
+ assert.deepEqual(L.incomeBySource(s, '2026-11'), [{ name: 'مساهمة', amount: 75000 }]);
 });
 
 test('extra income respects linked sources, whole labels and manual source corrections', () => {
@@ -258,7 +258,7 @@ test('extra income respects linked sources, whole labels and manual source corre
  add('unclear', 'هدية بعد استلام الراتب', 10);
  add('linked', 'مساهمة الزوجة', 20, 'fee');
  const breakdown = () => L.additionalIncome(s).groups.map(g => [g.name, g.amount]);
- assert.deepEqual(breakdown(), [['أجور تصميم', 120], ['مساهمة الزوجة', 50], ['دخل آخر', 10]]);
+ assert.deepEqual(breakdown(), [['أجور تصميم', 120], ['مساهمة', 50], ['دخل آخر', 10]]);
  const reminder = L.incomeStatus(s, '2026-11', opts).find(x => x.source.id === 'fee');
  assert.equal(reminder.amount, 120);
  s = L.updateTransaction(s, 'wife', { sourceId: null, inferIncomeSource: false }, opts);
@@ -309,4 +309,32 @@ test('manual financial closing locks both sides of date edits and retains histor
  assert.equal(s.closings.months[0].categories.find(c=>c.id==='dining').budget,100);
  assert.ok(L.validate(JSON.parse(JSON.stringify(s))));
  assert.throws(()=>L.validate({...s,closings:{start:'broken',months:[]}}));
+});
+
+test('income presets are always available and reuse legacy source IDs without changing balances', () => {
+ let s = L.createState();
+ const base = L.incomeEntryChoices(s, { type: 'income' });
+ assert.deepEqual(base.options.map(x=>x.label), ['الراتب','حوافز شهرية','مساهمة','مكافآت','عمل إضافي','دخل آخر']);
+ assert.equal(s.incomeSources.length, 0);
+ s = L.saveIncomeSource(s, { id: 'old-wife', name: 'مساهمة الزوجة', day: null, amount: 0, accountId: 'cash' });
+ s = L.saveIncomeSource(s, { id: 'bonus', name: 'الحوافز', day: 10, amount: 50000, accountId: 'card' });
+ assert.equal(L.incomeEntryChoices(s,{type:'income'}).options.find(x=>x.label==='مساهمة').value,'old-wife');
+ assert.equal(L.incomeEntryChoices(s,{type:'income'}).options.find(x=>x.label==='حوافز شهرية').value,'bonus');
+ const before = L.balances(s);
+ const contribution = L.ensureIncomeEntrySource(s,'@spouse','cash');
+ assert.equal(contribution.sourceId,'old-wife');
+ assert.equal(contribution.state,s);
+ const salary = L.ensureIncomeEntrySource(s,'@salary','card');
+ s = salary.state;
+ assert.equal(L.incomeSourceName(s,{sourceId:salary.sourceId}),'الراتب');
+ assert.deepEqual(L.balances(s),before);
+ const incentives = L.ensureIncomeEntrySource(s,'@incentives','cash');
+ assert.equal(incentives.sourceId,'bonus');
+ assert.equal(incentives.state,s);
+ assert.equal(L.resolveIncomeSource(s,{note:'حوافز شهرية'}).payroll,true);
+ assert.equal(L.incomeSourceName(s,{note:'مساهمة الزوجة'}),'مساهمة');
+ assert.equal(L.incomeSourceName(s,{note:'مساهمة'}),'مساهمة');
+ s = L.addTransaction(s,{type:'income',date:today,accountId:'cash',sourceId:'old-wife',amount:1000},opts).state;
+ assert.deepEqual(L.additionalIncome(s).groups.map(g=>[g.name,g.amount]),[['مساهمة',1000]]);
+ assert.equal(s.transactions.at(-1).sourceId,'old-wife');
 });
