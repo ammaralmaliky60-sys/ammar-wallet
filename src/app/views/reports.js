@@ -107,12 +107,10 @@
       }
     }
     const tips = advice.sort((a,b)=>b.diff-a.diff).slice(0,3);
-    const net = month.income-month.expense;
     return `<section class="card rp-card">${header}
       <div class="rp-stats rp-stats-plain">
         <div class="rp-stat" data-kind="income"><span>الدخل</span><b>${amount(month.income)}</b></div>
         <div class="rp-stat" data-kind="expense"><span>المصروف</span><b>${amount(month.expense)}</b></div>
-        <div class="rp-stat" data-kind="net"><span>صافي الشهر</span><b>${amount(net, net > 0 ? '<span class="sign">+</span>' : '')}</b></div>
       </div>
       ${month.expense ? `<p class="rp-top">${WR.icon('trend')}<span>أعلى صرف كان على <b>${WR.safe(categories[0].name)}</b> · ${money(categories[0].spent)}</span></p>` : '<p class="rp-note">ما مسجّل مصروف بهالشهر.</p>'}
       ${rows.length ? `<details class="rp-details"><summary>تفاصيل الفئات <small>${rows.length}</small>${WR.icon('next')}</summary><div class="rp-crows">${rows.join('')}</div></details>` : ''}
@@ -126,9 +124,8 @@
     const usedCategories = new Set(L.transactionsIn(s, key).filter(t => t.type === 'expense').map(t => t.categoryId));
     const categories = s.categories.filter(c => usedCategories.has(c.id) || selected.has(c.id) || !c.archived);
     const filtered = selected.size || f.from !== period.start || f.to !== period.end;
-    const rate = m.income ? Math.round(m.net / m.income * 100) : null;
-    const netText = selected.size ? `مصروف ${selected.size} ${selected.size === 1 ? 'فئة محددة' : 'فئات محددة'}` :
-      !m.income ? 'بعدك ما سجّلت دخل' : m.net > 0 ? `باقيلك ${rate}% من دخلك` : m.net < 0 ? (key === app.currentKey() ? 'صرفك زايد هالشهر!' : 'صرفك زايد بهالشهر!') : 'صرفك كدّ دخلك';
+    const spendingNotice = selected.size ? '' : !m.income ? 'بعدك ما سجّلت دخل' : m.expense > m.income ? (key === app.currentKey() ? 'صرفك زايد هالشهر!' : 'صرفك زايد بهالشهر!') : '';
+    const spendingTone = !m.income ? 'muted' : 'over';
     const view = app.reportView || 'categories';
     const tabs = `<nav class="report-tabs rp-tabs" aria-label="أنواع التقارير">
       <button type="button" class="${view === 'categories' ? 'active' : ''}" data-action="report-view" data-view="categories" aria-pressed="${view === 'categories'}">${WR.icon('pie')}الفئات</button>
@@ -155,19 +152,17 @@
     const walletNow = unified ? available : balances.total;
     const walletLabel = unified ? 'فلوسي الآن' : 'أرصدتك الآن';
     const selectionLabel = m.categories.map(c => WR.safe(c.name)).join('، ');
-    const periodNet = WR.money(m.net, { sign: m.net > 0 ? '+' : m.net < 0 ? '−' : '' });
     const summaryCard = `<section class="card rp-summary" aria-labelledby="rp-summary-title">
         <header class="rp-summary-head"><div><span class="rp-eyebrow">ملخص الفترة</span><h2 id="rp-summary-title">${selected.size ? 'مصروف الفئات المحددة' : walletLabel}</h2></div>
           <button type="button" class="rp-compare" data-action="report-compare">${WR.icon('chart')}مقارنة الأشهر</button></header>
         <p class="rp-big">${selected.size ? WR.money(m.expense) : WR.money(walletNow)}</p>
         <p class="rp-meter-label"><span>${selected.size ? selectionLabel : 'الرصيد الحالي حسب سجلاتك — لا يتغير بتصفية الفترة'}</span></p>
-        <p class="net-note"><span class="pill" data-tone="${selected.size || !m.income ? 'muted' : m.net >= 0 ? 'ok' : 'over'}">${WR.icon(selected.size || !m.income ? 'clock' : m.net >= 0 ? 'check' : 'alert')}${netText}</span></p>
+        ${spendingNotice ? `<p class="net-note"><span class="pill" data-tone="${spendingTone}">${WR.icon(!m.income ? 'clock' : 'alert')}${spendingNotice}</span></p>` : ''}
         ${!selected.size && m.income ? `<div class="rp-meter" role="img" aria-label="صرفت ${spentShare}% من الدخل"><i style="width:${Math.min(100, spentShare)}%"${spentShare > 100 ? ' data-over' : ''}></i></div>
         <p class="rp-meter-label"><span>صرفت <b dir="ltr">${spentShare}%</b> من الدخل</span></p>` : ''}
         <div class="rp-stats">
           ${selected.size ? `<div class="rp-stat" data-kind="net"><span>${WR.icon('wallet')}${walletLabel} · الرصيد الحالي</span><b>${WR.money(walletNow)}</b></div>` : `<div class="rp-stat" data-kind="income"><span>${WR.icon('income')}دخل الفترة</span><b>${WR.money(m.income)}</b></div>
-          <div class="rp-stat" data-kind="expense"><span>${WR.icon('expense')}مصروف الفترة</span><b>${WR.money(m.expense)}</b></div>
-          <div class="rp-stat" data-kind="net" style="grid-column:1/-1"><span>صافي الفترة · الدخل ناقص المصروف</span><b>${periodNet}</b></div>`}
+          <div class="rp-stat" data-kind="expense"><span>${WR.icon('expense')}مصروف الفترة</span><b>${WR.money(m.expense)}</b></div>`}
         </div>
       </section>`;
     const strip = m.ranked.length ? `<div class="rp-strip" aria-hidden="true">${m.ranked.map(c => `<i style="--c:${c.color};flex-grow:${Math.max(1, Math.round(c.share * 1000))}"></i>`).join('')}</div>` : '';
@@ -218,7 +213,7 @@
     const body='<p class="muted">مقارنة إجمالي الحركات في ثلاثة أشهر مالية تنتهي بالشهر المحدد، دون تصفية الفئات أو الأيام. الشهر الجاري قد يكون غير مكتمل.</p><div class="shortcut-comparison">'+months.map(m=>{
       const title=F.periodTitle(m.key,s.settings.monthStartDay,s.settings.digits);
       const count=L.transactionsIn(s,m.key).length;
-      return '<div class="shortcut-data-row"><b>'+WR.safe(title)+(m.key===L.currentKey(s,today)?' · حتى اليوم':'')+'</b><span>الدخل '+WR.money(m.income)+'</span><span>المصروف '+WR.money(m.expense)+'</span><strong>الصافي '+WR.money(m.income-m.expense)+'</strong>'+(!count?'<small class="muted">لا توجد حركات مسجلة</small>':'')+'</div>';
+      return '<div class="shortcut-data-row"><b>'+WR.safe(title)+(m.key===L.currentKey(s,today)?' · حتى اليوم':'')+'</b><span>الدخل '+WR.money(m.income)+'</span><span>المصروف '+WR.money(m.expense)+'</span>'+(!count?'<small class="muted">لا توجد حركات مسجلة</small>':'')+'</div>';
     }).join('')+'</div><p class="muted">تغير الصرف عن الشهر السابق: '+(delta>0?'زيادة ':delta<0?'انخفاض ':'بدون تغير ')+WR.money(Math.abs(delta))+'</p>';
     WR.sheet({title:'مقارنة الأشهر',body,wide:true});
   }
