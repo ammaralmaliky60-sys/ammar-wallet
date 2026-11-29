@@ -112,6 +112,7 @@ function kpi(ctx,x,y,width,label,value,tone='neutral'){
 const SECTION_GAP=29, HEADER_HEIGHT=42, HEADER_OFFSET=36, CONTENT_BOTTOM=1628;
 const TABLES=[
   {key:'incomeSources',title:'الدخل حسب المصدر',headings:['المصدر','المبلغ'],widths:[757,346],rowHeight:42},
+  {key:'extraIncomeEntries',title:'الدخل الإضافي',headings:['التاريخ','المصدر','الملاحظة','المبلغ'],widths:[168,260,453,222],rowHeight:50},
   {key:'wallets',title:'الميزانية حسب الفئات',headings:['الفئة','السقف الشهري','المصروف','المتبقي'],widths:[277,271,271,284],rowHeight:42},
   {key:'entries',title:'سجل الحركات',headings:['التاريخ','العملية','البيان والتفاصيل','المبلغ'],widths:[168,171,542,222],rowHeight:50}
 ];
@@ -144,7 +145,10 @@ function layoutPages(data){
 
 function drawSection(ctx,section,data){
   const {table,y,start,rows,offset}=section;
-  const title=table.title+(offset?' (تابع)':table.key==='entries'?' ('+data.entries.length+')':'');
+  let title=table.title;
+  if(offset)title+=' (تابع)';
+  else if(table.key==='entries')title+=' ('+data.entries.length+')';
+  else if(table.key==='extraIncomeEntries')title+=' · المجموع '+data.extraIncomeTotal;
   heading(ctx,title,y);
   const headY=y+HEADER_OFFSET;
   rounded(ctx,69,headY,1103,HEADER_HEIGHT,9,C.navy2);
@@ -157,7 +161,7 @@ function drawSection(ctx,section,data){
     const rowY=start+i*table.rowHeight;
     rect(ctx,69,rowY,1103,table.rowHeight,(i+offset)%2===0?C.white:C.soft);
     line(ctx,69,rowY+table.rowHeight-1,1172,rowY+table.rowHeight-1,C.line,1.5);
-    if(table.key==='entries'){
+    if(table.key==='entries'||table.key==='extraIncomeEntries'){
       txRow(ctx,row,rowY,table.widths);
       return;
     }
@@ -176,7 +180,7 @@ function txRow(ctx,entry,y,widths){
   const tone=kind==='مصروف'?C.coral:kind==='دخل'?C.mintInk:C.ink;
   let right=1172;
   rtl(ctx,entry.date,right-12,y+25,18,C.gray,500,widths[0]-23);right-=widths[0];
-  rtl(ctx,kind,right-12,y+25,18,tone,600,widths[1]-23);right-=widths[1];
+  rtl(ctx,entry.source||kind,right-12,y+25,18,tone,600,widths[1]-23);right-=widths[1];
   ctx.save();font(ctx,17);
   const lines=wrap(ctx,detail,widths[2]-29,2);
   ctx.restore();

@@ -45,7 +45,7 @@ test('reports expose category and date filters and apply them to the PDF data',(
  assert.match(view,/data-report-date="from"/);
  assert.match(view,/data-report-date="to"/);
  assert.match(view,/data-action="report-category"/);
- assert.match(view,/const \{ f, m, incomeSources \} = reportData\(app\)/);
+ assert.match(view,/const \{ f, m, incomeSources, extraIncome \} = reportData\(app\)/);
  assert.match(view,/from: m\.from, to: m\.to/);
 });
 test('static PWA manifest uses updated script versions',()=>{
@@ -89,9 +89,13 @@ test('PDF pages render every wallet, every transaction, and report identity',asy
  assert.ok(!drawn.some(x=>x.includes('لا توجد حركات')));
  const short = sample();
  short.incomeSources = [{name:'مساهمة الزوجة',amount:'75,000'}];
+ short.extraIncomeTotal = '75,000 د.ع';
+ short.extraIncomeEntries = [{date:'2026-11-04',type:'دخل',source:'مساهمة الزوجة',note:'دفعة إضافية',amount:'75,000'}];
  const compact = await pdf.download(short);
  assert.equal(compact.pages,1);
  assert.ok(drawn.includes('مساهمة الزوجة'));
+ assert.ok(drawn.includes('الدخل الإضافي · المجموع 75,000 د.ع'));
+ assert.ok(drawn.includes('دفعة إضافية'));
  const empty = sample();
  empty.wallets = [];
  empty.entries = [];

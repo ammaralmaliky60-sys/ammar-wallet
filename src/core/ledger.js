@@ -333,9 +333,9 @@
       return { source, expected, received, amount, status };
     });
   }
-  function groupIncome(state, key, additionalOnly) {
+  function groupIncome(state, list, additionalOnly) {
     const groups = new Map();
-    for (const t of key == null ? state.transactions : transactionsIn(state, key)) {
+    for (const t of list) {
       if (t.type !== 'income') continue;
       const { name, payroll } = resolveIncomeSource(state, t);
       if (additionalOnly && payroll) continue;
@@ -346,9 +346,10 @@
     }
     return [...groups.values()].sort((a, b) => b.amount - a.amount);
   }
-  const incomeBySource = (state, key) => groupIncome(state, key, false);
-  function additionalIncome(state, key) {
-    const groups = groupIncome(state, key, true);
+  const incomeTransactions = (state, key) => key == null ? state.transactions : transactionsIn(state, key);
+  const incomeBySource = (state, key, list = incomeTransactions(state, key)) => groupIncome(state, list, false);
+  function additionalIncome(state, key, list = incomeTransactions(state, key)) {
+    const groups = groupIncome(state, list, true);
     for (const group of groups) group.transactions = sortNewest(group.transactions);
     return { total: groups.reduce((sum, group) => sum + group.amount, 0), groups };
   }

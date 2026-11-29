@@ -62,13 +62,20 @@
     for (const t of m.list) if (t.type === 'expense') expenseByDate.set(t.date, (expenseByDate.get(t.date) || 0) + t.amount);
     const days = [];
     for (let date = m.from; date <= m.to; date = F.addDays(date, 1)) days.push({ date, amount: expenseByDate.get(date) || 0 });
-    const groupedIncome = new Map();
-    for (const t of m.list) if (t.type === 'income') {
-      const name = L.incomeSourceName(state, t);
-      groupedIncome.set(name, (groupedIncome.get(name) || 0) + t.amount);
-    }
-    const incomeSources = [...groupedIncome].map(([name, amount]) => ({ name, amount })).sort((a, b) => b.amount - a.amount);
-    return { f, m, cmp, tr, days, incomeSources };
+    const incomeSources = L.incomeBySource(state, key, m.list);
+    const extraIncome = L.additionalIncome(state, key, m.list);
+    return { f, m, cmp, tr, days, incomeSources, extraIncome };
+  }
+
+  function extraIncomeCard({ total, groups }) {
+    return `<section class="card" aria-labelledby="report-extra-income-title">
+      <header class="card-head"><h2 id="report-extra-income-title">الدخل الإضافي</h2></header>
+      <div class="extra-total"><span>مجموع الدخل الإضافي للفترة</span><strong>${WR.money(total)}</strong></div>
+      ${groups.length ? groups.map(({ name, amount, transactions }) => `<details class="extra-source">
+        <summary><span>${WR.safe(name)}</span><b>${WR.money(amount)}</b>${WR.icon('next')}</summary>
+        <div class="tx-list">${transactions.map(t => WR.txRow(t)).join('')}</div>
+      </details>`).join('') : '<p class="muted">ما مسجّل دخل إضافي بهالفترة.</p>'}
+    </section>`;
   }
 
   /** Daily spending: one hue, day 1 on the right (reading direction), hover/focus titles, table fallback. */
@@ -100,7 +107,7 @@
 
   function render(app) {
     const s = app.state, key = app.monthKey, today = app.today(), digits = s.settings.digits;
-    const { f, m, cmp, days, tr, incomeSources } = reportData(app), selected = new Set(f.categories);
+    const { f, m, cmp, days, tr, incomeSources, extraIncome } = reportData(app), selected = new Set(f.categories);
     const period = F.periodByKey(key, s.settings.monthStartDay);
     const usedCategories = new Set(L.transactionsIn(s, key).filter(t => t.type === 'expense').map(t => t.categoryId));
     const categories = s.categories.filter(c => usedCategories.has(c.id) || selected.has(c.id) || !c.archived);
@@ -129,6 +136,7 @@
         <div><span>المصروف</span><b class="neg">${WR.money(m.expense)}</b></div>
         <div><span>الصافي</span><b>${WR.money(m.net, { sign: m.net > 0 ? '+' : m.net < 0 ? '−' : '' })}</b></div></div>
         <p class="net-note"><span class="pill" data-tone="${selected.size || !m.income ? 'muted' : m.net >= 0 ? 'ok' : 'over'}">${WR.icon(selected.size || !m.income ? 'clock' : m.net >= 0 ? 'check' : 'alert')}${netText}</span></p></section>
+      ${selected.size ? '' : extraIncomeCard(extraIncome)}
       ${incomeSources.length ? `<section class="card"><header class="card-head"><h2>الدخل حسب المصدر</h2><span class="muted">${WR.money(m.income)}</span></header>
         <div class="compare">${incomeSources.map(({ name, amount }) => `<div class="compare-row">
           <span class="bar-name">${WR.safe(name)}</span><span class="compare-now">${WR.money(amount)}</span></div>`).join('')}</div></section>` : ''}
@@ -155,7 +163,7 @@
   function exportPdf() {
     if (!window.ThukhrPDF?.download) throw new Error('مكوّن PDF غير متاح. أعد تحميل الصفحة.');
     const app = WR.app, s = app.state, key = app.monthKey;
-    const { f, m, incomeSources } = reportData(app), list = m.list.slice().sort((a, b) => a.date.localeCompare(b.date));
+    const { f, m, incomeSources, extraIncome } = reportData(app), list = m.list.slice().sort((a, b) => a.date.localeCompare(b.date));
     const categoryOnly = f.categories.length > 0;
     const data = {
       period: key, from: m.from, to: m.to, ownerName: s.settings.name || '',
@@ -163,6 +171,10 @@
       stats: { opening: categoryOnly ? WR.fmt(0) : WR.fmt(L.balances(s, F.addDays(m.from, -1)).total), income: WR.fmt(m.income), expenses: WR.fmt(m.expense),
         net: WR.fmt(m.net), total: categoryOnly ? WR.fmt(m.net) : WR.fmt(L.balances(s, m.to).total), count: String(list.length) },
       incomeSources: incomeSources.map(({ name, amount }) => ({ name, amount: WR.fmt(amount) })),
+      extraIncomeTotal: WR.moneyText(extraIncome.total),
+      extraIncomeEntries: extraIncome.groups.flatMap(({ name, transactions }) => transactions.map(t => ({
+        date: t.date, type: TYPE_LABEL.income, source: name, note: t.note, amount: WR.fmt(t.amount)
+      }))),
       wallets: m.categories.filter(c => c.spent || c.budget).map(c => ({ name: c.name, budget: c.budget ? WR.fmt(c.budget) : '—', spent: WR.fmt(c.spent), balance: c.budget ? WR.fmt(c.remaining) : '—' })),
       entries: list.map(t => ({ id: t.id, date: t.date, type: TYPE_LABEL[t.type], category: detail(t), note: t.note, amount: WR.fmt(t.amount) }))
     };
