@@ -6,11 +6,11 @@
   const splash = document.getElementById('splash');
   if (!splash) return;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const HOLD = reduced ? 0 : 450;   // time on screen before leaving
+  const HOLD = reduced ? 0 : 2300;   // time on screen before leaving
   const LEAVE = reduced ? 0 : 200;   // matches .is-leaving in splash.css
   let done = false;
 
-  // Hold every animation until Marhey/Rubik are ready (max 600 ms), so the
+  // Hold every animation until IBM Plex Sans Arabic are ready (max 100 ms), so the
   // name is drawn in the same font the app uses.
   splash.style.animationPlayState = 'paused';
   const paused = [...splash.querySelectorAll('*')];
