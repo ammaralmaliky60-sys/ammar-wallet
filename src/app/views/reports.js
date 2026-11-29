@@ -53,13 +53,13 @@
   }
 
   function extraIncomeCard({ total, groups }) {
-    return `<section class="card" aria-labelledby="report-extra-income-title">
-      <header class="card-head"><h2 id="report-extra-income-title">الدخل الإضافي</h2></header>
-      <div class="extra-total"><span>مجموع الدخل الإضافي للفترة</span><strong>${WR.money(total)}</strong></div>
-      ${groups.length ? groups.map(({ name, amount, transactions }) => `<details class="extra-source">
-        <summary><span>${WR.safe(name)}</span><b>${WR.money(amount)}</b>${WR.icon('next')}</summary>
+    return `<section class="card rp-card" aria-labelledby="report-extra-income-title">
+      <header class="rp-card-head"><div><h2 id="report-extra-income-title">الدخل الإضافي</h2><p>أي دخل خارج الراتب والمصادر الشهرية.</p></div></header>
+      <div class="rp-highlight"><span>${WR.icon('income')}مجموع الدخل الإضافي للفترة</span><strong>${WR.money(total)}</strong></div>
+      ${groups.length ? '<div class="rp-sources">' + groups.map(({ name, amount, transactions }) => `<details class="extra-source rp-source">
+        <summary><span>${WR.safe(name)}<small>${transactions.length} ${transactions.length === 1 ? 'حركة' : 'حركات'}</small></span><b>${WR.money(amount)}</b>${WR.icon('next')}</summary>
         <div class="tx-list">${transactions.map(t => WR.txRow(t)).join('')}</div>
-      </details>`).join('') : '<p class="muted">ما مسجّل دخل إضافي بهالفترة.</p>'}
+      </details>`).join('') + '</div>' : WR.empty('income', 'ما مسجّل دخل إضافي بهالفترة', 'أي دخل إضافي تسجله يظهر هنا حسب مصدره.')}
     </section>`;
   }
 
@@ -68,21 +68,25 @@
     const month = months.find(row => row.start.slice(0,7) === app.monthKey);
     const pending = L.pendingClosing(app.state,app.today());
     const day = app.state.settings.monthStartDay, digits = app.state.settings.digits;
-    const pendingCard = pending ? `<section class="card"><header class="card-head"><h2>شهر بانتظار الإغلاق</h2></header>
-      <p><b>${WR.safe(F.periodTitle(pending.start.slice(0,7),day,digits))}</b> · <bdi>${pending.start}</bdi> — <bdi>${pending.end}</bdi></p>
-      <p class="muted">راجع الحركات أولاً. الشهر يبقى مفتوحاً إلى أن تغلقه بنفسك.</p>
-      <div class="btn-row"><button type="button" class="btn ghost" data-action="archive-month" data-key="${pending.start.slice(0,7)}">عرض الشهر</button>
-      <button type="button" class="btn primary" data-action="close-month" data-start="${pending.start}">إغلاق وأرشفة الشهر</button></div></section>` : '';
-    const archive = `<section class="card"><header class="card-head"><h2>أرشيف الأشهر</h2></header>
-      ${months.length ? '<div class="list">'+months.slice().reverse().map(m=>`<button type="button" class="list-row" data-action="archive-month" data-key="${m.start.slice(0,7)}"><span class="tx-text"><b>${WR.safe(F.periodTitle(m.start.slice(0,7),day,digits))}</b><small>${m.open ? 'مفتوح للتصحيح' : 'مغلق ومؤرشف'}</small></span>${WR.icon('next')}</button>`).join('')+'</div>' : '<p class="muted">ما عندك أشهر مؤرشفة بعد.</p>'}</section>`;
+    const range = (from, to) => `<span class="rp-range">${WR.icon('calendar')}<bdi>${from}</bdi> — <bdi>${to}</bdi></span>`;
+    const pendingCard = pending ? `<section class="card rp-card rp-pending"><header class="rp-card-head"><div><span class="rp-badge" data-tone="warn">${WR.icon('clock')}بانتظار الإغلاق</span>
+      <h2>${WR.safe(F.periodTitle(pending.start.slice(0,7),day,digits))}</h2></div></header>
+      ${range(pending.start, pending.end)}
+      <p class="rp-note">راجع الحركات أولاً. الشهر يبقى مفتوحاً إلى أن تغلقه بنفسك.</p>
+      <div class="rp-actions"><button type="button" class="btn ghost" data-action="archive-month" data-key="${pending.start.slice(0,7)}">عرض الشهر</button>
+      <button type="button" class="btn primary" data-action="close-month" data-start="${pending.start}">${WR.icon('book')}إغلاق وأرشفة الشهر</button></div></section>` : '';
+    const archive = `<section class="card rp-card"><header class="rp-card-head"><div><h2>أرشيف الأشهر</h2><p>${months.length ? months.length + ' ' + (months.length === 1 ? 'شهر محفوظ' : 'أشهر محفوظة') : 'الأشهر التي تغلقها تُحفظ هنا.'}</p></div></header>
+      ${months.length ? '<div class="rp-archive">'+months.slice().reverse().map(m=>`<button type="button" class="rp-archive-row${m.start.slice(0,7) === app.monthKey ? ' current' : ''}" data-action="archive-month" data-key="${m.start.slice(0,7)}"><span class="rp-archive-ic">${WR.icon(m.open ? 'edit' : 'book')}</span><span class="rp-archive-text"><b>${WR.safe(F.periodTitle(m.start.slice(0,7),day,digits))}</b><small>${m.open ? 'مفتوح للتصحيح' : 'مغلق ومؤرشف'}</small></span>${WR.icon('next')}</button>`).join('')+'</div>' : WR.empty('book', 'ما عندك أشهر مؤرشفة بعد', 'بعد ما تنتهي فترة الشهر، أغلقه حتى تنحفظ خلاصته هنا.')}</section>`;
     const prefix = pendingCard + archive;
-    if (!month) return prefix + (!pending ? '<section class="card"><p>الشهر الحالي يبقى مفتوحاً حتى تنتهي فترته، ثم يمكنك إغلاقه يدوياً.</p></section>' : '');
+    if (!month) return (!pending ? `<section class="card rp-card rp-info"><span class="rp-info-ic">${WR.icon('clock')}</span><p>الشهر الحالي يبقى مفتوحاً حتى تنتهي فترته، ثم يمكنك إغلاقه يدوياً.</p></section>` : '') + prefix;
     const action = month.open ? 'إغلاق بعد التصحيح' : 'إعادة فتح الشهر';
-    const header = `<header class="card-head"><h2>خلاصة الشهر المؤرشف</h2><button type="button" class="btn small ghost" data-action="toggle-closing" data-start="${month.start}">${action}</button></header>
-      <p>من <bdi>${month.start}</bdi> إلى <bdi>${month.end}</bdi></p>`;
-    if (month.open) return prefix + `<section class="card">${header}<p>الشهر مفتوح للتصحيح. بعد الإغلاق تتحدّث الخلاصة.</p></section>`;
+    const header = `<header class="rp-card-head"><div><span class="rp-badge" data-tone="${month.open ? 'warn' : 'ok'}">${WR.icon(month.open ? 'edit' : 'check')}${month.open ? 'مفتوح للتصحيح' : 'مغلق ومؤرشف'}</span><h2>خلاصة الشهر المؤرشف</h2></div>
+      <button type="button" class="btn small ghost" data-action="toggle-closing" data-start="${month.start}">${action}</button></header>
+      ${range(month.start, month.end)}`;
+    if (month.open) return `<section class="card rp-card">${header}<p class="rp-note">الشهر مفتوح للتصحيح. بعد الإغلاق تتحدّث الخلاصة.</p></section>` + prefix;
     const currency = F.currency(month.currency);
     const money = n => F.formatAmount(n,currency.dec,app.state.settings.digits)+' '+currency.unit;
+    const amount = (n, sign = '') => `<span class="money"><span class="num">${F.formatAmount(Math.abs(n),currency.dec,app.state.settings.digits)}</span>${sign || (n < 0 ? '<span class="sign">−</span>' : '')} <small>${WR.safe(currency.unit)}</small></span>`;
     const history = months.filter(m => !m.open && m.start <= month.start && m.currency === month.currency).slice(-3);
     const previous = history.at(-2);
     const categories = month.categories.slice().sort((a,b)=>b.spent-a.spent);
@@ -93,7 +97,7 @@
       const before = previous?.categories.find(row => row.id === c.id);
       let comparison = diff > 0 ? 'فوق السقف بـ '+money(diff) : 'باقي '+money(-diff);
       if (!c.budget) comparison = 'ميزانية مفتوحة'+(before ? ' · التغيّر عن آخر شهر مغلق '+money(c.spent-before.spent) : '');
-      if (c.budget || c.spent || before?.spent) rows.push(`<p><b>${label}</b> · صرفت ${money(c.spent)} · ${c.budget ? 'السقف '+money(c.budget)+' · ' : ''}${comparison}</p>`);
+      if (c.budget || c.spent || before?.spent) rows.push(`<div class="rp-crow" data-tone="${c.budget && diff > 0 ? 'over' : 'ok'}"><div><b>${label}</b><small>${c.budget ? 'السقف '+money(c.budget)+' · ' : ''}${comparison}</small></div>${amount(c.spent)}</div>`);
       if (diff <= 0 || !c.budget || history.length < 2) continue;
       if (past.filter(row => row.budget && row.spent > row.budget).length >= 2) {
         const average = Math.round(past.reduce((sum,row)=>sum+row.spent,0)/past.length);
@@ -103,10 +107,16 @@
       }
     }
     const tips = advice.sort((a,b)=>b.diff-a.diff).slice(0,3);
-    return prefix + `<section class="card">${header}<p>الدخل ${money(month.income)} · المصروف ${money(month.expense)} · الصافي ${money(month.income-month.expense)}</p>
-      ${month.expense ? `<p>أعلى صرف كان على ${WR.safe(categories[0].name)} · ${money(categories[0].spent)}</p>` : '<p>ما مسجّل مصروف بهالشهر.</p>'}
-      <details><summary>تفاصيل الفئات</summary>${rows.join('')}</details>
-      ${tips.length ? '<h3>نصائح للشهر القادم</h3><ul>'+tips.map(t=>'<li>'+t.text+'</li>').join('')+'</ul>' : ''}</section>`;
+    const net = month.income-month.expense;
+    return `<section class="card rp-card">${header}
+      <div class="rp-stats rp-stats-plain">
+        <div class="rp-stat" data-kind="income"><span>الدخل</span><b>${amount(month.income)}</b></div>
+        <div class="rp-stat" data-kind="expense"><span>المصروف</span><b>${amount(month.expense)}</b></div>
+        <div class="rp-stat" data-kind="net"><span>الصافي</span><b>${amount(net, net > 0 ? '<span class="sign">+</span>' : '')}</b></div>
+      </div>
+      ${month.expense ? `<p class="rp-top">${WR.icon('trend')}<span>أعلى صرف كان على <b>${WR.safe(categories[0].name)}</b> · ${money(categories[0].spent)}</span></p>` : '<p class="rp-note">ما مسجّل مصروف بهالشهر.</p>'}
+      ${rows.length ? `<details class="rp-details"><summary>تفاصيل الفئات <small>${rows.length}</small>${WR.icon('next')}</summary><div class="rp-crows">${rows.join('')}</div></details>` : ''}
+      ${tips.length ? '<div class="rp-tips"><h3>'+WR.icon('spark')+'نصائح للشهر القادم</h3><ul>'+tips.map(t=>'<li>'+t.text+'</li>').join('')+'</ul></div>' : ''}</section>` + prefix;
   }
 
   function render(app) {
@@ -120,39 +130,44 @@
     const netText = selected.size ? `مصروف ${selected.size} ${selected.size === 1 ? 'فئة محددة' : 'فئات محددة'}` :
       !m.income ? 'بعدك ما سجّلت دخل' : m.net > 0 ? `باقيلك ${rate}% من دخلك` : m.net < 0 ? (key === app.currentKey() ? 'صرفك زايد هالشهر!' : 'صرفك زايد بهالشهر!') : 'صرفك كدّ دخلك';
     const view = app.reportView || 'categories';
-    const tabs = `<nav class="report-tabs" aria-label="أنواع التقارير">
-      <button type="button" class="${view === 'categories' ? 'active' : ''}" data-action="report-view" data-view="categories" aria-pressed="${view === 'categories'}">تقرير الفئات</button>
-      <button type="button" class="${view === 'extra' ? 'active' : ''}" data-action="report-view" data-view="extra" aria-pressed="${view === 'extra'}">الدخل الإضافي</button>
-      <button type="button" class="${view === 'closing' ? 'active' : ''}" data-action="report-view" data-view="closing" aria-pressed="${view === 'closing'}">إغلاق وأرشفة</button>
+    const tabs = `<nav class="report-tabs rp-tabs" aria-label="أنواع التقارير">
+      <button type="button" class="${view === 'categories' ? 'active' : ''}" data-action="report-view" data-view="categories" aria-pressed="${view === 'categories'}">${WR.icon('pie')}الفئات</button>
+      <button type="button" class="${view === 'extra' ? 'active' : ''}" data-action="report-view" data-view="extra" aria-pressed="${view === 'extra'}">${WR.icon('income')}الدخل الإضافي</button>
+      <button type="button" class="${view === 'closing' ? 'active' : ''}" data-action="report-view" data-view="closing" aria-pressed="${view === 'closing'}">${WR.icon('book')}الإغلاق</button>
     </nav>`;
-    const filterCard = `<section class="card report-filters" aria-label="تصفية التقرير">
-        <header class="report-filter-head"><div><h2>تصفية التقرير</h2><p class="muted">${view === 'extra' ? 'اختر فترة الدخل الإضافي.' : 'اختر فترة وفئة أو أكثر. تُطبّق التصفية على العرض وملف PDF.'}</p></div>
-          ${filtered ? `<button type="button" class="btn small ghost" data-action="report-reset">إلغاء التصفية</button>` : ''}</header>
-        <div class="report-date-range">
-          <label class="field"><span>من تاريخ</span><input type="date" data-report-date="from" value="${f.from}" min="${period.start}" max="${period.end}"></label>
-          <label class="field"><span>إلى تاريخ</span><input type="date" data-report-date="to" value="${f.to}" min="${period.start}" max="${period.end}"></label>
+    const filterCard = `<section class="card rp-card report-filters rp-filters" aria-label="تصفية التقرير">
+        <header class="rp-card-head"><div><h2>تصفية التقرير</h2><p>${view === 'extra' ? 'اختر فترة الدخل الإضافي.' : 'تُطبّق التصفية على العرض وملف PDF.'}</p></div>
+          ${filtered ? `<button type="button" class="btn small ghost" data-action="report-reset">${WR.icon('close')}إلغاء التصفية</button>` : ''}</header>
+        <div class="report-date-range rp-dates">
+          <label class="field"><span>من</span><input type="date" data-report-date="from" value="${f.from}" min="${period.start}" max="${period.end}"></label>
+          <label class="field"><span>إلى</span><input type="date" data-report-date="to" value="${f.to}" min="${period.start}" max="${period.end}"></label>
         </div>
-        ${view === 'extra' ? '' : `<div class="scroll-chips" role="group" aria-label="فئات المصروف">
+        ${view === 'extra' ? '' : `<div class="scroll-chips rp-chips" role="group" aria-label="فئات المصروف">
           <button type="button" class="fchip" data-action="report-all-categories" aria-pressed="${!selected.size}">كل الفئات</button>
           ${categories.map(c => `<button type="button" class="fchip" data-action="report-category" data-id="${WR.safe(c.id)}" aria-pressed="${selected.has(c.id)}" style="--c:${c.color}">${WR.icon(c.icon)}${WR.safe(c.name)}</button>`).join('')}
         </div>`}
-        <p class="muted" role="status">الفترة: <bdi>${f.from}</bdi> — <bdi>${f.to}</bdi>${view === 'extra' ? '' : ' · عدد الحركات: ' + m.list.length}</p>
+        <p class="rp-status" role="status">${WR.icon('calendar')}<span><bdi>${f.from}</bdi> — <bdi>${f.to}</bdi></span>${view === 'extra' ? '' : '<span class="rp-dot"></span><span>' + m.list.length + ' ' + (m.list.length === 1 ? 'حركة' : 'حركات') + '</span>'}</p>
       </section>`;
-    const categoryReport = `<section class="card" id="report-spending-analysis"><header class="card-head"><h2>تقرير الفئات</h2><span class="muted">${WR.money(m.expense)}</span></header>
-        <div class="kpis kpis-3"><div><span>الدخل</span><b class="pos">${selected.size ? '—' : WR.money(m.income)}</b></div>
-          <div><span>المصروف</span><b class="neg">${WR.money(m.expense)}</b></div>
-          <div><span>الصافي</span><b>${selected.size ? '—' : WR.money(m.net, { sign: m.net > 0 ? '+' : m.net < 0 ? '−' : '' })}</b></div></div>
+    const spentShare = m.income ? Math.round(m.expense / m.income * 100) : 0;
+    const summaryCard = `<section class="card rp-summary" aria-labelledby="rp-summary-title">
+        <header class="rp-summary-head"><div><span class="rp-eyebrow">ملخص الفترة</span><h2 id="rp-summary-title">${selected.size ? 'مصروف الفئات المحددة' : 'الصافي'}</h2></div>
+          <button type="button" class="rp-compare" data-action="report-compare">${WR.icon('chart')}مقارنة الأشهر</button></header>
+        <p class="rp-big">${selected.size ? WR.money(m.expense) : WR.money(m.net, { sign: m.net > 0 ? '+' : m.net < 0 ? '−' : '' })}</p>
         <p class="net-note"><span class="pill" data-tone="${selected.size || !m.income ? 'muted' : m.net >= 0 ? 'ok' : 'over'}">${WR.icon(selected.size || !m.income ? 'clock' : m.net >= 0 ? 'check' : 'alert')}${netText}</span></p>
-        ${m.ranked.length ? WR.categoryBars(m.ranked, m.expense) + '<p class="hint">اضغط على أي فئة لعرض حركاتها.</p>' : WR.empty('pie', 'لا يوجد مصروف في هذا الشهر', 'عند تسجيل مصروف يظهر هنا توزيعه على الفئات.')}</section>`;
-    const content = view === 'extra' ? filterCard + extraIncomeCard(extraIncome) : view === 'closing' ? closedMonthCard(app) : filterCard + categoryReport;
-    return WR.pageHead('التقارير', 'اختر نوع التقرير الذي تريد عرضه.',
-      view === 'closing' ? '' : '<button type="button" class="btn primary" data-action="export-pdf">' + WR.icon('download') + 'PDF</button>') +
-      WR.monthBar() + WR.sectionShortcuts('اختصارات التقارير', [
-        ['download','تصدير PDF','report-shortcut-pdf'],
-        ['chart','مقارنة الأشهر','report-compare'],
-        ['pie','تحليل الصرف','report-analysis'],
-        ['book','إغلاق الشهر','report-closing']
-      ]) + tabs + content;
+        ${!selected.size && m.income ? `<div class="rp-meter" role="img" aria-label="صرفت ${spentShare}% من الدخل"><i style="width:${Math.min(100, spentShare)}%"${spentShare > 100 ? ' data-over' : ''}></i></div>
+        <p class="rp-meter-label"><span>صرفت <b dir="ltr">${spentShare}%</b> من الدخل</span></p>` : ''}
+        <div class="rp-stats">
+          <div class="rp-stat" data-kind="income"><span>${WR.icon('income')}الدخل</span><b>${selected.size ? '—' : WR.money(m.income)}</b></div>
+          <div class="rp-stat" data-kind="expense"><span>${WR.icon('expense')}المصروف</span><b>${WR.money(m.expense)}</b></div>
+        </div>
+      </section>`;
+    const strip = m.ranked.length ? `<div class="rp-strip" aria-hidden="true">${m.ranked.map(c => `<i style="--c:${c.color};flex-grow:${Math.max(1, Math.round(c.share * 1000))}"></i>`).join('')}</div>` : '';
+    const categoryReport = `<section class="card rp-card rp-breakdown" id="report-spending-analysis"><header class="rp-card-head"><div><h2>توزيع المصروف</h2><p>${m.ranked.length ? m.ranked.length + ' ' + (m.ranked.length === 1 ? 'فئة' : 'فئات') + ' · اضغط على أي فئة لعرض حركاتها.' : 'حسب الفئة'}</p></div><span class="rp-total">${WR.money(m.expense)}</span></header>
+        ${m.ranked.length ? strip + '<div class="rp-bars">' + WR.categoryBars(m.ranked, m.expense) + '</div>' : WR.empty('pie', 'لا يوجد مصروف في هذا الشهر', 'عند تسجيل مصروف يظهر هنا توزيعه على الفئات.')}</section>`;
+    const content = view === 'extra' ? filterCard + extraIncomeCard(extraIncome) : view === 'closing' ? closedMonthCard(app) : summaryCard + filterCard + categoryReport;
+    return WR.pageHead('التقارير', 'خلاصة شهرك بالأرقام: الدخل، المصروف، والفئات.',
+      view === 'closing' ? '' : '<button type="button" class="btn primary" data-action="export-pdf">' + WR.icon('download') + 'تصدير PDF</button>') +
+      WR.monthBar() + `<div class="rp" data-view="${view}">` + tabs + `<div class="rp-body">` + content + '</div></div>';
   }
 
   const TYPE_LABEL = { expense: 'مصروف', income: 'دخل', transfer: 'تحويل' };
