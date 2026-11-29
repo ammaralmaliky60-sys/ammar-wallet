@@ -13,3 +13,15 @@
 .notification-item p{font-size:13px;color:var(--text-muted);margin:6px 0 10px}
 .notification-item .notification-actions{display:flex;gap:6px;flex-wrap:wrap}
 @media(max-width:430px){#notificationBell{width:36px;min-width:36px;height:36px;min-height:36px}.top-actions{gap:5px}}
+
+/* Required broadcast notification gate uses the existing theme tokens. */
+#broadcastGate{box-sizing:border-box;width:min(92vw,480px);max-height:90vh;overflow:auto;border:1px solid var(--border);border-radius:20px;background:var(--surface);color:var(--text);padding:24px;text-align:center}
+#broadcastGate::backdrop{background:rgba(16,14,24,.78)}
+.broadcast-gate-body{display:grid;gap:12px}
+#broadcastGate h1{font-size:1.4rem;margin:12px 0}
+#broadcastGate p{color:var(--text-muted)}
+.broadcast-gate-logo{display:block;width:64px;height:64px;margin:0 auto 12px}
+.broadcast-gate-bell{width:36px;height:36px;color:var(--gold-text)}
+#gatePrompt .btn,#gateData .btn{display:block;width:100%;margin:8px 0}
+#gateDataText{max-height:45vh;overflow:auto;white-space:pre-wrap;word-break:break-word;text-align:start;direction:ltr;background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px}
+#broadcastGate [hidden]{display:none!important}

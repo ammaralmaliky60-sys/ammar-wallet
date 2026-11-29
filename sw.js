@@ -39,7 +39,7 @@ const ASSETS = [
   './splash.css?v=1.5.3',
   './motion-beta.css?v=1.0.0',
   './financial-control.css?v=1.5.0',
-  './notifications.css?v=1.5.6',
+  './notifications.css?v=1.5.11',
   './touch.css?v=1.0.0',
   './fonts/dabburha/marhey-400-arabic.woff2',
   './fonts/dabburha/marhey-400-latin.woff2',
@@ -82,7 +82,7 @@ const ASSETS = [
   './src/app/motion.js?v=1.4.2',
   './src/app/motion-beta.js?v=1.0.0',
   './src/app/notifications.js?v=1.5.6',
-  './src/app/broadcast.js?v=1.5.10',
+  './src/app/broadcast.js?v=1.5.11',
   './src/app/start.js?v=3.0.0'
 ];
 
