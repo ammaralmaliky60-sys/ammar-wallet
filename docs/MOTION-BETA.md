@@ -1,6 +1,6 @@
 # DABBIRHA — Motion Identity Beta 1.0
 
-Status: unpublished preview, feature/motion-identity-beta. Base public release v.1.3.1. Candidate v.1.4.2 (not released).
+Status: owner-approved temporary public trial v.1.4.2. Beta remains off by default. Previous release v.1.3.1 is preserved at backup/pre-motion-beta-v1.3.1. Device-level acceptance and frame measurements remain pending.
 
 ## Architecture
 - motion-beta.js manages ephemeral DOM geometry and animation handles only; no financial state.
@@ -18,7 +18,7 @@ npm ci
 npm run check
 npm start
 
-Open http://localhost:8080/ and enable Settings > الميزات التجريبية > الانتقالات الحركية الجديدة — Beta. Use fictional test data; do not import the production backup. Do not push or merge main or configure Pages for this branch.
+Open http://localhost:8080/ and enable Settings > الميزات التجريبية > الانتقالات الحركية الجديدة — Beta. Use fictional test data; do not import the production backup. Use the experimental branch for further changes; do not deploy additional changes without approval. To end the trial on a device, disable Beta in Settings. To end the public trial, restore the previous source tree in a new commit and verify the deployed cache; avoid force pushes and preserve financial storage. No automatic expiry was specified.
 
 ## Acceptance checklist
 - With Beta off, verify original page, modal, and toast behavior. Turn it on/off repeatedly and reload.
@@ -27,4 +27,4 @@ Open http://localhost:8080/ and enable Settings > الميزات التجريب�
 - Test fast repeated clicks, open/close/reopen sheet, native Escape, error validation and successful toast, and no early success.
 - Test offline reload and enabled preference persistence; compare backup and account balances before/after toggling.
 - Test iOS Safari, Android Chrome and Android WebView with reduced motion and small viewport; measure frame pacing on devices. 60 FPS is a target, not a verified result.
-- Automated tests cover preference, reduced motion, visibility, storage separation, bounded handles, and integration hooks. Real-device acceptance is required before release.
+- Automated tests cover preference, reduced motion, visibility, storage separation, bounded handles, and integration hooks. Real-device acceptance is required before treating the trial as a stable release.
