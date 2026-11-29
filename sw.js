@@ -64,7 +64,7 @@ const ASSETS = [
   './src/core/format.js?v=3.0.0',
   './src/core/ledger.js?v=1.5.13',
   './src/core/migrate.js?v=3.0.0',
-  './report-pdf.js?v=3.5.0',
+  './report-pdf.js?v=3.6.0',
 
   // App
   './src/app/version.js',
