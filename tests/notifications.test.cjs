@@ -12,6 +12,7 @@ test('expense reminder starts at 20:00 and disappears after a recorded expense',
 test('incentive reminders work before, on and after the due date, but not after receipt',()=>{
  let s=L.createState({monthStartDay:23});
  s=L.saveIncomeSource(s,{id:'incentives',name:'حوافز شهرية',day:23,amount:150000,accountId:'cash'});
+ s=L.addTransaction(s,{type:'income',date:'2026-10-23',sourceId:'incentives',accountId:'cash',amount:150000},{today:'2026-10-23'}).state;
  const before=L.balances(s);
  const at=date=>L.reminders(s,{today:date,hour:9});
  assert.equal(at('2026-11-21').length,0);
