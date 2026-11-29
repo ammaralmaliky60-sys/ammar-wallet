@@ -359,25 +359,77 @@
         status: !budgetTotal ? 'none' : budgetedSpent > budgetTotal ? 'over' : (budgetedSpent / budgetTotal * 100) > (elapsedDays / period.days * 100) + 10 ? 'fast' : 'ok' }
     };
   }
-  const SPOUSE_INCOME_NAME = 'مساهمة الزوجة';
+  const SPOUSE_INCOME_NAME = 'مساهمة';
   const OTHER_INCOME_NAME = 'دخل آخر';
   // Older "other income" entries stored only a description. Match whole source labels,
   // so an unrelated note mentioning a salary or spouse never changes the source.
   const incomeLabel = label => (label || '').normalize('NFKC').replace(/[\u0640\u064B-\u065F\u0670]/g, '')
     .replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').trim().replace(/\s+/g, ' ');
-  const spouseLabel = /^(?:(?:مساهمه|مساعده|دعم|دخل|مبلغ|فلوس) (?:من )?|من )?(?:زوجتي|الزوجه|مرتي)$/;
+  const spouseLabel = /^(?:مساهمه|(?:(?:مساهمه|مساعده|دعم|دخل|مبلغ|فلوس) (?:من )?|من )?(?:زوجتي|الزوجه|مرتي))$/;
   const isSpouseIncomeName = name => spouseLabel.test(incomeLabel(name));
   function payrollKind(label, id) {
     if (id === 'salary' || id === 'incentives') return id;
     if (/^(?:الراتب|راتبي?)(?: الشهري| الدوام)?$/.test(label)) return 'salary';
-    if (/^(?:ال)?(?:حافز|حوافز)ي?(?: الشهري| الشهريه| الدوام)?$/.test(label)) return 'incentives';
+    if (/^(?:ال)?(?:حافز|حوافز)ي?(?: (?:ال)?شهري(?:ه)?| الدوام)?$/.test(label)) return 'incentives';
     return '';
+  }
+  // Preset choices are available even when no income sources were configured.
+  // Existing source IDs and their schedules are reused; a missing source is
+  // created only when the user actually saves an income transaction.
+  const INCOME_ENTRY_TYPES = [
+    { kind: 'salary', label: 'الراتب', icon: 'income' },
+    { kind: 'incentives', label: 'حوافز شهرية', icon: 'income' },
+    { kind: 'spouse', label: SPOUSE_INCOME_NAME, icon: 'home' },
+    { kind: 'reward', label: 'مكافآت', icon: 'income' },
+    { kind: 'side-work', label: 'عمل إضافي', icon: 'income' }
+  ];
+  function incomeEntryKind(name, id) {
+    const label = incomeLabel(name);
+    return payrollKind(label, id) || (spouseLabel.test(label) ? 'spouse' :
+      /^(?:ال)?مكافا(?:ت|ه)$/.test(label) ? 'reward' :
+      /^(?:ال)?عمل اضافي$/.test(label) ? 'side-work' : '');
+  }
+  function incomeEntryChoices(state, entry) {
+    const resolved = entry.type === 'income' ? resolveIncomeSource(state, entry) : null;
+    const sources = state.incomeSources.filter(s => !s.archived || s.id === resolved?.sourceId);
+    const options = [], used = new Set();
+    for (const preset of INCOME_ENTRY_TYPES) {
+      const matches = sources.filter(s => incomeEntryKind(s.name, s.id) === preset.kind);
+      const source = matches.find(s => s.id === resolved?.sourceId) || matches.find(s => !s.archived && s.name === preset.label) || matches.find(s => !s.archived) || matches[0];
+      if (source) used.add(source.id);
+      // Keep distinct configured payroll and other sources accessible; old
+      // contribution aliases share one choice, as in the previous UI.
+      if (preset.kind === 'spouse') matches.forEach(s => used.add(s.id));
+      options.push({ value: source?.id || '@' + preset.kind, label: preset.label, icon: preset.icon });
+    }
+    for (const source of sources) if (!used.has(source.id)) options.push({ value: source.id, label: source.name, icon: 'income' });
+    let selected = resolved?.sourceId || '';
+    if (!selected && resolved && resolved.name !== OTHER_INCOME_NAME) {
+      const kind = incomeEntryKind(resolved.name);
+      const preset = INCOME_ENTRY_TYPES.find(x => x.kind === kind);
+      if (preset) selected = options.find(o => o.label === preset.label).value;
+      else {
+        selected = '@inferred';
+        options.push({ value: selected, label: resolved.name, icon: 'income' });
+      }
+    }
+    options.push({ value: '', label: OTHER_INCOME_NAME, icon: 'dots' });
+    return { options, selected };
+  }
+  function ensureIncomeEntrySource(state, option, accountId) {
+    const preset = INCOME_ENTRY_TYPES.find(x => '@' + x.kind === option);
+    if (!preset) return { state, sourceId: option || null };
+    const existing = state.incomeSources.find(s => !s.archived && incomeEntryKind(s.name, s.id) === preset.kind);
+    if (existing) return { state, sourceId: existing.id };
+    const sourceId = uid();
+    return { state: saveIncomeSource(state, { id: sourceId, name: preset.label, day: null, amount: 0, accountId }), sourceId };
   }
   function resolveIncomeSource(state, tx) {
     const linked = tx.sourceId && state.incomeSources.find(s => s.id === tx.sourceId);
     if (linked) {
       const label = incomeLabel(linked.name), payroll = !!payrollKind(label, linked.id);
-      return { name: !payroll && spouseLabel.test(label) ? SPOUSE_INCOME_NAME : linked.name, sourceId: linked.id, payroll };
+      const preset = INCOME_ENTRY_TYPES.find(x => x.kind === incomeEntryKind(linked.name));
+      return { name: preset?.label || linked.name, sourceId: linked.id, payroll };
     }
     const label = incomeLabel(tx.note);
     if (tx.inferIncomeSource === false || !label || /^(?:اخر|اخري|اخرى|دخل(?: اخر| اضافي)?)$/.test(label)) {
@@ -393,8 +445,9 @@
     const active = matches.filter(s => !s.archived), candidates = active.length ? active : matches;
     const candidate = candidates[0];
     const payroll = candidate ? !!payrollKind(incomeLabel(candidate.name), candidate.id) : !!kind;
-    const fallback = kind === 'salary' ? 'الراتب' : kind === 'incentives' ? 'الحافز' : OTHER_INCOME_NAME;
-    return { name: spouse && !payroll ? SPOUSE_INCOME_NAME : candidate?.name || fallback,
+    const preset = INCOME_ENTRY_TYPES.find(x => x.kind === incomeEntryKind(candidate?.name || tx.note));
+    const fallback = kind === 'salary' ? 'الراتب' : kind === 'incentives' ? 'حوافز شهرية' : OTHER_INCOME_NAME;
+    return { name: spouse && !payroll ? SPOUSE_INCOME_NAME : preset?.label || candidate?.name || fallback,
       sourceId: candidates.length === 1 ? candidate.id : null, payroll };
   }
   const incomeSourceName = (state, tx) => resolveIncomeSource(state, tx).name;
@@ -471,5 +524,5 @@
     removeCategory, removeIncomeSource, removeAccount, updateSettings,
     unifiedWallet, ensureWallet, walletTotals, moveReserve, balances, currentKey, transactionsIn, reserves, sortNewest,
     rollMonths, pendingClosing, closeMonth, setMonthOpen, monthSummary, incomeStatus, incomeBySource, additionalIncome, resolveIncomeSource, incomeSourceName,
-    SPOUSE_INCOME_NAME, isSpouseIncomeName, trend, dailyExpense, compare, budgetLevel };
+    SPOUSE_INCOME_NAME, isSpouseIncomeName, incomeEntryChoices, ensureIncomeEntrySource, trend, dailyExpense, compare, budgetLevel };
 });
