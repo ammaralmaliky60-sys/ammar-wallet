@@ -1,0 +1,25 @@
+name: Motion Beta local preview bundle
+
+on:
+  push:
+    branches:
+      - feature/motion-identity-beta
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preview-bundle:
+    if: github.ref == 'refs/heads/feature/motion-identity-beta'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package exact branch source for local QA
+        run: git archive --format=zip --output=/tmp/dabbirha-motion-beta-source.zip HEAD
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dabbirha-motion-beta-source
+          path: /tmp/dabbirha-motion-beta-source.zip
+          if-no-files-found: error
+          retention-days: 7
