@@ -4,7 +4,7 @@
   const L = window.WRLedger, F = window.WRFormat;
   const TYPES = [['expense', 'مصروف', 'expense'], ['income', 'دخل', 'income'], ['transfer', 'تحويل', 'transfer']];
   const SPOUSE_OPTION = '@spouse', INFERRED_OPTION = '@inferred';
-  const quickSteps = () => WR.cur().dec ? [1, 5, 10, 50] : [1000, 5000, 10000, 25000];
+  const IQD_BANKNOTES = [250, 500, 1000, 5000, 10000, 25000, 50000];
 
   /** The account used most recently for this type (a sensible default). */
   function lastAccount(state, type) {
@@ -35,6 +35,9 @@
 
   function open({ type = 'expense', tx = null, preset = {} } = {}) {
     const app = WR.app, s = app.state, today = app.today(), unified = L.unifiedWallet(s);
+    const { dec } = WR.cur(), isIqd = s.settings.currency === 'IQD';
+    const quickSteps = isIqd ? IQD_BANKNOTES : dec ? [1, 5, 10, 50] : [1000, 5000, 10000, 25000];
+    const minorUnits = 10 ** dec;
     const v = tx || { type, date: today, ...preset };
     const accounts = s.accounts.filter(a => !a.archived || a.id === v.accountId || a.id === v.toAccountId);
     const selected = accounts.find(a => a.id === v.accountId);
@@ -61,8 +64,8 @@
       ${lockedType ? '' :
       `<fieldset class="seg" role="radiogroup"><legend class="sr-only">نوع الحركة</legend>${types.map(([id, label, icon]) =>
         `<label><input type="radio" name="type" value="${id}" ${v.type === id ? 'checked' : ''}><span>${WR.icon(icon)}${label}</span></label>`).join('')}</fieldset>`}
-      ${WR.amountField({ big: true, value: v.amount ? F.amountInputValue(v.amount, WR.cur().dec) : '', attrs: 'required autofocus' })}
-      <div class="quick-amounts" aria-label="إضافة مبلغ سريع">${quickSteps().map(n => `<button type="button" data-quick="${n}">+${WR.fmt(n * 10 ** WR.cur().dec)}</button>`).join('')}</div>
+      ${WR.amountField({ big: true, value: v.amount ? F.amountInputValue(v.amount, dec) : '', attrs: 'required autofocus' })}
+      <div class="quick-amounts${isIqd ? ' quick-amounts-iqd' : ''}" role="group" aria-label="إضافة مبلغ سريع">${quickSteps.map(n => `<button type="button" data-quick="${n}"><bdi dir="ltr">+${WR.fmt(n * minorUnits)}</bdi></button>`).join('')}</div>
       <div class="when-expense">${WR.chips({ name: 'categoryId', value: v.categoryId, label: 'الفئة', cls: 'chips-grid',
         options: categories.map(c => ({ value: c.id, label: c.name, icon: c.icon, color: c.color })) })}</div>
       <div class="when-income">${WR.chips({ name: 'sourceId', value: income.selected, label: 'مصدر الدخل', cls: 'chips-row',
@@ -93,7 +96,7 @@
           const b = e.target.closest('[data-quick]'); if (!b) return;
           const input = form.querySelector('input[name=amount]');
           let current = 0; try { current = input.value.trim() ? WR.parseAmount(input.value, { allowZero: true }) : 0; } catch { current = 0; }
-          input.value = WR.fmt(current + Number(b.dataset.quick) * 10 ** WR.cur().dec).replace(/[٬]/g, ',');
+          input.value = WR.fmt(current + Number(b.dataset.quick) * minorUnits).replace(/[٬]/g, ',');
           input.dispatchEvent(new Event('input'));
         });
       },
