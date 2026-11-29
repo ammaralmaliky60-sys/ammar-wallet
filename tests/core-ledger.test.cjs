@@ -361,3 +361,26 @@ test('monthly salary and incentives are configurable presets without creating ph
  assert.equal(L.balances(s).total,before.total+140000);
  assert.equal(L.incomeStatus(s,'2026-11',{today:'2026-11-23'}).find(x=>x.source.id==='old-bonus').status,'upcoming');
 });
+
+test('budget shortcuts copy only archived ceilings and preserve historic snapshots and financial balances',()=>{
+ let s=L.createState();
+ s=L.saveCategory(s,{id:'dining',budget:100});
+ s=L.rollMonths(s,'2026-10-01');
+ s=L.addTransaction(s,{type:'expense',date:'2026-10-02',amount:150,accountId:'cash',categoryId:'dining'},{today:'2026-10-02'}).state;
+ assert.equal(L.previousBudgetPlan(s,'2026-11'),null);
+ assert.throws(()=>L.applyBudgetPlan(s,'2026-11',[{id:'dining',budget:200}],{today:'2026-11-01'}),/أغلق الشهر السابق/);
+ s=L.closeMonth(s,'2026-10-01','2026-11-01');
+ s=L.applyBudgetPlan(s,'2026-11',[{id:'dining',budget:200}],{today:'2026-11-01'});
+ const before=JSON.stringify(s.closings),balances=L.balances(s);
+ assert.deepEqual(L.exceededBudgetRows(s,'2026-10').rows.map(c=>[c.id,c.over]),[['dining',50]]);
+ const plan=L.previousBudgetPlan(s,'2026-11');
+ assert.equal(plan.find(c=>c.id==='dining').budget,100);
+ assert.equal(plan.find(c=>c.id==='dining').current,200);
+ s=L.applyBudgetPlan(s,'2026-11',plan,{today:'2026-11-01'});
+ assert.equal(s.categories.find(c=>c.id==='dining').budget,100);
+ assert.equal(JSON.stringify(s.closings),before);
+ assert.deepEqual(L.balances(s),balances);
+ assert.throws(()=>L.applyBudgetPlan(s,'2026-10',plan,{today:'2026-11-01'}),/الحالي/);
+ assert.throws(()=>L.applyBudgetPlan(s,'2026-11',[{id:'dining',budget:-1}],{today:'2026-11-01'}));
+ assert.throws(()=>L.applyBudgetPlan(s,'2026-11',[{id:'dining',budget:100},{id:'dining',budget:200}],{today:'2026-11-01'}));
+});

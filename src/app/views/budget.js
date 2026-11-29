@@ -103,8 +103,13 @@
     const usedPct = m.budgetTotal ? Math.min(100, Math.round(m.budgetedSpent / m.budgetTotal * 100)) : 0;
     const archivedSpent = m.categories.filter(c => c.archived);
     return WR.pageHead('الميزانية', 'تابع صرفك حسب الفئة واعزل مبالغ للدفعات الجاية.',
-      `<div class="btn-row">${WR.reserveButton()}<button type="button" class="btn ghost" data-action="new-category">${WR.icon('plus')}فئة جديدة</button></div>`) +
-      WR.monthBar() +
+      `<div class="btn-row">${WR.reserveButton()}</div>`) +
+      WR.monthBar() + WR.sectionShortcuts('اختصارات الميزانية', [
+        ['plus','فئة جديدة','new-category'],
+        ['list','نسخ ميزانية','budget-copy'],
+        ['edit','تعديل جماعي','budget-bulk'],
+        ['alert','الفئات المتجاوزة','budget-exceeded']
+      ]) +
       `<section class="card budget-summary">
         <div class="kpis"><div><span>مجموع السقوف</span><b>${WR.money(m.budgetTotal)}</b></div>
           <div><span>صرفت منها</span><b>${WR.money(m.budgetedSpent)}</b></div>
@@ -118,6 +123,45 @@
         <span class="muted">مجموع الصرف ${WR.money(openSpent)}</span></header>
         <div class="budget-list">${open.map(row).join('')}</div></section>` : ''}
       ${archivedSpent.length ? `<section class="card"><header class="card-head"><h2>فئات مؤرشفة صُرف منها هذا الشهر</h2></header><div class="budget-list">${archivedSpent.map(row).join('')}</div></section>` : ''}`;
+  }
+
+  function budgetGuard(app) {
+    if(app.monthKey!==app.currentKey()) throw new Error('اختر الشهر المالي الحالي لتعديل السقوف.');
+    if(L.pendingClosing(app.state,app.today())) throw new Error('أغلق الشهر السابق أولاً من التقارير لحفظ سقوفه قبل التعديل.');
+  }
+  function bulkBudget() {
+    const app=WR.app;budgetGuard(app);
+    const state=app.state,key=app.monthKey,items=state.categories.filter(c=>!c.archived);
+    WR.sheet({title:'تعديل سقوف الميزانية',subtitle:'عدّل السقوف الشهرية المتكررة من نافذة واحدة. الصفر أو الفراغ يعني بدون سقف.',wide:true,
+      body:'<div class="shortcut-budget-fields">'+items.map((c,i)=>WR.amountField({label:c.name,name:'limit'+i,value:c.budget?F.amountInputValue(c.budget,WR.cur().dec):'',attrs:''})).join('')+'</div>',
+      submitLabel:'حفظ جميع السقوف',
+      onSubmit:(data,form,close)=>{
+        if(app.monthKey!==key)throw new Error('تغيّر الشهر المحدد، افتح النافذة من جديد.');
+        if(app.state!==state)throw new Error('تغيّرت البيانات، افتح النافذة من جديد.');
+        const limits=items.map((c,i)=>({id:c.id,budget:data['limit'+i]?.trim()?WR.parseAmount(data['limit'+i],{allowZero:true}):0}));
+        app.commit(L.applyBudgetPlan(state,key,limits,{today:app.today()}),'تم حفظ سقوف الميزانية');close();
+      }});
+  }
+  function copyBudget() {
+    const app=WR.app;budgetGuard(app);
+    const state=app.state,key=app.monthKey,plan=L.previousBudgetPlan(state,key);
+    const label=F.periodTitle(F.shiftKey(key,-1),state.settings.monthStartDay,state.settings.digits);
+    if(!plan?.length){
+      WR.sheet({title:'نسخ ميزانية الشهر السابق',body:'<p class="muted">لا توجد سقوف محفوظة لشهر '+WR.safe(label)+' في الأرشيف. السقوف الحالية تتكرر تلقائياً كل شهر؛ أغلق الشهر السابق أولاً إذا كان بانتظار الإغلاق.</p>'});
+      return;
+    }
+    const body='<p class="muted">من '+WR.safe(label)+' إلى الشهر الحالي. الفئات الجديدة تبقى دون تغيير، ولا تُنسخ أي حركة مالية.</p><div class="shortcut-comparison">'+plan.map(c=>'<div class="shortcut-data-row"><b>'+WR.safe(c.name)+'</b><span class="muted">الحالي '+WR.money(c.current)+'</span><span>السقف السابق '+WR.money(c.budget)+'</span></div>').join('')+'</div>';
+    WR.sheet({title:'نسخ ميزانية الشهر السابق',body,submitLabel:'تأكيد نسخ السقوف',
+      onSubmit:(data,form,close)=>{
+        if(app.monthKey!==key||app.state!==state)throw new Error('تغيّرت البيانات، افتح النافذة من جديد.');
+        app.commit(L.applyBudgetPlan(state,key,plan,{today:app.today()}),'تم نسخ سقوف الشهر السابق');close();
+      }});
+  }
+  function exceededBudget() {
+    const app=WR.app,key=app.monthKey,result=L.exceededBudgetRows(app.state,key);
+    const hint=result.archived?'السقوف المثبتة في أرشيف الشهر.':key!==app.currentKey()?'الشهر غير مؤرشف؛ المقارنة مع السقوف الحالية.':'الفئات التي تجاوزت سقفها المحدد في الشهر الحالي.';
+    const body=result.rows.length?'<div class="shortcut-comparison">'+result.rows.map(c=>'<div class="shortcut-data-row"><b>'+WR.safe(c.name)+'</b><span class="muted">السقف '+WR.money(c.budget)+' · الصرف '+WR.money(c.spent)+'</span><strong class="neg">تجاوز '+WR.money(c.over)+'</strong></div>').join('')+'</div>':WR.empty('check','لا توجد فئات متجاوزة','الفئات التي لا سقف لها لا تُحتسب متجاوزة.');
+    WR.sheet({title:'الفئات المتجاوزة',subtitle:hint,body});
   }
 
   function editCategory(id) {
@@ -167,6 +211,7 @@
     'show-reserves': () => WR.sheet({ title: 'المبالغ المعزولة', body: reserveDetails(WR.app) }),
     'edit-category': d => editCategory(d.id),
     'new-category': () => editCategory(null),
+    'budget-copy': copyBudget, 'budget-bulk': bulkBudget, 'budget-exceeded': exceededBudget,
     'edit-reserve': d => editReserve(d.id),
     'reserve-move': d => reserveMove(d.id, d.mode)
   });
