@@ -82,7 +82,7 @@ const ASSETS = [
   './src/app/motion.js?v=1.4.2',
   './src/app/motion-beta.js?v=1.0.0',
   './src/app/notifications.js?v=1.5.6',
-  './src/app/broadcast.js?v=1.0.0',
+  './src/app/broadcast.js?v=1.5.10',
   './src/app/start.js?v=3.0.0'
 ];
 
