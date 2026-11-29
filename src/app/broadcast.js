@@ -1,7 +1,7 @@
 /* Optional broadcast notifications. Only public App ID; never ledger data or REST keys. */
 (function (WR) {
   'use strict';
-  const APP_ID = ''; // Set the public OneSignal App ID after creating the Web app.
+  const APP_ID = 'eaa9b926-623c-4664-b65d-29e501005cf7'; // Public OneSignal App ID.
   const PREF = 'dabburha-push-consent-v1';
   const configured = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(APP_ID);
   let sdk = null, loading = null, busy = false;
