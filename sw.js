@@ -49,6 +49,13 @@ const ASSETS = [
   './fonts/dabburha/rubik-800-arabic.woff2',
   './fonts/dabburha/rubik-800-latin.woff2',
 
+  './fonts/financial-control/IBMPlexSansArabic-Regular.ttf',
+  './fonts/financial-control/IBMPlexSansArabic-Medium.ttf',
+  './fonts/financial-control/IBMPlexSansArabic-SemiBold.ttf',
+  './fonts/financial-control/IBMPlexSansArabic-Bold.ttf',
+  './fonts/financial-control/IBMPlexMono-Regular.ttf',
+  './fonts/financial-control/IBMPlexMono-SemiBold.ttf',
+
   // Core (order mirrors index.html)
   './src/core/format.js?v=3.0.0',
   './src/core/ledger.js?v=1.2.0',

@@ -59,3 +59,10 @@ dialog#sheet::backdrop{background:#100E18B3}
 @keyframes fc-mark-in{from{transform:scale(.87);opacity:0}to{transform:scale(1);opacity:1}}
 @media(max-width:520px){.hero .hero-amount{font-size:clamp(26px,7vw,36px)}.card{border-radius:16px}}
 @media(prefers-reduced-motion:reduce){.splash *{animation:none!important;transform:none!important;opacity:1!important;clip-path:none!important}}
+
+@font-face{font-family:"IBM Plex Sans Arabic";src:url("./fonts/financial-control/IBMPlexSansArabic-Regular.ttf") format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:"IBM Plex Sans Arabic";src:url("./fonts/financial-control/IBMPlexSansArabic-Medium.ttf") format("truetype");font-weight:500;font-display:swap}
+@font-face{font-family:"IBM Plex Sans Arabic";src:url("./fonts/financial-control/IBMPlexSansArabic-SemiBold.ttf") format("truetype");font-weight:600;font-display:swap}
+@font-face{font-family:"IBM Plex Sans Arabic";src:url("./fonts/financial-control/IBMPlexSansArabic-Bold.ttf") format("truetype");font-weight:700;font-display:swap}
+@font-face{font-family:"IBM Plex Mono";src:url("./fonts/financial-control/IBMPlexMono-Regular.ttf") format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:"IBM Plex Mono";src:url("./fonts/financial-control/IBMPlexMono-SemiBold.ttf") format("truetype");font-weight:600;font-display:swap}
