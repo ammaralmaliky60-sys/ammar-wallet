@@ -39,6 +39,7 @@ const ASSETS = [
   './splash.css?v=1.5.3',
   './motion-beta.css?v=1.0.0',
   './financial-control.css?v=1.5.0',
+  './notifications.css?v=1.5.6',
   './touch.css?v=1.0.0',
   './fonts/dabburha/marhey-400-arabic.woff2',
   './fonts/dabburha/marhey-400-latin.woff2',
@@ -59,7 +60,7 @@ const ASSETS = [
 
   // Core (order mirrors index.html)
   './src/core/format.js?v=3.0.0',
-  './src/core/ledger.js?v=1.5.5',
+  './src/core/ledger.js?v=1.5.6',
   './src/core/migrate.js?v=3.0.0',
   './report-pdf.js?v=3.3.1',
 
@@ -69,7 +70,7 @@ const ASSETS = [
   './src/app/icons.js?v=3.0.5',
   './src/app/ui.js?v=1.4.2',
   './src/app/store.js?v=3.2.0',
-  './src/app/main.js?v=1.5.0',
+  './src/app/main.js?v=1.5.6',
   './src/app/views/entry.js?v=1.5.4',
   './src/app/views/home.js?v=1.5.5',
   './src/app/views/transactions.js?v=3.2.4',
@@ -80,6 +81,7 @@ const ASSETS = [
   './src/app/effects.js?v=1.4.2',
   './src/app/motion.js?v=1.4.2',
   './src/app/motion-beta.js?v=1.0.0',
+  './src/app/notifications.js?v=1.5.6',
   './src/app/start.js?v=3.0.0'
 ];
 

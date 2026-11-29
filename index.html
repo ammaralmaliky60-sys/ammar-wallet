@@ -27,6 +27,7 @@
 <link rel="stylesheet" href="./splash.css?v=1.5.3">
 <link rel="stylesheet" href="./motion-beta.css?v=1.0.0">
 <link rel="stylesheet" href="./financial-control.css?v=1.5.0">
+<link rel="stylesheet" href="./notifications.css?v=1.5.6">
 <link rel="stylesheet" href="./touch.css?v=1.0.0">
 <title>دبّرها</title>
 </head>
@@ -60,10 +61,12 @@
       <a class="mobile-brand" href="#home" aria-label="دبّرها"><img class="brand-mark" src="./icon.svg" alt=""><b class="brand-name">دبّرها</b></a>
       <span id="pageTitle" class="page-title"></span>
       <div class="top-actions">
+        <button type="button" class="icon-btn notification-bell" id="notificationBell" data-action="notifications" aria-label="الإشعارات" aria-haspopup="dialog" hidden><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span id="notificationCount" class="notification-count" hidden></span></button>
         <button type="button" class="icon-btn" id="themeBtn" data-action="theme" aria-label="المظهر"></button>
         <a class="icon-btn mobile-only" id="mobileSettings" href="#settings" aria-label="الإعدادات"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
       </div>
     </header>
+    <div id="notificationBanner" class="notification-banner" role="status" hidden></div>
     <main id="main" tabindex="-1"></main>
   </div>
 </div>
@@ -73,7 +76,7 @@
 <input id="restoreFile" type="file" accept=".json,application/json" hidden>
 <!-- Core (pure, also tested in Node) -->
 <script src="./src/core/format.js?v=3.0.0"></script>
-<script src="./src/core/ledger.js?v=1.5.5"></script>
+<script src="./src/core/ledger.js?v=1.5.6"></script>
 <script src="./src/core/migrate.js?v=3.0.0"></script>
 <script src="./report-pdf.js?v=3.3.1"></script>
 <!-- App -->
@@ -81,7 +84,7 @@
 <script src="./src/app/icons.js?v=3.0.5"></script>
 <script src="./src/app/ui.js?v=1.4.2"></script>
 <script src="./src/app/store.js?v=3.2.0"></script>
-<script src="./src/app/main.js?v=1.5.0"></script>
+<script src="./src/app/main.js?v=1.5.6"></script>
 <script src="./src/app/views/entry.js?v=1.5.4"></script>
 <script src="./src/app/views/home.js?v=1.5.5"></script>
 <script src="./src/app/views/transactions.js?v=3.2.4"></script>
@@ -92,6 +95,7 @@
 <script src="./src/app/effects.js?v=1.4.2"></script>
 <script src="./src/app/motion.js?v=1.4.2"></script>
 <script src="./src/app/motion-beta.js?v=1.0.0"></script>
+<script src="./src/app/notifications.js?v=1.5.6"></script>
 <script src="./src/app/start.js?v=3.0.0"></script>
 </body>
 </html>
