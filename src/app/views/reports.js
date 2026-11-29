@@ -64,14 +64,21 @@
   function closedMonthCard(app) {
     const months = app.state.closings?.months || [];
     const month = months.find(row => row.start.slice(0,7) === app.monthKey);
-    if (!month) {
-      const last = months.at(-1);
-      return last && app.monthKey === app.currentKey() ? `<button class="btn ghost" data-action="last-closing">خلاصة آخر شهر · ${WR.safe(last.end)}</button>` : '';
-    }
+    const pending = L.pendingClosing(app.state,app.today());
+    const day = app.state.settings.monthStartDay, digits = app.state.settings.digits;
+    const pendingCard = pending ? `<section class="card"><header class="card-head"><h2>شهر بانتظار الإغلاق</h2></header>
+      <p><b>${WR.safe(F.periodTitle(pending.start.slice(0,7),day,digits))}</b> · <bdi>${pending.start}</bdi> — <bdi>${pending.end}</bdi></p>
+      <p class="muted">راجع الحركات أولاً. الشهر يبقى مفتوحاً إلى أن تغلقه بنفسك.</p>
+      <div class="btn-row"><button type="button" class="btn ghost" data-action="archive-month" data-key="${pending.start.slice(0,7)}">عرض الشهر</button>
+      <button type="button" class="btn primary" data-action="close-month" data-start="${pending.start}">إغلاق وأرشفة الشهر</button></div></section>` : '';
+    const archive = `<section class="card"><header class="card-head"><h2>أرشيف الأشهر</h2></header>
+      ${months.length ? '<div class="list">'+months.slice().reverse().map(m=>`<button type="button" class="list-row" data-action="archive-month" data-key="${m.start.slice(0,7)}"><span class="tx-text"><b>${WR.safe(F.periodTitle(m.start.slice(0,7),day,digits))}</b><small>${m.open ? 'مفتوح للتصحيح' : 'مغلق ومؤرشف'}</small></span>${WR.icon('next')}</button>`).join('')+'</div>' : '<p class="muted">ما عندك أشهر مؤرشفة بعد.</p>'}</section>`;
+    const prefix = pendingCard + archive;
+    if (!month) return prefix + (!pending ? '<section class="card"><p>الشهر الحالي يبقى مفتوحاً حتى تنتهي فترته، ثم يمكنك إغلاقه يدوياً.</p></section>' : '');
     const action = month.open ? 'إغلاق بعد التصحيح' : 'إعادة فتح الشهر';
-    const header = `<header class="card-head"><h2>خلاصة آخر شهر</h2><button type="button" class="btn small ghost" data-action="toggle-closing" data-start="${month.start}">${action}</button></header>
+    const header = `<header class="card-head"><h2>خلاصة الشهر المؤرشف</h2><button type="button" class="btn small ghost" data-action="toggle-closing" data-start="${month.start}">${action}</button></header>
       <p>من <bdi>${month.start}</bdi> إلى <bdi>${month.end}</bdi></p>`;
-    if (month.open) return `<section class="card">${header}<p>الشهر مفتوح للتصحيح. بعد الإغلاق تتحدّث الخلاصة.</p></section>`;
+    if (month.open) return prefix + `<section class="card">${header}<p>الشهر مفتوح للتصحيح. بعد الإغلاق تتحدّث الخلاصة.</p></section>`;
     const currency = F.currency(month.currency);
     const money = n => F.formatAmount(n,currency.dec,app.state.settings.digits)+' '+currency.unit;
     const history = months.filter(m => !m.open && m.start <= month.start && m.currency === month.currency).slice(-3);
@@ -94,7 +101,7 @@
       }
     }
     const tips = advice.sort((a,b)=>b.diff-a.diff).slice(0,3);
-    return `<section class="card">${header}<p>الدخل ${money(month.income)} · المصروف ${money(month.expense)} · الصافي ${money(month.income-month.expense)}</p>
+    return prefix + `<section class="card">${header}<p>الدخل ${money(month.income)} · المصروف ${money(month.expense)} · الصافي ${money(month.income-month.expense)}</p>
       ${month.expense ? `<p>أعلى صرف كان على ${WR.safe(categories[0].name)} · ${money(categories[0].spent)}</p>` : '<p>ما مسجّل مصروف بهالشهر.</p>'}
       <details><summary>تفاصيل الفئات</summary>${rows.join('')}</details>
       ${tips.length ? '<h3>نصائح للشهر القادم</h3><ul>'+tips.map(t=>'<li>'+t.text+'</li>').join('')+'</ul>' : ''}</section>`;
@@ -114,7 +121,7 @@
     const tabs = `<nav class="report-tabs" aria-label="أنواع التقارير">
       <button type="button" class="${view === 'categories' ? 'active' : ''}" data-action="report-view" data-view="categories" aria-pressed="${view === 'categories'}">تقرير الفئات</button>
       <button type="button" class="${view === 'extra' ? 'active' : ''}" data-action="report-view" data-view="extra" aria-pressed="${view === 'extra'}">الدخل الإضافي</button>
-      <button type="button" class="${view === 'closing' ? 'active' : ''}" data-action="report-view" data-view="closing" aria-pressed="${view === 'closing'}">تحليل آخر الشهر</button>
+      <button type="button" class="${view === 'closing' ? 'active' : ''}" data-action="report-view" data-view="closing" aria-pressed="${view === 'closing'}">إغلاق وأرشفة</button>
     </nav>`;
     const filterCard = `<section class="card report-filters" aria-label="تصفية التقرير">
         <header class="report-filter-head"><div><h2>تصفية التقرير</h2><p class="muted">اختر فترة وفئة أو أكثر.</p></div>
@@ -179,7 +186,15 @@
   WR.views.reports = { render, bind };
   WR.actions = Object.assign(WR.actions || {}, {
     'report-view': data => { WR.app.reportView = data.view; WR.render(); },
-    'last-closing': () => WR.app.go('reports',{monthKey:WR.app.state.closings.months.at(-1).start.slice(0,7)}),
+    'archive-month': ({key}) => WR.app.go('reports',{monthKey:key,reportView:'closing'}),
+    'close-month': async ({start}) => {
+      const app = WR.app;
+      if (!await WR.confirm({title:'إغلاق وأرشفة الشهر',text:'سيتم تثبيت خلاصة الدخل والمصروف ومنع تعديل حركات هذا الشهر حتى تعيد فتحه للتصحيح. لن تُحذف أي حركة أو رصيد.'})) return;
+      try {
+        app.commit(L.closeMonth(app.state,start,app.today()),'تم إغلاق الشهر وأرشفته',{undo:false,closingChange:true});
+        app.go('reports',{monthKey:start.slice(0,7),reportView:'closing'});
+      } catch (error) { WR.toast(error.message,{tone:'error'}); }
+    },
     'toggle-closing': async ({start}) => {
       const month = WR.app.state.closings.months.find(m=>m.start===start);
       const open = !month.open, title = open ? 'إعادة فتح الشهر' : 'إغلاق بعد التصحيح';

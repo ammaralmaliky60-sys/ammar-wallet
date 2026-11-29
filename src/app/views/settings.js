@@ -12,7 +12,7 @@
       <section class="card"><header class="card-head"><h2>عام</h2></header>
         <form id="generalForm" class="form-stack">
           ${WR.field({ label: 'اسمك (يظهر في التحية)', name: 'name', value: set.name, attrs: 'maxlength="40" placeholder="اختياري"' })}
-          <label class="field"><span>يوم بداية الشهر المالي</span><select name="monthStartDay">${days.map(d => `<option value="${d}" ${d === set.monthStartDay ? 'selected' : ''}>${d === 1 ? '1 (الشهر الميلادي)' : d}</option>`).join('')}</select>
+          <label class="field"><span>يوم بداية الشهر المالي</span><select name="monthStartDay" ${s.closings?.months.length || L.pendingClosing(s,app.today()) ? 'disabled' : ''}>${days.map(d => `<option value="${d}" ${d === set.monthStartDay ? 'selected' : ''}>${d === 1 ? '1 (الشهر الميلادي)' : d}</option>`).join('')}</select>
             <small>اختر يوم استلام الراتب حتى يبدأ شهرك معه. التقارير والميزانية تتبع هذا اليوم.</small></label>
           <label class="field"><span>العملة</span><select name="currency" ${hasTx ? 'disabled' : ''}>${Object.entries(F.CURRENCIES).map(([k, c]) => `<option value="${k}" ${k === set.currency ? 'selected' : ''}>${c.label} (${c.unit})</option>`).join('')}</select>
             ${hasTx ? '<small>لا تتغير العملة بعد تسجيل حركات، حتى لا تختلط المبالغ.</small>' : ''}</label>
@@ -60,7 +60,7 @@
     root.querySelector('#generalForm').onsubmit = e => {
       e.preventDefault();
       const f = Object.fromEntries(new FormData(e.target)), s = WR.app.state;
-      const next = L.updateSettings(s, { name: (f.name || '').trim(), monthStartDay: Number(f.monthStartDay), digits: f.digits, currency: f.currency || s.settings.currency, accountMode: f.accountMode });
+      const next = L.updateSettings(s, { name: (f.name || '').trim(), monthStartDay: Number(f.monthStartDay ?? s.settings.monthStartDay), digits: f.digits, currency: f.currency || s.settings.currency, accountMode: f.accountMode });
       if (next.settings.monthStartDay !== s.settings.monthStartDay) WR.app.monthKey = null;
       WR.app.commit(next, 'تم حفظ الإعدادات');
     };

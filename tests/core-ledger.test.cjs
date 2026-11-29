@@ -269,14 +269,23 @@ test('extra income respects linked sources, whole labels and manual source corre
  assert.equal(s.transactions.find(t => t.id === 'wife').inferIncomeSource, undefined);
 });
 
-test('financial closing on the tenth locks both sides of date edits and retains historical budgets',()=>{
+test('manual financial closing locks both sides of date edits and retains historical budgets',()=>{
  let s=L.createState({monthStartDay:10});
  s=L.rollMonths(s,'2026-12-09');
  s=L.saveCategory(s,{id:'dining',budget:100});
  const expense={id:'meal',type:'expense',date:'2026-12-09',categoryId:'dining',accountId:'cash',amount:120};
  s=L.addTransaction(s,expense,{today:'2026-12-09'}).state;
  s=L.addTransaction(s,{id:'move',type:'transfer',accountId:'cash',toAccountId:'card',date:expense.date,amount:10},{today:expense.date}).state;
- const closed=L.rollMonths(s,'2026-12-10');
+ assert.equal(L.rollMonths(s,'2026-12-10'),s);
+ assert.equal(s.closings.months.length,0);
+ assert.deepEqual(L.pendingClosing(s,'2026-12-10'),{start:'2026-11-10',end:'2026-12-09',next:'2026-12-10'});
+ assert.throws(()=>L.closeMonth(s,'2026-11-10','2026-12-09'),/انتهاء/);
+ const edited=L.updateTransaction(s,'meal',{amount:121},{today:'2026-12-10'});
+ assert.equal(edited.transactions.find(t=>t.id==='meal').amount,121);
+ const closed=L.closeMonth(s,'2026-11-10','2026-12-10');
+ assert.deepEqual(closed.transactions,s.transactions);
+ assert.deepEqual(L.balances(closed),L.balances(s));
+ assert.throws(()=>L.closeMonth(closed,'2026-11-10','2026-12-10'),/انتهاء/);
  const first=closed.closings.months[0];
  assert.deepEqual([first.start,first.end,first.expense,first.income],['2026-11-10','2026-12-09',120,0]);
  assert.equal(L.rollMonths(closed,'2026-12-10'),closed);
@@ -288,7 +297,10 @@ test('financial closing on the tenth locks both sides of date edits and retains 
  s=L.saveCategory(s,{id:'dining',budget:500});
  s=L.setMonthOpen(s,first.start,true);
  s=L.updateTransaction(s,'meal',{amount:90},{today:'2026-12-11'});
- s=L.rollMonths(s,'2027-03-10');
+ assert.equal(L.rollMonths(s,'2027-03-10'),s);
+ assert.equal(s.closings.months.length,1);
+ assert.throws(()=>L.closeMonth(s,'2027-01-10','2027-03-10'),/بالترتيب/);
+ for (const start of ['2026-12-10','2027-01-10','2027-02-10']) s=L.closeMonth(s,start,'2027-03-10');
  assert.equal(s.closings.months.length,4);
  assert.equal(s.closings.months[0].open,true);
  assert.equal(s.closings.months.at(-1).expense,0);

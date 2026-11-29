@@ -158,18 +158,26 @@
   function nextStart(state, start) {
     return F.periodByKey(F.shiftKey(start.slice(0,7),1),state.settings.monthStartDay).start;
   }
+  // Initialise the archive only. Passing a financial month boundary never closes it.
   function rollMonths(state, today = F.today()) {
-    if (!state.closings) return withChange(state, s => {
-      s.closings = {start:F.periodFor(today,s.settings.monthStartDay).start, months:[]};
-    });
-    if (nextStart(state,state.closings.start) > today) return state;
+    if (state.closings) return state;
+    const first = state.transactions.reduce((date, t) => t.date < date ? t.date : date, today);
     return withChange(state, s => {
-      let next = nextStart(s,s.closings.start);
-      while (next <= today) {
-        s.closings.months.push(closingSnapshot(s,s.closings.start,F.addDays(next,-1)));
-        s.closings.start = next;
-        next = nextStart(s,next);
-      }
+      s.closings = {start:F.periodFor(first,s.settings.monthStartDay).start, months:[]};
+    });
+  }
+  function pendingClosing(state, today = F.today()) {
+    const start = state.closings?.start;
+    if (!start) return null;
+    const next = nextStart(state,start);
+    return next <= today ? {start,end:F.addDays(next,-1),next} : null;
+  }
+  function closeMonth(state, start, today = F.today()) {
+    const pending = pendingClosing(state,today);
+    if (!pending || pending.start !== start) fail('أغلق الأشهر المنتهية بالترتيب، بعد انتهاء الفترة المالية.');
+    return withChange(state,s => {
+      s.closings.months.push(closingSnapshot(s,pending.start,pending.end));
+      s.closings.start = pending.next;
     });
   }
   function setMonthOpen(state, start, open) {
@@ -182,16 +190,14 @@
       else months[index] = closingSnapshot(s,m.start,m.end,m);
     });
   }
-  function checkDate(state,date,today) {
-    const book = state.closings;
-    if (book && (book.months.some(m => !m.open && date >= m.start && date <= m.end) ||
-        (date >= book.start && date < F.periodFor(today,state.settings.monthStartDay).start && nextStart(state,book.start) <= today))) {
+  function checkDate(state,date) {
+    if (state.closings?.months.some(m => !m.open && date >= m.start && date <= m.end)) {
       fail('هذا الشهر مغلق. افتحه للتصحيح من التقارير.');
     }
   }
   function addTransaction(state, tx, { today = F.today() } = {}) {
     if (tx.date > today) fail('لا يمكن تسجيل حركة بتاريخ في المستقبل.');
-    checkDate(state, tx.date, today);
+    checkDate(state, tx.date);
     const entry = normaliseTx(tx);
     return { state: withChange(state, s => { s.transactions.push(entry); }), transaction: entry };
   }
@@ -199,15 +205,15 @@
     const index = state.transactions.findIndex(t => t.id === id);
     if (index < 0) fail('الحركة غير موجودة.');
     const merged = normaliseTx({ ...state.transactions[index], ...changes, id });
-    checkDate(state,state.transactions[index].date,today);
-    checkDate(state,merged.date,today);
+    checkDate(state,state.transactions[index].date);
+    checkDate(state,merged.date);
     if (merged.date > today) fail('لا يمكن تسجيل حركة بتاريخ في المستقبل.');
     return withChange(state, s => { s.transactions[index] = merged; });
   }
   function removeTransaction(state, id) {
     const original = state.transactions.find(t => t.id === id);
     if (!original) fail('الحركة غير موجودة.');
-    checkDate(state, original.date, F.today());
+    checkDate(state, original.date);
     return withChange(state, s => { s.transactions = s.transactions.filter(t => t.id !== id); });
   }
   function upsert(listKey, label) {
@@ -248,8 +254,11 @@
   const updateSettings = (state, settings) => withChange(state, s => {
     const previousDay = s.settings.monthStartDay;
     s.settings = { ...s.settings, ...settings, monthStartDay: F.clampDay(settings.monthStartDay ?? previousDay) };
-    if (previousDay !== s.settings.monthStartDay && s.closings && !s.closings.months.length) {
-      s.closings.start = F.periodFor(F.today(), s.settings.monthStartDay).start;
+    if (previousDay !== s.settings.monthStartDay && s.closings) {
+      if (s.closings.months.length || pendingClosing(state)) fail('لا يمكن تغيير بداية الشهر مع وجود أشهر مؤرشفة أو بانتظار الإغلاق.');
+      const today = F.today();
+      const first = s.transactions.reduce((date,t) => t.date < date ? t.date : date,today);
+      s.closings.start = F.periodFor(first,s.settings.monthStartDay).start;
     }
   });
 
@@ -461,6 +470,6 @@
     addTransaction, updateTransaction, removeTransaction, saveCategory, saveAccount, saveIncomeSource,
     removeCategory, removeIncomeSource, removeAccount, updateSettings,
     unifiedWallet, ensureWallet, walletTotals, moveReserve, balances, currentKey, transactionsIn, reserves, sortNewest,
-    rollMonths, setMonthOpen, monthSummary, incomeStatus, incomeBySource, additionalIncome, resolveIncomeSource, incomeSourceName,
+    rollMonths, pendingClosing, closeMonth, setMonthOpen, monthSummary, incomeStatus, incomeBySource, additionalIncome, resolveIncomeSource, incomeSourceName,
     SPOUSE_INCOME_NAME, isSpouseIncomeName, trend, dailyExpense, compare, budgetLevel };
 });

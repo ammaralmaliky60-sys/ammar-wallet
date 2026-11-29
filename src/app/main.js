@@ -74,14 +74,8 @@
     if (next === app.state) return false;
     const saved = WR.store.load();
     if (saved.status === 'ok') next = L.rollMonths(saved.state, app.today());
-    const previous = app.state.closings;
     WR.store.save(next);
     app.state = next;
-    if (previous && next.closings.months.length > previous.months.length) {
-      const last = next.closings.months.at(-1);
-      if (app.monthKey === previous.start.slice(0,7)) app.monthKey = app.currentKey();
-      WR.toast('اكتملت خلاصة الشهر في التقارير', {action:{label:'عرض', run:()=>app.go('reports',{monthKey:last.start.slice(0,7)})}});
-    }
     return true;
   }
   function refreshMonth() {

@@ -111,6 +111,8 @@
         <button type="button" class="btn small ghost" data-action="income-history" aria-haspopup="dialog">كل الأشهر</button></header>
       ${additionalIncomeRows(s, key)}
     </section>`;
+    const pendingClose = L.pendingClosing(s,today);
+    const closingNotice = pendingClose ? `<section class="card"><header class="card-head"><h2>شهر بانتظار الإغلاق</h2></header><p class="muted">راجع حركاتك ثم أغلق الشهر يدوياً.</p><button type="button" class="btn ghost" data-action="open-closing">إغلاق وأرشفة</button></section>` : '';
     const hasReserve = s.accounts.some(a => !a.archived && a.reserveTarget !== undefined);
     const accounts = `<section class="card ${unified ? 'home-wallet' : ''}">
       <header class="card-head"><div class="wallet-heading"><h2>${unified ? 'فلوسي' : 'أرصدتك الآن'}</h2></div>
@@ -140,13 +142,14 @@
     return WR.pageHead(greeting(s.settings.name), WR.safe(F.dateLabel(today, { long: true, digits: s.settings.digits })),
       WR.monthBar() + (unified ? monthCountdown(app) : '')) + `<div class="home-grid">
         <div class="col">${hero}${additionalIncome}${latest}</div>
-        <div class="col">${accounts}${where}${incomeCard}</div>
+        <div class="col">${accounts}${closingNotice}${where}${incomeCard}</div>
       </div>`;
   }
 
   WR.views = WR.views || {};
   WR.views.home = { render };
   WR.actions = Object.assign(WR.actions || {}, {
+    'open-closing': () => { const app = WR.app; app.go('reports',{monthKey:L.pendingClosing(app.state,app.today())?.start.slice(0,7) || app.currentKey(),reportView:'closing'}); },
     'income-history': () => WR.sheet({ title: 'الدخل الإضافي لكل الأشهر', body: additionalIncomeRows(WR.app.state, null) }),
     receive: d => {
       const src = WR.source(d.id); if (!src) return;
