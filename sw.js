@@ -32,7 +32,7 @@ const ASSETS = [
 
   // Styles and self-hosted fonts
   './dabburha-tokens.css?v=0.047',
-  './styles.css?v=3.0.3',
+  './styles.css?v=3.0.4',
   './neo-finance.css?v=3.2.0',
   './ui-polish.css?v=3.2.13',
   './dabburha-theme.css?v=1.3.1',

@@ -721,3 +721,11 @@ body[data-page="reports"] .motion-enter .chart .bar-expense{
  .motion-morph-check{opacity:1!important;transform:none!important}
 }
 @media print{.tabbar .liquid-indicator{display:none!important}}
+
+/* Keep transaction summary amounts and currency inside their cards. */
+.stat-strip > [data-kind] > b { min-width: 0; max-width: 100%; }
+.stat-strip > [data-kind] > b > .money { display: block; min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .stat-strip > [data-kind] { padding-inline: 8px; }
+  .stat-strip > [data-kind] > b > .money > small { display: block; margin-inline-start: 0; white-space: normal; line-height: 1.4; }
+}
