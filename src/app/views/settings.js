@@ -8,6 +8,8 @@
     const s = app.state, set = s.settings, b = L.balances(s), hasTx = s.transactions.length > 0;
     const theme = WR.store.theme() || 'auto', legacy = WR.store.legacyRaw(), unified = L.unifiedWallet(s);
     const days = Array.from({ length: 28 }, (_, i) => i + 1);
+    const monthly = L.monthlyIncomeSources(s);
+    const sources = [...monthly, ...s.incomeSources.filter(x => !x.archived && !monthly.some(m => m.id === x.id))];
     return WR.pageHead('الإعدادات', 'بياناتك محفوظة على هذا الجهاز فقط، ولا تُرسل لأي خادم.') + `<div class="settings-grid">
       <section class="card"><header class="card-head"><h2>عام</h2></header>
         <form id="generalForm" class="form-stack">
@@ -34,9 +36,9 @@
         ${unified ? '</details>' : ''}</section>
 
       <section class="card"><header class="card-head"><h2>مصادر الدخل</h2><button type="button" class="btn small ghost" data-action="edit-source">${WR.icon('plus')}مصدر</button></header>
-        <p class="muted">تابع الدخل حسب المصدر. للمصادر المنتظمة تقدر تضيف يوم تذكير.</p>
-        <div class="list">${s.incomeSources.filter(x => !x.archived).map(x => `<button type="button" class="list-row" data-action="edit-source" data-id="${WR.safe(x.id)}">
-          <span class="tx-ic" style="--c:var(--brand-gold)">${WR.icon('income')}</span><span class="tx-text"><b>${WR.safe(L.incomeSourceName(s, { sourceId: x.id }))}</b><small>${x.day === null ? 'بدون موعد ثابت' : 'يوم ' + x.day + ' من كل شهر'}${unified ? '' : ' · ' + WR.safe(WR.account(x.accountId).name)}</small></span>
+        <p class="muted">حدد يوم الاستلام والمبلغ المتوقع للراتب والحوافز الشهرية حتى تظهر في الرئيسية.</p>
+        <div class="list">${sources.map(x => `<button type="button" class="list-row" data-action="edit-source" data-id="${WR.safe(x.id)}">
+          <span class="tx-ic" style="--c:var(--brand-gold)">${WR.icon('income')}</span><span class="tx-text"><b>${WR.safe(x.virtual ? x.name : L.incomeSourceName(s, { sourceId: x.id }))}</b><small>${x.virtual ? 'اضغط لتحديد الموعد المتوقع' : x.day === null ? 'بدون موعد ثابت' : 'يوم ' + x.day + ' من كل شهر'}${unified || x.virtual ? '' : ' · ' + WR.safe(WR.account(x.accountId).name)}</small></span>
           <span class="tx-amount">${x.amount ? WR.money(x.amount) : '<small class="muted">بدون مبلغ متوقع</small>'}</span></button>`).join('') || '<p class="muted">لا توجد مصادر دخل بعد.</p>'}</div></section>
 
       <section class="card"><header class="card-head"><h2>الفئات</h2><a class="link" href="#budget">إدارتها من الميزانية</a></header>
@@ -99,25 +101,29 @@
   function editSource(id) {
     const s = WR.app.state, unified = L.unifiedWallet(s);
     const accounts = s.accounts.filter(a => !a.archived && a.reserveTarget === undefined);
-    const x = id ? s.incomeSources.find(v => v.id === id) : { name: '', day: null, amount: 0, accountId: unified ? '' : accounts[0].id };
+    const placeholder = L.monthlyIncomeSources(s).find(v => v.virtual && v.id === id);
+    const x = placeholder ? { ...placeholder, accountId: unified ? '' : accounts[0].id } :
+      id ? s.incomeSources.find(v => v.id === id) : { name: '', day: null, amount: 0, accountId: unified ? '' : accounts[0].id };
     if (!x) return;
     WR.sheet({
-      title: id ? `«${L.incomeSourceName(s, { sourceId: x.id })}»` : 'مصدر دخل جديد', subtitle: 'اترك اليوم فارغاً إذا كان الدخل يوصلك بدون موعد ثابت.',
-      body: WR.field({ label: 'الاسم', name: 'name', value: L.isSpouseIncomeName(x.name) ? L.SPOUSE_INCOME_NAME : x.name, attrs: 'required maxlength="40" placeholder="مثلاً: الراتب"' }) +
+      title: id ? `«${x.virtual ? x.name : L.incomeSourceName(s, { sourceId: x.id })}»` : 'مصدر دخل جديد', subtitle: 'حدد يوم الاستلام ليظهر الموعد وزر استلمت في الرئيسية. المبلغ المتوقع لا يدخل في الرصيد.',
+      body: WR.field({ label: 'الاسم', name: 'name', value: L.isSpouseIncomeName(x.name) ? L.SPOUSE_INCOME_NAME : x.name, attrs: 'required maxlength="40" placeholder="مثلاً: الراتب"' + (x.virtual ? ' readonly' : '') }) +
         WR.field({ label: 'يوم الاستلام الشهري (اختياري)', name: 'day', type: 'number', value: x.day ?? '', attrs: 'min="1" max="31" inputmode="numeric"' }) +
         WR.amountField({ label: 'المبلغ المتوقع', name: 'amount', value: x.amount ? F.amountInputValue(x.amount, WR.cur().dec) : '', attrs: '' }) +
         (unified ? '' : WR.chips({ name: 'accountId', value: x.accountId, label: 'يصل إلى حساب', cls: 'chips-row',
           options: s.accounts.filter(a => accounts.includes(a) || a.id === x.accountId).map(a => ({ value: a.id, label: a.name, icon: acctIcon(a) })) })),
-      secondary: id ? { label: 'حذف المصدر', danger: true, run: close => { close(); WR.app.commit(L.removeIncomeSource(s, id), 'حُذف مصدر الدخل'); } } : null,
+      secondary: id && !x.virtual ? { label: 'حذف المصدر', danger: true, run: close => { close(); WR.app.commit(L.removeIncomeSource(s, id), 'حُذف مصدر الدخل'); } } : null,
       onSubmit: (d, form, close) => {
-        const name = (d.name || '').trim(), day = d.day === '' ? null : Number(d.day);
+        const name = x.virtual ? x.name : (d.name || '').trim(), day = d.day === '' ? null : Number(d.day);
         if (!name) throw new Error('اكتب اسم مصدر الدخل.');
         if (day !== null && (!Number.isInteger(day) || day < 1 || day > 31)) throw new Error('يوم الاستلام بين 1 و31.');
         const amount = d.amount ? WR.parseAmount(d.amount, { allowZero: true }) : 0;
         let current = WR.app.state, accountId = unified ? x.accountId : d.accountId;
         if (!accountId && unified) ({ state: current, accountId } = L.ensureWallet(current));
         const item = { name, day, amount, accountId };
-        WR.app.commit(L.saveIncomeSource(current, id ? { id, ...item } : item), id ? 'تم حفظ مصدر الدخل' : `أُضيف «${name}»`);
+        let sourceId = id;
+        if (x.virtual) ({ state: current, sourceId } = L.ensureIncomeEntrySource(current, id, accountId));
+        WR.app.commit(L.saveIncomeSource(current, sourceId ? { id: sourceId, ...item } : item), 'تم حفظ مصدر الدخل');
         close();
       }
     });

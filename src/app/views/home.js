@@ -77,7 +77,7 @@
     const unified = L.unifiedWallet(s), { available, reserved } = L.walletTotals(s, b);
     const recent = L.sortNewest(L.transactionsIn(s, key)).slice(0, 5);
     const income = isCurrent ? L.incomeStatus(s, key, { today }) : [];
-    const pending = income.filter(x => x.status !== 'received');
+    const missingSchedules = isCurrent ? L.monthlyIncomeSources(s).filter(x => x.day === null) : [];
     const usedPct = m.budgetTotal ? Math.min(100, Math.round(m.budgetedSpent / m.budgetTotal * 100)) : 0;
 
     const hero = `<section class="card hero">
@@ -98,12 +98,13 @@
       </div>` : `<p class="hero-hint">ما حددت ميزانية بعد. <a href="#budget">حدد سقفاً لكل فئة</a> حتى تعرف وين وصلت.</p>`}
     </section>`;
 
-    const incomeCard = pending.length ? `<section class="card">
+    const incomeCard = income.length || missingSchedules.length ? `<section class="card">
       <header class="card-head"><h2>دخلك المتوقع</h2></header>
-      ${pending.map(x => `<div class="income-row" data-status="${x.status}">
+      ${income.map(x => `<div class="income-row" data-status="${x.status}">
         <span class="tx-ic" style="--c:var(--brand-gold)">${WR.icon('income')}</span>
-        <span class="tx-text"><b>${WR.safe(L.incomeSourceName(s, { sourceId: x.source.id }))}</b><small><span class="status-text" data-tone="${x.status}">${INCOME[x.status][1]}</span> · ${WR.safe(F.dateLabel(x.expected, { digits: s.settings.digits, relativeTo: today }))}${x.source.amount ? ' · ' + WR.safe(WR.moneyText(x.source.amount)) : ''}</small></span>
-        <button type="button" class="btn small ghost" data-action="receive" data-id="${WR.safe(x.source.id)}">${WR.icon('check')}استلمت</button></div>`).join('')}
+        <span class="tx-text"><b>${WR.safe(L.incomeSourceName(s, { sourceId: x.source.id }))}</b><small><span class="status-text" data-tone="${x.status}">${INCOME[x.status][1]}</span> · ${WR.safe(F.dateLabel(x.expected, { digits: s.settings.digits, relativeTo: today }))}${x.status === 'received' ? ' · ' + WR.safe(WR.moneyText(x.amount)) : x.source.amount ? ' · ' + WR.safe(WR.moneyText(x.source.amount)) : ''}</small></span>
+        ${x.status === 'received' ? `<span class="pill" data-tone="ok">${WR.icon('check')}تم الاستلام</span>` : `<button type="button" class="btn small ghost" data-action="receive" data-id="${WR.safe(x.source.id)}">${WR.icon('check')}استلمت</button>`}</div>`).join('')}
+      ${missingSchedules.map(x => `<div class="income-row"><span class="tx-ic">${WR.icon('calendar')}</span><span class="tx-text"><b>${WR.safe(x.virtual ? x.name : L.incomeSourceName(s, { sourceId: x.id }))}</b><small>لم تحدد موعد الاستلام الشهري</small></span><button type="button" class="btn small ghost" data-action="edit-source" data-id="${WR.safe(x.id)}">تحديد الموعد</button></div>`).join('')}
     </section>` : '';
 
     const additionalIncome = `<section class="card" aria-labelledby="extra-income-title">
@@ -141,8 +142,8 @@
 
     return WR.pageHead(greeting(s.settings.name), WR.safe(F.dateLabel(today, { long: true, digits: s.settings.digits })),
       WR.monthBar() + (unified ? monthCountdown(app) : '')) + `<div class="home-grid">
-        <div class="col">${hero}${additionalIncome}${latest}</div>
-        <div class="col">${accounts}${closingNotice}${where}${incomeCard}</div>
+        <div class="col">${hero}${incomeCard}${additionalIncome}${latest}</div>
+        <div class="col">${accounts}${closingNotice}${where}</div>
       </div>`;
   }
 
@@ -152,7 +153,8 @@
     'open-closing': () => { const app = WR.app; app.go('reports',{monthKey:L.pendingClosing(app.state,app.today())?.start.slice(0,7) || app.currentKey(),reportView:'closing'}); },
     'income-history': () => WR.sheet({ title: 'الدخل الإضافي لكل الأشهر', body: additionalIncomeRows(WR.app.state, null) }),
     receive: d => {
-      const src = WR.source(d.id); if (!src) return;
+      const app = WR.app, src = WR.source(d.id);
+      if (!src || src.archived || !L.incomeStatus(app.state, app.currentKey(), { today: app.today() }).some(x => x.source.id === src.id && x.status !== 'received')) return;
       WR.entry.open({ type: 'income', preset: { sourceId: src.id, accountId: src.accountId, amount: src.amount || undefined } });
     },
     'show-category': d => { WR.app.go('transactions', { filter: { type: 'expense', categoryId: d.id, q: '' } }); }
