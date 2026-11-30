@@ -57,6 +57,17 @@
         <p class="muted">الاختبار محلي لعرض إشعار فقط؛ لا يختبر وصول Web Push. لاختبار الإرسال الفعلي استخدم لوحة OneSignal.</p>
         <p id="broadcastDiagnostic" class="muted" role="status" style="white-space:pre-wrap;overflow-wrap:anywhere"></p>
       </section>
+      <section class="card"><header class="card-head"><h2>التذكيرات المجدولة على الهاتف</h2></header>
+        <p class="muted">ربط اختياري لخادمك الخاص. تُرسل مواعيد عامة لمدة سبعة أيام ومعرّف الاشتراك، دون المبالغ أو أسماء المصادر. عند انقطاع الإنترنت قد تبقى المواعيد السابقة؛ افتح التطبيق دورياً لتجديدها. يعتمد التوقيت على ساعة جهازك.</p>
+        <label class="field"><span>رابط خادمك الخاص (workers.dev)</span><input type="url" id="scheduleUrl" dir="ltr" autocomplete="off" placeholder="https://…workers.dev"></label>
+        <label class="field"><span>رمز الربط الخاص (ليس مفتاح OneSignal)</span><input type="password" id="scheduleKey" autocomplete="off"></label>
+        <label class="field"><span>موعد إشعار المصروفات</span><input type="time" id="scheduleExpense" value="20:00"></label>
+        <label class="field"><span>موعد إشعار الدخل</span><input type="time" id="scheduleIncome" value="09:00"></label>
+        <label><input type="checkbox" id="scheduleConsent"> أوافق على إرسال مواعيد التذكير العامة إلى خادمي الخاص.</label>
+        <div class="btn-row"><button type="button" class="btn primary" id="scheduleSave">تفعيل / مزامنة الجدولة</button><button type="button" class="btn ghost" id="scheduleCancel" disabled>إلغاء الجدولة</button></div>
+        <button type="button" class="btn ghost" id="scheduleTest" disabled>اختبار إشعار بعد دقيقة</button>
+        <p id="scheduleStatus" class="muted" role="status" aria-live="polite"></p>
+      </section>
       <section class="card"><header class="card-head"><h2>الميزات التجريبية</h2></header>
         <label class="motion-beta-setting"><span><b>الانتقالات الحركية الجديدة — Beta</b><small>DABBIRHA — Motion Identity Beta 1.0</small></span>
           <input type="checkbox" role="switch" id="motionBetaToggle" ${WR.motionBeta?.enabled() ? 'checked' : ''}></label>
@@ -73,6 +84,7 @@
 
   function bind(root) {
     WR.broadcast?.bind(root);
+    WR.scheduled?.bind(root);
     const beta = root.querySelector('#motionBetaToggle');
     beta?.addEventListener('change', () => {
       const persisted = WR.motionBeta?.setEnabled(beta.checked);
