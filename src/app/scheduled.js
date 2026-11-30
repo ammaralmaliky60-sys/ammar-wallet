@@ -2,7 +2,7 @@
 (function(WR){
   'use strict';
   const KEY='dabburha-scheduled-push-v1', core=window.WRSchedule;
-  let lastSignature='', lastSuccess=0, statusText='', queue=Promise.resolve(), pending=false;
+  let lastSignature='', lastSuccess=0, statusText='', queue=Promise.resolve(), pending=false, dirty=false;
   function prefs(){try{return JSON.parse(localStorage.getItem(KEY)||'null');}catch{return null;}}
   function store(p){if(p)localStorage.setItem(KEY,JSON.stringify(p));else localStorage.removeItem(KEY);}
   function endpoint(value){
@@ -35,7 +35,8 @@
     return 'مزامنة مؤكدة: '+result.pending+' تذكير'+next+(result.last?' · '+(statuses[result.last.status]||''):'');
   }
   function sync(force=false){
-    if(!prefs()||!WR.app?.state||pending)return;
+    if(!prefs()||!WR.app?.state)return;
+    if(pending){dirty=true;return;}
     pending=true;
     run(async()=>{
       const p=prefs();if(!p||!WR.app?.state)return;
@@ -47,7 +48,7 @@
       paint('جارٍ مزامنة المواعيد…');
       const result=await request(p,'sync',{jobs,revision:Date.now()});
       lastSignature=sig;lastSuccess=Date.now();paint(description(result));
-    }).catch(()=>{lastSignature='';paint('تعذّرت المزامنة؛ قد تبقى المواعيد السابقة. أعد المحاولة مع اتصال بالإنترنت.');}).finally(()=>{pending=false;});
+    }).catch(()=>{lastSignature='';paint('تعذّرت المزامنة؛ قد تبقى المواعيد السابقة. أعد المحاولة مع اتصال بالإنترنت.');}).finally(()=>{pending=false;if(dirty){dirty=false;sync();}});
   }
   async function disable(){
     return run(async()=>{
@@ -73,7 +74,7 @@
         await run(async()=>{
           const jobs=core.plan(WR.app.state,{expense:next.expense,income:next.income});
           const result=await request(next,'sync',{jobs,revision:Date.now()});
-          store(next);lastSignature=JSON.stringify(jobs);lastSuccess=Date.now();paint(description(result));
+          try{store(next);}catch{await request(next,'cancel');throw Error('تعذّر حفظ إعدادات الربط على الجهاز؛ أُلغي الجدول.');}lastSignature=JSON.stringify(jobs);lastSuccess=Date.now();paint(description(result));
         });
         key.value='';url.disabled=true;key.disabled=true;get('scheduleCancel').disabled=false;get('scheduleTest').disabled=false;
       }catch(error){paint(error.message);}finally{save.disabled=false;}
