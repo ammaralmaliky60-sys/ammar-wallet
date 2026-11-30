@@ -1,0 +1,15 @@
+name = "dabburha-reminders"
+main = "worker.mjs"
+compatibility_date = "2026-11-30"
+
+[vars]
+APP_ORIGIN = "https://ammaralmaliky60-sys.github.io"
+ONESIGNAL_APP_ID = "eaa9b926-623c-4664-b65d-29e501005cf7"
+
+[[durable_objects.bindings]]
+name = "SCHEDULER"
+class_name = "ReminderScheduler"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ReminderScheduler"]
