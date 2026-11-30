@@ -12,9 +12,9 @@ function element() {
     click() { if (!this.disabled) this.events.click?.(); }, focus() {} };
 }
 async function launch(options = {}) {
-  const nodes = Object.fromEntries(['gateStatus', 'gateEnable', 'gateException', 'gateRecords', 'gateData', 'gateDataText', 'gateExport', 'gateBack', 'gatePrompt'].map(id => [id, element()]));
+  const nodes = Object.fromEntries(['gateStatus', 'gateEnable', 'gateException', 'gateRecords', 'gateData', 'gateDataText', 'gateExport', 'gateBack', 'gatePrompt', 'broadcastTest', 'broadcastDiagnostic'].map(id => [id, element()]));
   const gate = { ...element(), open: false, setAttribute() {}, querySelector(s) { return nodes[s.slice(1)]; }, showModal() { this.open = true; }, close() { this.open = false; } };
-  let prompts = 0, init, download, loads = 0, listeners = {}, networkListeners = {};
+  let prompts = 0, init, download, loads = 0, localNotifications = 0, listeners = {}, networkListeners = {};
   const permission = { permission: options.permission || 'default' };
   const subscription = { optedIn: !!options.subscribed, id: options.subscribed ? 'subscription-id' : null,
     addEventListener(_, fn) { listeners.subscription = fn; },
@@ -24,21 +24,39 @@ async function launch(options = {}) {
     Notifications: { get permission() { return permission.permission === 'granted'; }, addEventListener(_, fn) { listeners.permission = fn; },
       async requestPermission() { prompts++; permission.permission = options.answer || 'granted'; listeners.permission?.(); } },
     async init(value) { if (options.initFails) throw Error('failed'); init = value; } };
-  const navigator = { userAgent: options.ios ? 'iPhone' : 'Android', platform: '', maxTouchPoints: 0, serviceWorker: {}, onLine: options.offline !== true };
+  const base = 'https://ammaralmaliky60-sys.github.io/ammar-wallet/';
+  const navigator = { userAgent: options.ios ? 'iPhone' : 'Android', platform: '', maxTouchPoints: 0, serviceWorker: { async getRegistration(url) { return url.endsWith('/push/onesignal/') ? { scope: url, active: { scriptURL: url + 'OneSignalSDKWorker.js' } } : { scope: base, active: {}, async showNotification() { localNotifications++; } }; } }, onLine: options.offline !== true };
   const window = { isSecureContext: true, Notification: permission, PushManager: function () {},
     addEventListener(name, fn) { networkListeners[name] = fn; },
     WR: { app: { state: { balance: 123 } }, store: { backupText: () => '{"balance":123}', legacyRaw: () => null }, toast() {}, download(name, text) { download = { name, text }; } } };
   if (options.unsupported) delete window.PushManager;
-  const document = { addEventListener() {}, getElementById: () => null, body: { appendChild() {} }, head: { appendChild(script) {
+  const document = { addEventListener() {}, getElementById: id => nodes[id] || null, body: { appendChild() {} }, head: { appendChild(script) {
     loads++; if (options.scriptFails || (options.failOnce && loads === 1)) script.onerror(); else queueMicrotask(() => window.OneSignalDeferred.at(-1)(service));
   } }, createElement(tag) { return tag === 'dialog' ? gate : { remove() {} }; } };
   const context = { window, document, navigator, Notification: permission, matchMedia: () => ({ matches: !!options.installed }),
     localStorage: { getItem() { return null; }, setItem() {} }, location: { href: 'https://ammaralmaliky60-sys.github.io/ammar-wallet/#reports' }, URL, setTimeout: options.fastTimers ? (fn, ms) => setTimeout(fn, ms > 1000 ? 25 : ms) : setTimeout, clearTimeout, queueMicrotask };
   vm.runInNewContext(source, context);
   await new Promise(resolve => setTimeout(resolve, 10));
-  return { nodes, gate, subscription, permission, listeners, navigator, networkListeners, get init() { return init; }, get prompts() { return prompts; }, get download() { return download; } };
+  window.WR.broadcast.bind({ querySelector(s) { return nodes[s.slice(1)] || null; } });
+  return { nodes, gate, subscription, permission, listeners, navigator, networkListeners, get init() { return init; }, get prompts() { return prompts; }, get download() { return download; }, get localNotifications() { return localNotifications; } };
 }
 const settle = () => new Promise(resolve => setTimeout(resolve, 10));
+
+test('diagnostic shows subscription and worker and distinguishes a local notification from push', async () => {
+  const x = await launch({ subscribed: true, permission: 'granted' });
+  x.nodes.broadcastTest.click(); await settle();
+  assert.equal(x.localNotifications, 1);
+  assert.match(x.nodes.broadcastDiagnostic.textContent, /subscription-id/);
+  assert.match(x.nodes.broadcastDiagnostic.textContent, /مسجّل ونشط/);
+  assert.match(x.nodes.broadcastDiagnostic.textContent, /محلي/);
+});
+
+test('diagnostic does not request permission or display a notification when denied', async () => {
+  const x = await launch({ permission: 'denied' });
+  x.nodes.broadcastTest.click(); await settle();
+  assert.equal(x.prompts, 0); assert.equal(x.localNotifications, 0);
+  assert.match(x.nodes.broadcastDiagnostic.textContent, /لم يُرسل إشعار محلي/);
+});
 
 test('unsubscribed users see the gate, and only a confirmed subscription closes it', async () => {
   const x = await launch({ complete: false });
