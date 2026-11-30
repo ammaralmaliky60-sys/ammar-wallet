@@ -42,9 +42,16 @@
       counts.set(item.categoryId, (counts.get(item.categoryId) || 0) + 1);
     }
     categories.sort((a, b) => Number(b.id === v.categoryId) - Number(a.id === v.categoryId) || (counts.get(b.id) || 0) - (counts.get(a.id) || 0));
-    const categoryChips = WR.chips({ name: 'categoryId', value: v.categoryId, label: 'الفئات الأكثر استخداماً', cls: 'chips-grid entry-category-grid',
-      options: categories.map(c => ({ value: c.id, label: c.name, icon: c.icon, color: c.color })) });
-    const categoryMarkup = categories.length > 5 ? categoryChips.replace('</fieldset>', '<button class="entry-more-categories" type="button" aria-expanded="false"><span aria-hidden="true">•••</span><b>المزيد</b></button></fieldset>') : categoryChips;
+    const frequent = categories.slice(0, 4);
+    const remaining = categories.slice(4);
+    const selectedMore = remaining.some(c => c.id === v.categoryId);
+    const categoryChips = WR.chips({ name: 'categoryQuick', value: v.categoryId, label: 'الفئات الأكثر استخداماً', cls: 'chips-grid entry-category-grid entry-category-single',
+      options: frequent.map(c => ({ value: c.id, label: c.name, icon: c.icon, color: c.color })) });
+    const categoryMore = remaining.length ? `<label class="entry-category-combo${selectedMore ? ' is-selected' : ''}">
+      <span aria-hidden="true">⌄</span><select name="categoryMore" aria-label="المزيد من الفئات">
+      <option value="">المزيد</option>${remaining.map(c => `<option value="${WR.safe(c.id)}" ${c.id === v.categoryId ? 'selected' : ''}>${WR.safe(c.name)}</option>`).join('')}</select></label>` : '';
+    const categoryMarkup = categoryChips.replace('</fieldset>', categoryMore + '</fieldset>')
+      + `<input type="hidden" name="categoryId" value="${WR.safe(v.categoryId || '')}">`;
     const income = L.incomeEntryChoices(s, v);
     const dateChoice = v.date === today ? 'today' : v.date === F.addDays(today, -1) ? 'yesterday' : 'other';
 
@@ -99,6 +106,16 @@
         }
         form.addEventListener('change', e => {
           if (e.target.name === 'type') root.dataset.type = e.target.value;
+          if (e.target.name === 'categoryQuick') {
+            root.querySelector('input[name=categoryId]').value = e.target.value;
+            const more = root.querySelector('select[name=categoryMore]');
+            if (more) { more.value = ''; more.closest('label').classList.remove('is-selected'); }
+          }
+          if (e.target.name === 'categoryMore') {
+            if (e.target.value) root.querySelectorAll('input[name=categoryQuick]').forEach(radio => { radio.checked = false; });
+            root.querySelector('input[name=categoryId]').value = e.target.value || root.querySelector('input[name=categoryQuick]:checked')?.value || '';
+            e.target.closest('label').classList.toggle('is-selected', !!e.target.value);
+          }
           if (e.target.name === 'when') {
             date.hidden = e.target.value !== 'other';
           }
@@ -107,17 +124,6 @@
         });
         input.addEventListener('input', () => { error.hidden = true; refreshSave(); });
         root.addEventListener('click', e => {
-          const more = e.target.closest('.entry-more-categories');
-          if (more) {
-            const grid = more.closest('fieldset');
-            const expanded = grid.classList.toggle('expanded');
-            more.setAttribute('aria-expanded', String(expanded));
-            more.querySelector('b').textContent = expanded ? 'أقل' : 'المزيد';
-            // Keep a chosen category visible even after collapsing.
-            const checked = grid.querySelector('input:checked');
-            if (!expanded && checked) grid.prepend(checked.closest('label'));
-            return;
-          }
           const quick = e.target.closest('[data-quick]');
           if (quick) {
             try {
