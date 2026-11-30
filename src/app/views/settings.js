@@ -53,6 +53,9 @@
         <p id="broadcastStatus" class="muted" role="status">جارٍ التحقق من الخدمة…</p>
         <div class="btn-row"><button type="button" class="btn primary" id="broadcastEnable" disabled>تفعيل الإشعارات</button>
           <button type="button" class="btn ghost" id="broadcastDisable" disabled>إيقاف الإشعارات</button></div>
+        <div class="btn-row"><button type="button" class="btn ghost" id="broadcastTest">اختبار الإشعارات</button></div>
+        <p class="muted">الاختبار محلي لعرض إشعار فقط؛ لا يختبر وصول Web Push. لاختبار الإرسال الفعلي استخدم لوحة OneSignal.</p>
+        <p id="broadcastDiagnostic" class="muted" role="status" style="white-space:pre-wrap;overflow-wrap:anywhere"></p>
       </section>
       <section class="card"><header class="card-head"><h2>الميزات التجريبية</h2></header>
         <label class="motion-beta-setting"><span><b>الانتقالات الحركية الجديدة — Beta</b><small>DABBIRHA — Motion Identity Beta 1.0</small></span>

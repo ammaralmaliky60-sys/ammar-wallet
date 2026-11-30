@@ -99,7 +99,36 @@
   function bind(root) {
     root.querySelector('#broadcastEnable')?.addEventListener('click', () => toggle(true));
     root.querySelector('#broadcastDisable')?.addEventListener('click', () => toggle(false));
+    root.querySelector('#broadcastTest')?.addEventListener('click', testNotification);
     paint();
+  }
+  async function testNotification() {
+    const result = document.getElementById('broadcastDiagnostic');
+    if (!result) return;
+    if (!supported()) { result.textContent = 'هذا المتصفح لا يدعم إشعارات الويب.'; return; }
+    const lines = ['إذن الإشعارات: ' + Notification.permission];
+    try {
+      if (!sdk && navigator.onLine !== false && (!appleMobile || installed())) {
+        try { await load(); } catch { lines.push('تعذر الاتصال بـ OneSignal؛ قد يظل الاختبار المحلي متاحًا.'); }
+      }
+      const sub = sdk?.User.PushSubscription;
+      lines.push('اشتراك OneSignal: ' + (sub?.optedIn && sub.id ? 'مفعّل' : 'غير مؤكد'));
+      if (sub?.id) lines.push('معرّف الاشتراك (للبحث عنه في لوحة OneSignal): ' + sub.id);
+      const base = new URL('./', location.href);
+      const pushUrl = new URL('push/onesignal/', base);
+      const registration = await navigator.serviceWorker.getRegistration(pushUrl.href);
+      const expectedScope = pushUrl.href;
+      const expectedScript = new URL('push/onesignal/OneSignalSDKWorker.js', base).href;
+      const workerOK = registration?.scope === expectedScope && registration.active?.scriptURL === expectedScript;
+      lines.push('عامل OneSignal: ' + (workerOK ? 'مسجّل ونشط' : 'غير مؤكد'));
+      if (Notification.permission === 'granted') {
+        const appWorker = await navigator.serviceWorker.getRegistration(base.href);
+        if (!appWorker?.active) throw new Error('عامل التطبيق غير نشط؛ أعد فتح التطبيق ثم حاول مجددًا.');
+        await appWorker.showNotification('اختبار إشعارات دبّرها', { body: 'هذا إشعار محلي، ولا يؤكد وصول Web Push.', icon: new URL('icon-192.png', base).href });
+        lines.push('تم طلب عرض الإشعار المحلي. اختبر Web Push بإرساله من لوحة OneSignal.');
+      } else lines.push('لم يُرسل إشعار محلي لأن الإذن غير ممنوح.');
+    } catch (error) { lines.push('تعذر إكمال الفحص: ' + error.message); }
+    result.textContent = lines.join('\n');
   }
   function exception() {
     return !configured || !supported() || (appleMobile && !installed()) ||
