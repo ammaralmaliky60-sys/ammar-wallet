@@ -1,4 +1,4 @@
 /* Shared by the page footer and the offline cache. */
 'use strict';
 self.WR = self.WR || {};
-self.WR.version = 'v1.15.1';
+self.WR.version = 'v1.16.0';
