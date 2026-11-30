@@ -43,6 +43,8 @@
     if (!enabled() || WR.motionBeta?.active()) return;
     const target = event.target.closest?.('.nav-item,.tab-add,[data-action="add"],.icon-btn,.bar-row,.budget-row');
     if (!target || target.matches(':disabled,[aria-disabled="true"]')) return;
+    // The mobile dock has its own restrained CSS press response.
+    if (target.closest('#tabbar')) return;
     const icon = target.querySelector('.ic');
     if (!icon || typeof icon.animate !== 'function') return;
     icon.animate([

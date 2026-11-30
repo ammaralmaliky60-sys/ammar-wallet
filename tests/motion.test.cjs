@@ -48,3 +48,14 @@ test('microinteraction module cannot modify or migrate money records', () => {
   assert.doesNotMatch(motion, /localStorage|sessionStorage|WR\.store|WR\.app\.state|\.commit\(/);
   assert.match(read('src/app/store.js'), /const KEY = 'weenrahat-v3'/);
 });
+
+test('dynamic mobile dock uses the shared indicator, a circular action and reduced motion', () => {
+  const dock = read('financial-control.css');
+  assert.match(dock, /#tabbar > \.liquid-indicator \{[\s\S]*?display:block!important/);
+  assert.match(dock, /#tabbar \.nav-item\.active::after \{ background:var\(--dock-gold\)/);
+  assert.match(dock, /#tabbar \.tab-add \.ic \{[\s\S]*?border-radius:50%/);
+  assert.match(dock, /prefers-reduced-motion:reduce/);
+  assert.match(main, /data-action="add" aria-label="سجّل حركة"/);
+  assert.match(main, /setAttribute\('aria-current', 'page'\)/);
+  assert.match(motion, /target\.closest\('#tabbar'\)/);
+});
