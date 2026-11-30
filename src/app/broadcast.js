@@ -28,6 +28,7 @@
     const disable = document.getElementById('broadcastDisable');
     if (disable) disable.disabled = busy || !configured || (!sdk?.User.PushSubscription.optedIn && !consent());
     paintGate();
+    WR.scheduled?.sync();
   }
   function load() {
     if (sdk) return Promise.resolve(sdk);
@@ -89,6 +90,8 @@
           if (!subscribed()) subscriptionTimer = setTimeout(() => { if (!subscribed()) { failure = true; paint(); } }, 15000);
         }
       } else {
+        // Cancel the server schedule if possible, but never block revoking push permission.
+        try { await WR.scheduled?.disable(); } catch { WR.toast('لم يتأكد إلغاء جدول الخادم؛ راجع إعدادات الجدولة.', { tone: 'error' }); }
         await withTimeout(service.User.PushSubscription.optOut());
         remember(false);
         WR.toast('تم إيقاف الإشعارات العامة.');
@@ -204,7 +207,7 @@
       load().then(paint).catch(() => { failure = true; paint(); });
     }
   }
-  WR.broadcast = { bind };
+  WR.broadcast = { bind, subscriptionId: () => supported() && subscribed() ? sdk.User.PushSubscription.id : null };
   window.addEventListener('online', () => { failure = false; if (!sdk && configured && supported() && (!appleMobile || installed())) load().then(paint).catch(() => { failure = true; paint(); }); paint(); });
   window.addEventListener('offline', paint);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) paint(); });
