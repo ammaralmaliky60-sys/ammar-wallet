@@ -24,9 +24,9 @@ body[data-theme="dark"] #sheet:has(.entry-hybrid) {
   min-height: 0; flex: 1 1 auto; padding: 8px 16px 12px; overflow-y: auto; overscroll-behavior: contain;
 }
 .entry.entry-hybrid { gap: 10px; }
-.entry-hybrid > .seg { border-radius: 16px; padding: 3px; gap: 4px; }
-.entry-hybrid > .seg label > span { min-height: 42px; border-radius: 12px; }
-.entry-hybrid > .seg input:checked + span { background: var(--entry-gold); color: #17121c; border-color: var(--entry-gold); }
+.entry-hybrid .seg { border-radius: 16px; padding: 3px; gap: 4px; }
+.entry-hybrid .seg label > span { min-height: 42px; border-radius: 12px; }
+.entry-hybrid .seg input:checked + span { background: var(--entry-gold); color: #17121c; border-color: var(--entry-gold); }
 .entry-hybrid .field-amount { position: relative; gap: 2px; }
 .entry-hybrid .field-amount > span:first-child { font-size: 12px; color: var(--text-muted); padding-inline: 4px; }
 .entry-hybrid .field-amount .amount-box input { min-height: 66px; font-size: clamp(25px, 7vw, 38px); color: var(--text); border-radius: 16px; font-variant-numeric: tabular-nums; }
@@ -137,4 +137,57 @@ body[data-theme="dark"] .entry-keypad button[data-entry-key="000"] { color: var(
 @media(max-width: 370px) {
   .entry-hybrid .entry-category-grid.entry-category-single { gap: 4px; grid-template-columns: none; }
   .entry-hybrid .entry-category-single .chip > span, .entry-hybrid .entry-category-combo { min-height: 52px; }
+}
+
+/* The switch and the active lower panel remain visible; only the upper
+   fields scroll when the screen is too short. Both panels stay in the form
+   so switching modes never discards entered data. */
+#sheet:has(.entry-hybrid[data-entry-switch="true"]) .sheet-body {
+  display: flex; flex-direction: column; overflow: hidden; gap: 6px;
+}
+.entry.entry-hybrid[data-entry-switch="true"] {
+  display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; gap: 7px;
+}
+.entry-hybrid .entry-main-fields {
+  display: grid; gap: 8px; flex: 0 1 auto; min-height: 0; overflow-y: auto;
+  overscroll-behavior: contain; scrollbar-width: thin;
+}
+.entry-hybrid .entry-main-fields > div[class^="when-"] { display: none; }
+.entry-hybrid[data-type="expense"] .entry-main-fields > .when-expense,
+.entry-hybrid[data-type="income"] .entry-main-fields > .when-income,
+.entry-hybrid:not([data-type="transfer"]) .entry-main-fields > .when-money { display: block; }
+.entry-hybrid[data-type="transfer"] .entry-main-fields > .when-transfer { display: grid; }
+.entry-mode-switch {
+  flex: none; display: grid; grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 4px; padding: 3px; border: 1px solid var(--border); border-radius: 14px;
+  background: var(--surface);
+}
+.entry-mode-switch button {
+  min-height: 44px; padding: 4px; font: inherit; font-size: 13px; font-weight: 600;
+  color: var(--text); border: 1px solid transparent; border-radius: 10px;
+  background: transparent; cursor: pointer; transition: background .2s, color .2s;
+}
+.entry-mode-switch button[aria-pressed="true"] {
+  color: #17121c; background: var(--entry-gold); border-color: var(--entry-gold);
+}
+.entry-mode-switch button:focus-visible { outline: 2px solid #c18b32; outline-offset: 1px; }
+.entry-mode-area { flex: 0 0 auto; min-width: 0; height: 198px; }
+.entry-mode-panel { height: 100%; min-width: 0; overflow-y: auto; overscroll-behavior: contain; animation: entry-mode-in .2s ease-out both; }
+.entry-mode-panel[hidden] { display: none !important; }
+.entry-mode-panel .entry-keypad { height: 100%; grid-template-rows: repeat(4,minmax(44px,1fr)); }
+.entry-details-panel { border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+.entry-details-panel .entry-extra-body { padding: 8px 10px; gap: 8px; }
+.entry-details-panel .entry-extra-body .field { gap: 3px; }
+.entry-details-panel .entry-extra-body .field > span { font-size: 12px; }
+.entry-details-panel .entry-extra-body input, .entry-details-panel .entry-extra-body select { min-height: 42px; }
+.entry-hybrid[data-type="transfer"] .entry-details-panel .when-money { display: none; }
+#sheet:has(.entry-hybrid[data-entry-switch="true"]) .form-error { flex: none; margin: 0; }
+@keyframes entry-mode-in { from { opacity: .35; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media(max-height: 520px) {
+  .entry-mode-area { height: min(198px, 38dvh); min-height: 82px; }
+  .entry-mode-panel .entry-keypad { height: auto; }
+}
+@media(prefers-reduced-motion: reduce) {
+  .entry-mode-panel { animation: none; }
+  .entry-mode-switch button { transition: none; }
 }

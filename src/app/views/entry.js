@@ -55,7 +55,8 @@
     const income = L.incomeEntryChoices(s, v);
     const dateChoice = v.date === today ? 'today' : v.date === F.addDays(today, -1) ? 'yesterday' : 'other';
 
-    const body = `<div class="entry entry-hybrid" data-type="${v.type}">
+    const body = `<div class="entry entry-hybrid" data-type="${v.type}" data-entry-switch="${customKeys}">
+      ${customKeys ? '<div class="entry-main-fields">' : ''}
       ${lockedType ? '' :
       `<fieldset class="seg" role="radiogroup"><legend class="sr-only">نوع الحركة</legend>${types.map(([id, label, icon]) =>
         `<label><input type="radio" name="type" value="${id}" ${v.type === id ? 'checked' : ''}><span>${WR.icon(icon)}${label}</span></label>`).join('')}</fieldset>`}
@@ -74,14 +75,21 @@
         <label class="chip"><input type="radio" name="when" value="other" ${dateChoice === 'other' ? 'checked' : ''}><span>${WR.icon('calendar')}<b>تاريخ آخر</b></span></label>
         <input type="date" name="date" value="${WR.safe(v.date)}" max="${today}" aria-label="التاريخ" ${dateChoice === 'other' ? '' : 'hidden'}>
       </fieldset>
+      ${customKeys ? `</div>
+      <div class="entry-mode-switch" role="group" aria-label="طريقة الإدخال">
+        <button type="button" data-entry-mode="keys" aria-controls="entry-keys-panel" aria-pressed="true">لوحة الأرقام</button>
+        <button type="button" data-entry-mode="details" aria-controls="entry-details-panel" aria-pressed="false">تفاصيل إضافية</button>
+      </div>
+      <div class="entry-mode-area">
+        <div id="entry-keys-panel" class="entry-mode-panel" data-entry-panel="keys">` : ''}
       ${customKeys ? `<div class="entry-keypad" role="group" aria-label="لوحة إدخال المبلغ" dir="ltr">${['7','8','9','4','5','6','1','2','3','000','0','back'].map(key => `<button type="button" data-entry-key="${key}" ${key === 'back' ? 'aria-label="حذف آخر رقم"' : key === '000' ? 'aria-label="إضافة ثلاثة أصفار"' : ''}>${key === 'back' ? '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 5H21V19H8L2 12L8 5Z M12 9L18 15 M18 9L12 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>' : key}</button>`).join('')}</div>` : ''}
-      <details class="entry-extra" ${v.note || (unified && selected && !selected.pooled) ? 'open' : ''}>
-      <summary><span>تفاصيل إضافية <small>(اختياري)</small></span></summary>
+      ${customKeys ? `</div><div id="entry-details-panel" class="entry-mode-panel entry-details-panel" data-entry-panel="details" hidden inert>` : `<details class="entry-extra" ${v.note || (unified && selected && !selected.pooled) ? 'open' : ''}>
+      <summary><span>تفاصيل إضافية <small>(اختياري)</small></span></summary>`}
       <div class="entry-extra-body">
       ${isIqd ? `<div class="entry-extra-amounts" role="group" aria-label="مبالغ إضافية">${quickSteps.slice(4).map(n => `<button type="button" data-quick="${n}"><bdi dir="ltr">+${WR.fmt(n * minorUnits)}</bdi></button>`).join('')}</div>` : ''}
       ${unified && !reservePayment ? `<div class="when-money">${payment}</div>` : ''}
-      ${WR.field({ label: 'ملاحظة (اختيارية)', name: 'note', value: v.note || '', attrs: 'maxlength="140" placeholder="مثلاً: خضار وفواكه"' })}
-      </div></details>
+      ${WR.field({ label: 'ملاحظة (اختيارية)', name: 'note', value: v.note || '', attrs: 'maxlength="140" placeholder="مثلاً: خضار وفواكه"' })}</div>
+      ${customKeys ? '</div></div>' : '</details>'}
     </div>`;
 
     WR.sheet({
@@ -93,6 +101,19 @@
         const save = form.querySelector('button[type=submit]');
         const error = form.querySelector('.form-error');
         if (customKeys) input.inputMode = 'none';
+        function setEntryMode(mode) {
+          const details = mode === 'details';
+          root.querySelectorAll('[data-entry-mode]').forEach(button => {
+            button.setAttribute('aria-pressed', String(button.dataset.entryMode === mode));
+          });
+          root.querySelectorAll('[data-entry-panel]').forEach(panel => {
+            const visible = panel.dataset.entryPanel === mode;
+            panel.hidden = !visible;
+            panel.inert = !visible;
+            if (visible) panel.scrollTop = 0;
+          });
+          if (!details && root.querySelector('input[name=note]') === document.activeElement) document.activeElement.blur();
+        }
         function refreshSave() {
           const kind = root.dataset.type;
           const title = tx ? 'حفظ التعديل' : kind === 'expense' ? 'تسجيل المصروف' : kind === 'income' ? 'تسجيل الدخل' : 'تسجيل التحويل';
@@ -124,6 +145,8 @@
         });
         input.addEventListener('input', () => { error.hidden = true; refreshSave(); });
         root.addEventListener('click', e => {
+          const mode = e.target.closest('[data-entry-mode]')?.dataset.entryMode;
+          if (mode) { setEntryMode(mode); return; }
           const quick = e.target.closest('[data-quick]');
           if (quick) {
             try {
