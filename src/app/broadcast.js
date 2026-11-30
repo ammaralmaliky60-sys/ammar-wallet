@@ -4,9 +4,10 @@
   const APP_ID = 'eaa9b926-623c-4664-b65d-29e501005cf7'; // Public OneSignal App ID.
   const PREF = 'dabburha-push-consent-v1';
   const configured = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(APP_ID);
-  let sdk = null, loading = null, busy = false, gate = null, failure = false, bypassed = false, subscriptionTimer = null;
+  let sdk = null, loading = null, busy = false, failure = false, subscriptionTimer = null;
   const subscribed = () => Notification.permission === 'granted' && !!(sdk?.User.PushSubscription.optedIn && sdk.User.PushSubscription.id);
-  const consent = () => { try { return localStorage.getItem(PREF) === 'yes'; } catch { return false; } };
+  const preference = () => { try { return localStorage.getItem(PREF); } catch { return null; } };
+  const consent = () => preference() === 'yes';
   const remember = value => { try { localStorage.setItem(PREF, value ? 'yes' : 'no'); } catch { /* session only */ } };
   const appleMobile = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -18,6 +19,7 @@
     if (Notification.permission === 'denied') return 'الإذن محظور. فعّله من إعدادات المتصفح أو الجهاز.';
     if (busy) return 'جارٍ الاتصال بخدمة الإشعارات…';
     if (subscribed()) return 'مشترك في إشعارات دبّرها.';
+    if (failure) return 'تعذر تأكيد الاشتراك. يمكنك المحاولة مجدداً؛ استخدام التطبيق غير مشروط بالإشعارات.';
     return 'غير مشترك. يمكنك تفعيل إشعارات التحديثات والإعلانات العامة.';
   }
   function paint() {
@@ -27,7 +29,7 @@
     if (enable) enable.disabled = busy || !configured || !supported() || (appleMobile && !installed()) || (supported() && Notification.permission === 'denied') || !!(sdk?.User.PushSubscription.optedIn && sdk.User.PushSubscription.id);
     const disable = document.getElementById('broadcastDisable');
     if (disable) disable.disabled = busy || !configured || (!sdk?.User.PushSubscription.optedIn && !consent());
-    paintGate();
+    if (supported() && subscribed()) { clearTimeout(subscriptionTimer); failure = false; }
     WR.scheduled?.sync();
   }
   function load() {
@@ -76,20 +78,21 @@
     return Promise.race([promise, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('تعذر الاتصال بخدمة الإشعارات. حاول لاحقاً.')), 30000); })]).finally(() => clearTimeout(timer));
   }
   async function toggle(enable) {
-    if (busy || !configured || !supported()) return;
-    busy = true; paint();
+    if (busy || !configured || !supported() || (appleMobile && !installed())) return;
+    busy = true; failure = false; paint();
     try {
       const service = await load();
       if (enable) {
         failure = false;
-        remember(true);
         if (!service.Notifications.permission) await withTimeout(service.Notifications.requestPermission());
         if (Notification.permission === 'granted') {
           await withTimeout(service.User.PushSubscription.optIn());
+          remember(true);
           clearTimeout(subscriptionTimer);
           if (!subscribed()) subscriptionTimer = setTimeout(() => { if (!subscribed()) { failure = true; paint(); } }, 15000);
-        }
+        } else { remember(false); }
       } else {
+        clearTimeout(subscriptionTimer);
         // Cancel the server schedule if possible, but never block revoking push permission.
         try { await WR.scheduled?.disable(); } catch { WR.toast('لم يتأكد إلغاء جدول الخادم؛ راجع إعدادات الجدولة.', { tone: 'error' }); }
         await withTimeout(service.User.PushSubscription.optOut());
@@ -104,6 +107,7 @@
     root.querySelector('#broadcastDisable')?.addEventListener('click', () => toggle(false));
     root.querySelector('#broadcastTest')?.addEventListener('click', testNotification);
     paint();
+    restoreSubscription();
   }
   async function testNotification() {
     const result = document.getElementById('broadcastDiagnostic');
@@ -140,76 +144,18 @@
     } catch (error) { lines.push('تعذر إكمال الفحص: ' + error.message); }
     result.textContent = lines.join('\n');
   }
-  function exception() {
-    return !configured || !supported() || (appleMobile && !installed()) ||
-      (supported() && Notification.permission === 'denied') || navigator.onLine === false || failure || ['error', 'migration-failed'].includes(WR.app?.boot?.status);
-  }
-  function paintGate() {
-    if (!gate) return;
-    if (supported() && subscribed()) { clearTimeout(subscriptionTimer); failure = false; if (gate.open) gate.close(); return; }
-    if (bypassed) return;
-    const message = gate.querySelector('#gateStatus');
-    const button = gate.querySelector('#gateEnable');
-    const fallback = gate.querySelector('#gateException');
-    if (['error', 'migration-failed'].includes(WR.app?.boot?.status)) message.textContent = 'تعذر فتح البيانات. يمكنك الوصول إلى شاشة الاستعادة وتنزيل البيانات المحفوظة.';
-    else if (appleMobile && !installed()) message.textContent = 'على آيفون وآيباد، افتح الموقع في Safari واختر مشاركة ثم إضافة إلى الشاشة الرئيسية، وافتح التطبيق من الأيقونة.';
-    else if (!supported()) message.textContent = 'هذا الجهاز أو المتصفح لا يدعم الإشعارات. يمكنك الوصول إلى التطبيق وبياناتك.';
-    else if (Notification.permission === 'denied') message.textContent = 'الإذن محظور. افتح إعدادات إشعارات الجهاز أو أذونات الموقع في المتصفح واسمح بالإشعارات، ثم أعد فتح التطبيق.';
-    else if (navigator.onLine === false) message.textContent = 'لا يوجد اتصال بالإنترنت. يمكنك استخدام التطبيق وبياناتك دون اتصال.';
-    else if (failure || !configured) message.textContent = 'تعذر تأكيد الاشتراك في خدمة الإشعارات. حاول مجددًا أو استخدم التطبيق مؤقتًا.';
-    else if (busy || !sdk) message.textContent = 'جارٍ التحقق من الاشتراك…';
-    else if (Notification.permission === 'granted') message.textContent = 'تم منح الإذن، ولم يتأكد الاشتراك بعد. اضغط تفعيل الإشعارات أو حاول مجددًا.';
-    else message.textContent = '';
-    button.disabled = busy || (!sdk && !failure) || !configured || !supported() || (appleMobile && !installed()) || (supported() && Notification.permission === 'denied') || navigator.onLine === false;
-    fallback.hidden = !exception();
-    if (!gate.open) gate.showModal();
-  }
-  function makeGate() {
-    gate = document.createElement('dialog');
-    gate.id = 'broadcastGate';
-    gate.setAttribute('aria-labelledby', 'gateTitle');
-    gate.innerHTML = `<div class="broadcast-gate-body" dir="rtl">
-      <div id="gatePrompt"><img class="broadcast-gate-logo" src="./icon.svg" alt="دبّرها">
-      <svg class="broadcast-gate-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
-      <h1 id="gateTitle">تفعيل الإشعارات مطلوب</h1>
-      <p>لتصلك تحديثات دبّرها والتنبيهات المهمة، يرجى تفعيل الإشعارات للمتابعة</p>
-      <p id="gateStatus" role="status" aria-live="polite"></p>
-      <button id="gateEnable" type="button" class="btn primary">تفعيل الإشعارات</button>
-      <button id="gateException" type="button" class="btn ghost" hidden>استخدام التطبيق مؤقتًا</button>
-      <button id="gateRecords" type="button" class="btn ghost">عرض البيانات المالية وتصديرها</button></div>
-      <section id="gateData" hidden><h2>بياناتك المالية المحفوظة</h2><p>هذه نسخة للعرض والتصدير من بياناتك على هذا الجهاز.</p>
-      <pre id="gateDataText" tabindex="0"></pre><button id="gateExport" type="button" class="btn primary">تصدير نسخة احتياطية</button>
-      <button id="gateBack" type="button" class="btn ghost">العودة</button></section></div>`;
-    document.body.appendChild(gate);
-    gate.addEventListener('cancel', event => event.preventDefault());
-    gate.querySelector('#gateEnable').addEventListener('click', () => {
-      if (sdk) toggle(true);
-      else { failure = false; busy = true; paint(); load().then(() => { failure = false; }).catch(() => { failure = true; }).finally(() => { busy = false; paint(); }); }
-    });
-    gate.querySelector('#gateException').addEventListener('click', () => { if (exception()) { bypassed = true; gate.close(); } });
-    gate.querySelector('#gateRecords').addEventListener('click', () => {
-      const data = WR.app?.state ? WR.store.backupText(WR.app.state) : WR.app?.boot?.raw || WR.store.legacyRaw() || 'لا توجد بيانات مالية متاحة للعرض هنا. استخدم مسار الاستعادة في التطبيق إن ظهر.';
-      gate.querySelector('#gateDataText').textContent = data;
-      gate.querySelector('#gateExport').disabled = !WR.app?.state && !WR.app?.boot?.raw && !WR.store.legacyRaw();
-      gate.querySelector('#gatePrompt').hidden = true; gate.querySelector('#gateData').hidden = false;
-      gate.querySelector('#gateBack').focus();
-    });
-    gate.querySelector('#gateExport').addEventListener('click', () => {
-      const data = WR.app?.state ? WR.store.backupText(WR.app.state) : WR.app?.boot?.raw || WR.store.legacyRaw();
-      if (data) WR.download('dabburha-backup.json', data);
-    });
-    gate.querySelector('#gateBack').addEventListener('click', () => {
-      gate.querySelector('#gateData').hidden = true; gate.querySelector('#gatePrompt').hidden = false;
-      gate.querySelector('#gateRecords').focus();
-    });
-    paintGate();
-    if (configured && supported() && (!appleMobile || installed()) && navigator.onLine !== false) {
-      load().then(paint).catch(() => { failure = true; paint(); });
-    }
+  // Only restore an existing permission silently; never ask for permission
+  // or require a subscription to enter the app.
+  function restoreSubscription() {
+    if (sdk || loading || busy || !configured || !supported() ||
+        (appleMobile && !installed()) || navigator.onLine === false ||
+        Notification.permission !== 'granted' || preference() === 'no') return;
+    busy = true; failure = false; paint();
+    load().catch(() => { failure = true; }).finally(() => { busy = false; paint(); });
   }
   WR.broadcast = { bind, subscriptionId: () => supported() && subscribed() ? sdk.User.PushSubscription.id : null };
-  window.addEventListener('online', () => { failure = false; if (!sdk && configured && supported() && (!appleMobile || installed())) load().then(paint).catch(() => { failure = true; paint(); }); paint(); });
+  window.addEventListener('online', () => { failure = false; restoreSubscription(); paint(); });
   window.addEventListener('offline', paint);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) paint(); });
-  setTimeout(makeGate, 0);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { restoreSubscription(); paint(); } });
+  setTimeout(restoreSubscription, 0);
 })(window.WR = window.WR || {});
