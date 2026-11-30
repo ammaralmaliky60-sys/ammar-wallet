@@ -18,13 +18,60 @@
   let toastTimer;
   WR.toast = (message, { action, tone = 'ok', position = 'bottom' } = {}) => {
     const el = $('#toast');
+    clearTimeout(toastTimer);
+    el.classList.remove('show', 'motion-alert');
     el.dataset.tone = tone;
     el.dataset.position = position === 'top-center' ? 'top-center' : 'bottom';
-    el.innerHTML = `<span>${WR.safe(message)}</span>${action ? `<button type="button" class="toast-action">${WR.safe(action.label)}</button>` : ''}`;
+    // Keep the existing ledger's undo callback and warning text intact.
+    const [summary, ...warningParts] = String(message).split(' · تنبيه: ');
+    const transaction = position === 'top-center' && summary.match(/^تم تسجيل (مصروف|دخل|تحويل) (.+)$/);
+    el.dataset.layout = transaction ? 'transaction' : 'default';
+    const duration = transaction ? 5000 : action ? 6000 : 3500;
+    let swipe = null;
+    const dismiss = () => {
+      clearTimeout(toastTimer);
+      el.classList.remove('show', 'motion-alert');
+      swipe = null;
+    };
+    if (transaction) {
+      const kind = transaction[1];
+      const detail = transaction[2];
+      const expense = kind === 'مصروف' && detail.match(/^(.*?) في «(.*)»$/);
+      const amount = expense ? expense[1] : detail;
+      const category = expense ? expense[2] : '';
+      const heading = kind === 'مصروف' ? 'تم تسجيل المصروف' : kind === 'دخل' ? 'تم تسجيل الدخل' : 'تم تسجيل التحويل';
+      const warning = warningParts.join(' · تنبيه: ');
+      const mark = tone === 'ok'
+        ? '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 12 4 4L19 6" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/></svg>'
+        : '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3 22 20H2L12 3Z M12 9v4 M12 16v.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      el.innerHTML = '<span class="transaction-toast-icon" aria-hidden="true">' + mark + '</span>'
+        + '<span class="transaction-toast-copy"><strong>' + WR.safe(heading) + '</strong><span class="transaction-toast-detail"><bdi>' + WR.safe(amount) + '</bdi>'
+        + (category ? '<span aria-hidden="true"> · </span><bdi>' + WR.safe(category) + '</bdi>' : '') + '</span>'
+        + (warning ? '<span class="transaction-toast-warning">تنبيه: ' + WR.safe(warning) + '</span>' : '') + '</span>'
+        + (action ? '<button type="button" class="toast-action">' + WR.safe(action.label) + '</button>' : '')
+        + '<span class="transaction-toast-progress" aria-hidden="true"></span>';
+      el.style.setProperty('--toast-duration', duration + 'ms');
+    } else {
+      el.innerHTML = '<span>' + WR.safe(message) + '</span>' + (action ? '<button type="button" class="toast-action">' + WR.safe(action.label) + '</button>' : '');
+    }
+    if (action) el.querySelector('.toast-action').onclick = () => {
+      if (!el.classList.contains('show')) return;
+      dismiss();
+      action.run();
+    };
+    el.onpointerdown = transaction ? event => {
+      if (event.pointerType === 'mouse' || event.target.closest('button')) return;
+      swipe = { y: event.clientY, x: event.clientX, id: event.pointerId };
+      try { el.setPointerCapture(event.pointerId); } catch { /* optional */ }
+    } : null;
+    el.onpointerup = transaction ? event => {
+      if (swipe && swipe.id === event.pointerId && swipe.y - event.clientY > 35 && Math.abs(swipe.x - event.clientX) < 70) dismiss();
+      swipe = null;
+    } : null;
+    el.onpointercancel = transaction ? () => { swipe = null; } : null;
+    void el.offsetWidth;
     el.classList.add('show');
-    if (action) el.querySelector('.toast-action').onclick = () => { el.classList.remove('show'); action.run(); };
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('show'), action ? 6000 : 3500);
+    toastTimer = setTimeout(dismiss, duration);
   };
 
   // ---- sheet: a modal dialog that slides up on phones ----
