@@ -49,7 +49,7 @@
           `<button type="button" data-action="set-theme" data-id="${v}" aria-pressed="${theme === v}">${WR.icon(icon)}${label}</button>`).join('')}</div></section>
 
       <section class="card"><header class="card-head"><h2>إشعارات الهاتف</h2></header>
-        <p class="muted">استقبل إعلانات وتحديثات دبّرها حتى عند إغلاق التطبيق. اختيارية؛ لا تُرسل أي بيانات مالية إلى خدمة الإشعارات، وقد تعالج الخدمة معرّف الاشتراك وبيانات الجهاز اللازمة للتوصيل.</p>
+        <p class="muted">تفعيل إشعارات الهاتف اختياري بالكامل، ويمكنك استخدام التطبيق دون تفعيلها. استقبل إعلانات وتحديثات دبّرها حتى عند إغلاق التطبيق إذا اخترت الاشتراك؛ لا تُرسل أي بيانات مالية إلى خدمة الإشعارات، وقد تعالج الخدمة معرّف الاشتراك وبيانات الجهاز اللازمة للتوصيل.</p>
         <p id="broadcastStatus" class="muted" role="status">جارٍ التحقق من الخدمة…</p>
         <div class="btn-row"><button type="button" class="btn primary" id="broadcastEnable" disabled>تفعيل الإشعارات</button>
           <button type="button" class="btn ghost" id="broadcastDisable" disabled>إيقاف الإشعارات</button></div>

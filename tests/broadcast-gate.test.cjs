@@ -12,9 +12,9 @@ function element() {
     click() { if (!this.disabled) this.events.click?.(); }, focus() {} };
 }
 async function launch(options = {}) {
-  const nodes = Object.fromEntries(['gateStatus', 'gateEnable', 'gateException', 'gateRecords', 'gateData', 'gateDataText', 'gateExport', 'gateBack', 'gatePrompt', 'broadcastTest', 'broadcastDiagnostic'].map(id => [id, element()]));
+  const nodes = Object.fromEntries(['broadcastStatus', 'broadcastEnable', 'broadcastDisable', 'broadcastTest', 'broadcastDiagnostic'].map(id => [id, element()]));
   const gate = { ...element(), open: false, setAttribute() {}, querySelector(s) { return nodes[s.slice(1)]; }, showModal() { this.open = true; }, close() { this.open = false; } };
-  let prompts = 0, init, download, loads = 0, localNotifications = 0, listeners = {}, networkListeners = {};
+  let prompts = 0, init, download, loads = 0, localNotifications = 0, dialogs = 0, pref = options.pref ?? null, listeners = {}, networkListeners = {};
   const inboxRecords = [];
   const permission = { permission: options.permission || 'default' };
   const subscription = { optedIn: !!options.subscribed, id: options.subscribed ? 'subscription-id' : null,
@@ -34,13 +34,13 @@ async function launch(options = {}) {
   if (options.unsupported) delete window.PushManager;
   const document = { addEventListener() {}, getElementById: id => nodes[id] || null, body: { appendChild() {} }, head: { appendChild(script) {
     loads++; if (options.scriptFails || (options.failOnce && loads === 1)) script.onerror(); else queueMicrotask(() => window.OneSignalDeferred.at(-1)(service));
-  } }, createElement(tag) { return tag === 'dialog' ? gate : { remove() {} }; } };
+  } }, createElement(tag) { if (tag === 'dialog') { dialogs++; return gate; } return { remove() {} }; } };
   const context = { window, document, navigator, Notification: permission, matchMedia: () => ({ matches: !!options.installed }),
-    localStorage: { getItem() { return null; }, setItem() {} }, location: { href: 'https://ammaralmaliky60-sys.github.io/ammar-wallet/#reports' }, URL, setTimeout: options.fastTimers ? (fn, ms) => setTimeout(fn, ms > 1000 ? 25 : ms) : setTimeout, clearTimeout, queueMicrotask };
+    localStorage: { getItem() { return pref; }, setItem(_, value) { pref = value; } }, location: { href: 'https://ammaralmaliky60-sys.github.io/ammar-wallet/#reports' }, URL, setTimeout: options.fastTimers ? (fn, ms) => setTimeout(fn, ms > 1000 ? 25 : ms) : setTimeout, clearTimeout, queueMicrotask };
   vm.runInNewContext(source, context);
   await new Promise(resolve => setTimeout(resolve, 10));
   window.WR.broadcast.bind({ querySelector(s) { return nodes[s.slice(1)] || null; } });
-  return { nodes, gate, subscription, permission, listeners, navigator, networkListeners, inboxRecords, get init() { return init; }, get prompts() { return prompts; }, get download() { return download; }, get localNotifications() { return localNotifications; } };
+  return { nodes, gate, subscription, permission, listeners, navigator, networkListeners, inboxRecords, get init() { return init; }, get prompts() { return prompts; }, get download() { return download; }, get localNotifications() { return localNotifications; }, get dialogs() { return dialogs; }, get loads() { return loads; }, get pref() { return pref; } };
 }
 const settle = () => new Promise(resolve => setTimeout(resolve, 10));
 
@@ -60,66 +60,60 @@ test('diagnostic does not request permission or display a notification when deni
   assert.match(x.nodes.broadcastDiagnostic.textContent, /لم يُرسل إشعار محلي/);
 });
 
-test('unsubscribed users see the gate, and only a confirmed subscription closes it', async () => {
-  const x = await launch({ complete: false });
-  assert.equal(x.gate.open, true); assert.equal(x.nodes.gateException.hidden, true); assert.equal(x.prompts, 0);
+test('startup is unrestricted and does not load SDK or prompt for new users', async () => {
+  const x = await launch();
+  assert.equal(x.dialogs, 0); assert.equal(x.prompts, 0); assert.equal(x.loads, 0);
+  assert.equal(x.nodes.broadcastEnable.disabled, false);
+  assert.match(x.nodes.broadcastStatus.textContent, /غير مشترك/);
+});
+test('manual opt-in from settings is the only permission request', async () => {
+  const x = await launch(); x.nodes.broadcastEnable.click(); await settle();
+  assert.equal(x.dialogs, 0); assert.equal(x.prompts, 1); assert.equal(x.pref, 'yes');
+  assert.equal(x.subscription.optedIn, true);
   assert.equal(x.init.serviceWorkerPath, 'ammar-wallet/push/onesignal/OneSignalSDKWorker.js');
-  assert.equal(x.init.serviceWorkerParam.scope, '/ammar-wallet/push/onesignal/'); assert.equal(x.init.autoResubscribe, false);
-  x.nodes.gateEnable.click(); await settle(); assert.equal(x.prompts, 1); assert.equal(x.gate.open, true);
-  x.subscription.optedIn = true; x.subscription.id = 'subscription-id'; x.listeners.subscription();
-  assert.equal(x.gate.open, false);
+  assert.equal(x.init.serviceWorkerParam.scope, '/ammar-wallet/push/onesignal/');
+  assert.equal(x.init.autoResubscribe, false);
+  assert.equal(x.init.promptOptions.slidedown.prompts[0].autoPrompt, false);
 });
-
-test('an existing subscription is checked at startup and revocation reopens the gate', async () => {
+test('existing granted subscriptions restore silently and revocation never blocks access', async () => {
   const x = await launch({ subscribed: true, permission: 'granted' });
-  assert.equal(x.gate.open, false); assert.equal(x.prompts, 0);
+  assert.equal(x.dialogs, 0); assert.equal(x.prompts, 0); assert.equal(x.loads, 1);
+  assert.match(x.nodes.broadcastStatus.textContent, /مشترك في/);
   x.permission.permission = 'denied'; x.listeners.permission();
-  assert.equal(x.gate.open, true); assert.equal(x.nodes.gateException.hidden, false); assert.match(x.nodes.gateStatus.textContent, /إعدادات/);
+  assert.equal(x.dialogs, 0); assert.match(x.nodes.broadcastStatus.textContent, /محظور/);
 });
-
-test('denied permission explains recovery and offers exceptional access', async () => {
-  const x = await launch({ answer: 'denied' }); x.nodes.gateEnable.click(); await settle();
-  assert.equal(x.gate.open, true); assert.match(x.nodes.gateStatus.textContent, /محظور/); assert.equal(x.nodes.gateException.hidden, false);
-  x.nodes.gateException.click(); assert.equal(x.gate.open, false);
+test('denying the optional permission does not block access', async () => {
+  const x = await launch({ answer: 'denied' }); x.nodes.broadcastEnable.click(); await settle();
+  assert.equal(x.dialogs, 0); assert.equal(x.prompts, 1); assert.equal(x.pref, 'no');
+  assert.match(x.nodes.broadcastStatus.textContent, /محظور/);
 });
-
-test('offline, unsupported, and failed SDK loading offer exceptional access', async () => {
-  for (const options of [{ offline: true }, { unsupported: true }, { scriptFails: true }, { initFails: true }]) {
-    const x = await launch(options); assert.equal(x.gate.open, true); assert.equal(x.nodes.gateException.hidden, false);
-    x.nodes.gateException.click(); assert.equal(x.gate.open, false);
+test('offline, unsupported and iOS without installation never prompt or create a gate', async () => {
+  for (const options of [{ offline: true }, { unsupported: true }, { ios: true }, { permission: 'denied' }]) {
+    const x = await launch(options);
+    assert.equal(x.dialogs, 0); assert.equal(x.prompts, 0); assert.equal(x.loads, 0);
   }
 });
-
-test('iPhone outside the installed app shows home-screen instructions', async () => {
-  const x = await launch({ ios: true }); assert.match(x.nodes.gateStatus.textContent, /الشاشة الرئيسية/);
-  assert.equal(x.nodes.gateException.hidden, false); assert.equal(x.prompts, 0);
+test('SDK failure can be retried from settings without restricting the app', async () => {
+  const x = await launch({ failOnce: true }); x.nodes.broadcastEnable.click(); await settle();
+  assert.equal(x.dialogs, 0); assert.equal(x.prompts, 0);
+  assert.match(x.nodes.broadcastStatus.textContent, /تعذر/);
+  x.nodes.broadcastEnable.click(); await settle();
+  assert.equal(x.prompts, 1); assert.equal(x.subscription.optedIn, true);
 });
-
-test('financial records can be viewed and exported while the normal gate is active', async () => {
-  const x = await launch(); x.nodes.gateRecords.click();
-  assert.equal(x.gate.open, true); assert.equal(x.nodes.gateData.hidden, false); assert.equal(x.nodes.gateDataText.textContent, '{"balance":123}');
-  x.nodes.gateExport.click(); assert.equal(x.download.text, '{"balance":123}');
+test('explicit opt-out persists and does not trigger startup or online restoration', async () => {
+  const x = await launch({ subscribed: true, permission: 'granted' });
+  x.nodes.broadcastDisable.click(); await settle();
+  assert.equal(x.pref, 'no'); assert.equal(x.subscription.optedIn, false); assert.equal(x.dialogs, 0);
+  const y = await launch({ permission: 'granted', pref: 'no' }); y.networkListeners.online(); await settle();
+  assert.equal(y.loads, 0); assert.equal(y.prompts, 0);
 });
-
-
-test('failed SDK load can be retried without prompting automatically', async () => {
-  const x = await launch({ failOnce: true });
-  assert.equal(x.nodes.gateException.hidden, false);
-  x.nodes.gateEnable.click(); await settle();
-  assert.equal(x.nodes.gateException.hidden, true); assert.equal(x.prompts, 0);
-  x.nodes.gateEnable.click(); await settle(); assert.equal(x.gate.open, false);
-});
-
-test('a stalled subscription or missing subscription ID eventually offers exceptional access', async () => {
+test('a stalled or incomplete subscription never blocks access', async () => {
   for (const options of [{ hang: true, fastTimers: true }, { complete: false, fastTimers: true }]) {
-    const x = await launch(options); x.nodes.gateEnable.click();
-    await new Promise(resolve => setTimeout(resolve, 45));
-    assert.equal(x.gate.open, true); assert.equal(x.nodes.gateException.hidden, false);
-    x.nodes.gateException.click(); assert.equal(x.gate.open, false);
+    const x = await launch(options); x.nodes.broadcastEnable.click();
+    await new Promise(resolve => setTimeout(resolve, 75));
+    assert.equal(x.dialogs, 0); assert.match(x.nodes.broadcastStatus.textContent, /تعذر/);
   }
 });
-
-
 test('successful local display request is recorded separately in the inbox', async () => {
   const x = await launch({ subscribed: true, permission: 'granted', inbox: true });
   x.nodes.broadcastTest.click(); await settle();
