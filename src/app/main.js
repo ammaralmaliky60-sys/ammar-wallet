@@ -106,6 +106,7 @@
     view.bind?.(main, app);
     WR.motionBeta?.afterRender(main, motionFrame);
     WR.notifications?.refresh();
+    WR.scheduled?.sync();
   }
   WR.render = render;
 
