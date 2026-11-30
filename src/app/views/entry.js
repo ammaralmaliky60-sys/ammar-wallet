@@ -4,7 +4,7 @@
   const L = window.WRLedger, F = window.WRFormat;
   const TYPES = [['expense', 'مصروف', 'expense'], ['income', 'دخل', 'income'], ['transfer', 'تحويل', 'transfer']];
   const INFERRED_OPTION = '@inferred';
-  const IQD_BANKNOTES = [250, 500, 1000, 5000, 10000, 25000, 50000];
+  const IQD_BANKNOTES = [1000, 5000, 10000, 50000, 250, 500, 25000];
 
   /** The account used most recently for this type (a sensible default). */
   function lastAccount(state, type) {
@@ -18,6 +18,7 @@
     const { dec } = WR.cur(), isIqd = s.settings.currency === 'IQD';
     const quickSteps = isIqd ? IQD_BANKNOTES : dec ? [1, 5, 10, 50] : [1000, 5000, 10000, 25000];
     const minorUnits = 10 ** dec;
+    const customKeys = isIqd && dec === 0;
     const v = tx || { type, date: today, ...preset };
     const accounts = s.accounts.filter(a => !a.archived || a.id === v.accountId || a.id === v.toAccountId);
     const selected = accounts.find(a => a.id === v.accountId);
@@ -30,37 +31,50 @@
     const transferFrom = tx?.type === 'transfer' ? tx.accountId : lastAccount(s, 'transfer');
     const transferTo = v.toAccountId || accounts.find(a => a.id !== transferFrom)?.id;
     const types = unified ? TYPES.slice(0, 2) : TYPES;
-    const payment = unified ? (cashOrCard.length ? `<details class="optional-field" ${selected && !selected.pooled ? 'open' : ''}>
-      <summary>طريقة الدفع أو الاستلام (اختياري)</summary>
-      <label class="field"><span class="sr-only">طريقة الدفع أو الاستلام</span><select name="accountId">
+    const payment = unified ? (cashOrCard.length ? `<label class="field"><span>طريقة الدفع أو الاستلام (اختياري)</span><select name="accountId">
         <option value="">بدون تحديد</option>${cashOrCard.map(a =>
           `<option value="${WR.safe(a.id)}" ${a.id === accountId ? 'selected' : ''}>${WR.safe(a.name)}</option>`).join('')}
-      </select></label></details>` : '') : WR.chips({ name: 'accountId', value: accountId, label: 'الحساب', options: regular.map(accountOption) });
+      </select></label>` : '') : WR.chips({ name: 'accountId', value: accountId, label: 'الحساب', options: regular.map(accountOption) });
     const categories = s.categories.filter(c => !c.archived || c.id === v.categoryId);
+    // Rank actual active categories by frequency among recent expense entries.
+    const counts = new Map();
+    for (const item of L.sortNewest(s.transactions).filter(item => item.type === 'expense').slice(0, 90)) {
+      counts.set(item.categoryId, (counts.get(item.categoryId) || 0) + 1);
+    }
+    categories.sort((a, b) => Number(b.id === v.categoryId) - Number(a.id === v.categoryId) || (counts.get(b.id) || 0) - (counts.get(a.id) || 0));
+    const categoryChips = WR.chips({ name: 'categoryId', value: v.categoryId, label: 'الفئات الأكثر استخداماً', cls: 'chips-grid entry-category-grid',
+      options: categories.map(c => ({ value: c.id, label: c.name, icon: c.icon, color: c.color })) });
+    const categoryMarkup = categories.length > 5 ? categoryChips.replace('</fieldset>', '<button class="entry-more-categories" type="button" aria-expanded="false"><span aria-hidden="true">•••</span><b>المزيد</b></button></fieldset>') : categoryChips;
     const income = L.incomeEntryChoices(s, v);
     const dateChoice = v.date === today ? 'today' : v.date === F.addDays(today, -1) ? 'yesterday' : 'other';
 
-    const body = `<div class="entry" data-type="${v.type}">
+    const body = `<div class="entry entry-hybrid" data-type="${v.type}">
       ${lockedType ? '' :
       `<fieldset class="seg" role="radiogroup"><legend class="sr-only">نوع الحركة</legend>${types.map(([id, label, icon]) =>
         `<label><input type="radio" name="type" value="${id}" ${v.type === id ? 'checked' : ''}><span>${WR.icon(icon)}${label}</span></label>`).join('')}</fieldset>`}
-      ${WR.amountField({ big: true, value: v.amount ? F.amountInputValue(v.amount, dec) : '', attrs: 'required autofocus' })}
-      <div class="quick-amounts${isIqd ? ' quick-amounts-iqd' : ''}" role="group" aria-label="إضافة مبلغ سريع">${quickSteps.map(n => `<button type="button" data-quick="${n}"><bdi dir="ltr">+${WR.fmt(n * minorUnits)}</bdi></button>`).join('')}</div>
-      <div class="when-expense">${WR.chips({ name: 'categoryId', value: v.categoryId, label: 'الفئة', cls: 'chips-grid',
-        options: categories.map(c => ({ value: c.id, label: c.name, icon: c.icon, color: c.color })) })}</div>
+      ${WR.amountField({ big: true, value: v.amount ? F.amountInputValue(v.amount, dec) : '', attrs: customKeys ? 'required' : 'required autofocus' })}
+      <div class="quick-amounts entry-quick" role="group" aria-label="إضافة مبلغ سريع">${quickSteps.slice(0, 4).map(n => `<button type="button" data-quick="${n}"><bdi dir="ltr">+${WR.fmt(n * minorUnits)}</bdi></button>`).join('')}</div>
+      <div class="when-expense">${categoryMarkup}</div>
       <div class="when-income">${WR.chips({ name: 'sourceId', value: income.selected, label: 'مصدر الدخل', cls: 'chips-row',
         options: income.options })}</div>
-      ${reservePayment ? '' : `<div class="when-money">${payment}</div>`}
+      ${reservePayment || unified ? '' : `<div class="when-money">${payment}</div>`}
       ${unified ? '' : `<div class="when-transfer">
         ${WR.chips({ name: 'fromAccountId', value: transferFrom, label: 'من حساب', options: accounts.map(accountOption) })}
         ${WR.chips({ name: 'toAccountId', value: transferTo, label: 'إلى حساب', options: accounts.map(accountOption) })}</div>`}
-      <fieldset class="chips chips-row date-pick"><legend>اليوم</legend>
+      ${customKeys ? `<div class="entry-keypad" role="group" aria-label="لوحة إدخال المبلغ" dir="ltr">${['7','8','9','4','5','6','1','2','3','000','0','back'].map(key => `<button type="button" data-entry-key="${key}" ${key === 'back' ? 'aria-label="حذف آخر رقم"' : key === '000' ? 'aria-label="إضافة ثلاثة أصفار"' : ''}>${key === 'back' ? '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 5H21V19H8L2 12L8 5Z M12 9L18 15 M18 9L12 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>' : key}</button>`).join('')}</div>` : ''}
+      <details class="entry-extra" ${dateChoice !== 'today' || v.note || (unified && selected && !selected.pooled) ? 'open' : ''}>
+      <summary><span>تفاصيل إضافية <small>(اختياري)</small></span><span class="entry-date-label">${dateChoice === 'today' ? 'اليوم' : dateChoice === 'yesterday' ? 'أمس' : WR.safe(v.date)}</span></summary>
+      <div class="entry-extra-body">
+      ${isIqd ? `<div class="entry-extra-amounts" role="group" aria-label="مبالغ إضافية">${quickSteps.slice(4).map(n => `<button type="button" data-quick="${n}"><bdi dir="ltr">+${WR.fmt(n * minorUnits)}</bdi></button>`).join('')}</div>` : ''}
+      ${unified && !reservePayment ? `<div class="when-money">${payment}</div>` : ''}
+      <fieldset class="chips chips-row date-pick"><legend>التاريخ</legend>
         <label class="chip"><input type="radio" name="when" value="today" ${dateChoice === 'today' ? 'checked' : ''}><span><b>اليوم</b></span></label>
         <label class="chip"><input type="radio" name="when" value="yesterday" ${dateChoice === 'yesterday' ? 'checked' : ''}><span><b>أمس</b></span></label>
         <label class="chip"><input type="radio" name="when" value="other" ${dateChoice === 'other' ? 'checked' : ''}><span>${WR.icon('calendar')}<b>تاريخ آخر</b></span></label>
         <input type="date" name="date" value="${WR.safe(v.date)}" max="${today}" aria-label="التاريخ" ${dateChoice === 'other' ? '' : 'hidden'}>
       </fieldset>
       ${WR.field({ label: 'ملاحظة (اختيارية)', name: 'note', value: v.note || '', attrs: 'maxlength="140" placeholder="مثلاً: خضار وفواكه"' })}
+      </div></details>
     </div>`;
 
     WR.sheet({
@@ -68,17 +82,65 @@
       secondary: tx ? { label: 'حذف', danger: true, run: () => remove(tx) } : null,
       onOpen: form => {
         const root = form.querySelector('.entry'), date = form.querySelector('input[name=date]');
+        const input = form.querySelector('input[name=amount]');
+        const save = form.querySelector('button[type=submit]');
+        const error = form.querySelector('.form-error');
+        const dateLabel = root.querySelector('.entry-date-label');
+        if (customKeys) input.inputMode = 'none';
+        function refreshSave() {
+          const kind = root.dataset.type;
+          const title = tx ? 'حفظ التعديل' : kind === 'expense' ? 'تسجيل المصروف' : kind === 'income' ? 'تسجيل الدخل' : 'تسجيل التحويل';
+          let amount = 0;
+          try { amount = WR.parseAmount(input.value, { allowZero: true }); } catch { /* original submit validation remains */ }
+          save.textContent = title + (amount > 0 ? ' · ' + WR.moneyText(amount) : '');
+        }
+        function setAmount(value) {
+          input.value = value;
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+        }
         form.addEventListener('change', e => {
           if (e.target.name === 'type') root.dataset.type = e.target.value;
-          if (e.target.name === 'when') date.hidden = e.target.value !== 'other';
+          if (e.target.name === 'when') {
+            date.hidden = e.target.value !== 'other';
+            dateLabel.textContent = e.target.value === 'today' ? 'اليوم' : e.target.value === 'yesterday' ? 'أمس' : date.value;
+          }
+          if (e.target.name === 'date') dateLabel.textContent = date.value;
+          error.hidden = true;
+          refreshSave();
         });
-        form.querySelector('.quick-amounts').addEventListener('click', e => {
-          const b = e.target.closest('[data-quick]'); if (!b) return;
-          const input = form.querySelector('input[name=amount]');
-          let current = 0; try { current = input.value.trim() ? WR.parseAmount(input.value, { allowZero: true }) : 0; } catch { current = 0; }
-          input.value = WR.fmt(current + Number(b.dataset.quick) * minorUnits).replace(/[٬]/g, ',');
-          input.dispatchEvent(new Event('input'));
+        input.addEventListener('input', () => { error.hidden = true; refreshSave(); });
+        root.addEventListener('click', e => {
+          const more = e.target.closest('.entry-more-categories');
+          if (more) {
+            const grid = more.closest('fieldset');
+            const expanded = grid.classList.toggle('expanded');
+            more.setAttribute('aria-expanded', String(expanded));
+            more.querySelector('b').textContent = expanded ? 'أقل' : 'المزيد';
+            // Keep a chosen category visible even after collapsing.
+            const checked = grid.querySelector('input:checked');
+            if (!expanded && checked) grid.prepend(checked.closest('label'));
+            return;
+          }
+          const quick = e.target.closest('[data-quick]');
+          if (quick) {
+            try {
+              const current = input.value.trim() ? WR.parseAmount(input.value, { allowZero: true }) : 0;
+              const next = current + Number(quick.dataset.quick) * minorUnits;
+              if (!Number.isSafeInteger(next)) throw new Error('المبلغ أكبر من المسموح.');
+              setAmount(F.amountInputValue(next, dec));
+            } catch (ex) { error.textContent = ex.message; error.hidden = false; }
+            return;
+          }
+          const key = e.target.closest('[data-entry-key]')?.dataset.entryKey;
+          if (!key) return;
+          const raw = F.latinDigits(input.value).replace(/[^0-9]/g, '');
+          const next = (key === 'back' ? raw.slice(0, -1) : raw + key).replace(/^0+(?=\d)/, '');
+          if (next && !Number.isSafeInteger(Number(next))) {
+            error.textContent = 'المبلغ أكبر من المسموح.'; error.hidden = false; return;
+          }
+          setAmount(next);
         });
+        refreshSave();
       },
       onSubmit: (data, form, close) => {
         const t = lockedType ? v.type : data.type, amount = WR.parseAmount(data.amount || '');
