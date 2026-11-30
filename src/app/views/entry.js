@@ -47,11 +47,18 @@
     const selectedMore = remaining.some(c => c.id === v.categoryId);
     const categoryChips = WR.chips({ name: 'categoryQuick', value: v.categoryId, label: 'الفئات الأكثر استخداماً', cls: 'chips-grid entry-category-grid entry-category-single',
       options: frequent.map(c => ({ value: c.id, label: c.name, icon: c.icon, color: c.color })) });
-    const categoryMore = remaining.length ? `<label class="entry-category-combo${selectedMore ? ' is-selected' : ''}">
-      <span aria-hidden="true">⌄</span><select name="categoryMore" aria-label="المزيد من الفئات">
-      <option value="">المزيد</option>${remaining.map(c => `<option value="${WR.safe(c.id)}" ${c.id === v.categoryId ? 'selected' : ''}>${WR.safe(c.name)}</option>`).join('')}</select></label>` : '';
+    const chosenMore = remaining.find(c => c.id === v.categoryId);
+    const categoryMore = remaining.length ? `<button type="button" class="entry-category-combo${selectedMore ? ' is-selected' : ''}" data-category-open aria-haspopup="dialog" aria-controls="entry-category-dialog" aria-expanded="false">
+      <span aria-hidden="true">⌄</span><b>${WR.safe(chosenMore?.name || 'المزيد')}</b></button>` : '';
     const categoryMarkup = categoryChips.replace('</fieldset>', categoryMore + '</fieldset>')
       + `<input type="hidden" name="categoryId" value="${WR.safe(v.categoryId || '')}">`;
+    const categoryPicker = remaining.length ? `<div class="entry-category-overlay" hidden>
+      <section class="entry-category-popup" id="entry-category-dialog" role="dialog" aria-modal="true" aria-labelledby="entry-category-title" tabindex="-1">
+        <header><div><h3 id="entry-category-title">المزيد من الفئات</h3><small>اختر فئة المصروف</small></div><button type="button" class="icon-btn" data-category-close aria-label="إغلاق">${WR.icon('close')}</button></header>
+        <div class="entry-category-options" role="group" aria-label="بقية الفئات">
+          ${remaining.map(c => `<button type="button" class="entry-category-option" data-category-value="${WR.safe(c.id)}" aria-pressed="${c.id === v.categoryId}" style="--c:${WR.safe(c.color || '')}"><span class="entry-category-option-icon">${WR.icon(c.icon)}</span><b>${WR.safe(c.name)}</b><span class="entry-category-check" aria-hidden="true">✓</span></button>`).join('')}
+        </div>
+      </section></div>` : '';
     const income = L.incomeEntryChoices(s, v);
     const dateChoice = v.date === today ? 'today' : v.date === F.addDays(today, -1) ? 'yesterday' : 'other';
 
@@ -101,6 +108,68 @@
         const save = form.querySelector('button[type=submit]');
         const error = form.querySelector('.form-error');
         if (customKeys) input.inputMode = 'none';
+        const categoryTrigger = root.querySelector('[data-category-open]');
+        // Mount beside the sheet body, so its scrolling never clips the picker.
+        if (categoryPicker) form.insertAdjacentHTML('beforeend', categoryPicker);
+        const overlay = form.querySelector('.entry-category-overlay');
+        const popup = overlay?.querySelector('.entry-category-popup');
+        const covered = [...form.children].filter(child => child !== overlay);
+        const syncCategory = id => {
+          root.querySelector('input[name=categoryId]').value = id;
+          root.querySelectorAll('input[name=categoryQuick]').forEach(radio => { radio.checked = radio.value === id; });
+          const extra = remaining.find(c => c.id === id);
+          if (categoryTrigger) {
+            categoryTrigger.classList.toggle('is-selected', !!extra);
+            categoryTrigger.querySelector('b').textContent = extra?.name || 'المزيد';
+          }
+          overlay?.querySelectorAll('[data-category-value]').forEach(button => {
+            button.setAttribute('aria-pressed', String(button.dataset.categoryValue === id));
+          });
+        };
+        function closeCategoryPicker() {
+          if (!overlay || overlay.hidden) return;
+          overlay.hidden = true;
+          covered.forEach(child => { child.inert = false; });
+          categoryTrigger.setAttribute('aria-expanded', 'false');
+          categoryTrigger.focus({ preventScroll: true });
+        }
+        function openCategoryPicker() {
+          if (!overlay) return;
+          overlay.hidden = false;
+          covered.forEach(child => { child.inert = true; });
+          categoryTrigger.setAttribute('aria-expanded', 'true');
+          const chosen = overlay.querySelector('[aria-pressed="true"]');
+          (chosen || popup.querySelector('[data-category-value]') || popup).focus({ preventScroll: true });
+          chosen?.scrollIntoView({ block: 'nearest' });
+        }
+        categoryTrigger?.addEventListener('click', openCategoryPicker);
+        overlay?.addEventListener('click', event => {
+          const option = event.target.closest('[data-category-value]');
+          if (option) {
+            syncCategory(option.dataset.categoryValue);
+            error.hidden = true;
+            closeCategoryPicker();
+          } else if (event.target === overlay || event.target.closest('[data-category-close]')) closeCategoryPicker();
+        });
+        overlay?.addEventListener('keydown', event => {
+          if (event.key === 'Escape') {
+            event.preventDefault(); event.stopPropagation(); closeCategoryPicker(); return;
+          }
+          if (event.key !== 'Tab') return;
+          const buttons = [...overlay.querySelectorAll('button')];
+          if (!buttons.length) return;
+          const first = buttons[0], last = buttons[buttons.length - 1];
+          if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+          else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+        });
+        if (overlay) {
+          const dialog = form.closest('dialog');
+          const onCancel = event => {
+            if (!overlay.hidden && overlay.isConnected) { event.preventDefault(); closeCategoryPicker(); }
+          };
+          dialog.addEventListener('cancel', onCancel);
+          dialog.addEventListener('close', () => dialog.removeEventListener('cancel', onCancel), { once: true });
+        }
         function setEntryMode(mode) {
           const details = mode === 'details';
           root.querySelectorAll('[data-entry-mode]').forEach(button => {
@@ -127,16 +196,7 @@
         }
         form.addEventListener('change', e => {
           if (e.target.name === 'type') root.dataset.type = e.target.value;
-          if (e.target.name === 'categoryQuick') {
-            root.querySelector('input[name=categoryId]').value = e.target.value;
-            const more = root.querySelector('select[name=categoryMore]');
-            if (more) { more.value = ''; more.closest('label').classList.remove('is-selected'); }
-          }
-          if (e.target.name === 'categoryMore') {
-            if (e.target.value) root.querySelectorAll('input[name=categoryQuick]').forEach(radio => { radio.checked = false; });
-            root.querySelector('input[name=categoryId]').value = e.target.value || root.querySelector('input[name=categoryQuick]:checked')?.value || '';
-            e.target.closest('label').classList.toggle('is-selected', !!e.target.value);
-          }
+          if (e.target.name === 'categoryQuick') syncCategory(e.target.value);
           if (e.target.name === 'when') {
             date.hidden = e.target.value !== 'other';
           }
