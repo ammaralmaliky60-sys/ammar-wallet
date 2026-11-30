@@ -17,7 +17,7 @@ export function validateJobs(jobs,now){
   if(!Array.isArray(jobs)||jobs.length>14)throw Error('invalid schedule');
   const seen=new Set();
   return jobs.map(j=>{
-    if(!j||!['expense','income'].includes(j.kind)||typeof j.key!=='string'||!new RegExp('^'+j.kind+':\\d{4}-\\d{2}-\\d{2}$').test(j.key)||!Number.isSafeInteger(j.at)||j.at<=now||j.at>now+7*DAY+3600000||seen.has(j.key))throw Error('invalid job');
+    if(!j||!['expense','income'].includes(j.kind)||typeof j.key!=='string'||!new RegExp('^'+j.kind+':\\d{4}-\\d{2}-\\d{2}$').test(j.key)||!Number.isSafeInteger(j.at)||j.at<=now-15*60000||j.at>now+7*DAY+3600000||seen.has(j.key))throw Error('invalid job');
     seen.add(j.key);return {key:j.key,kind:j.kind,at:j.at};
   });
 }
@@ -56,7 +56,7 @@ export class ReminderScheduler{
         if(!Number.isSafeInteger(data.revision)||data.revision<s.revision)return json({error:'stale sync'},409);
         s.revision=data.revision;
         const old=new Map(s.jobs.map(j=>[j.key,j]));
-        s.jobs=s.jobs.filter(j=>j.kind==='test').concat(jobs.filter(j=>!s.sent[j.key]).map(j=>({...j,id:old.get(j.key)?.id||crypto.randomUUID()})));
+        s.jobs=s.jobs.filter(j=>j.kind==='test').concat(jobs.filter(j=>!s.sent[j.key]).map(j=>({...old.get(j.key),...j,id:old.get(j.key)?.id||crypto.randomUUID()})));
       }else if(data.action==='cancel'){
         s.jobs=[];s.revision=Math.max(s.revision,now);
       }else if(data.action==='test'){
@@ -79,7 +79,7 @@ export class ReminderScheduler{
       const now=Date.now();
       const job=s.jobs.filter(j=>(j.retryAt||j.at)<=now).sort((a,b)=>a.at-b.at)[0];
       if(!job){await this.save(s);return;}
-      if(now-job.at>(job.kind==='test'?600000:4*3600000)){
+      if(now-job.at>(job.kind==='test'?600000:15*60000)){
         s.jobs=s.jobs.filter(j=>j.id!==job.id);s.last={status:'expired',at:now};await this.save(s);return;
       }
       try{
