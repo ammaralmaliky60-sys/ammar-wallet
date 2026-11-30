@@ -87,3 +87,21 @@ body[data-theme="dark"] .entry-keypad button[data-entry-key="000"] { color: var(
   #sheet:has(.entry-hybrid) .sheet-body { padding-inline: 10px; }
 }
 @media(prefers-reduced-motion: reduce) { .entry-keypad button { transition: none; } }
+
+/* Keep the transaction date visible, separate from optional details. */
+.entry-hybrid .entry-date-picker {
+  display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; min-width: 0;
+}
+.entry-hybrid .entry-date-picker legend { font-size: 12px; color: var(--text-muted); margin-bottom: 4px; }
+.entry-hybrid .entry-date-picker .chip { min-width: 0; }
+.entry-hybrid .entry-date-picker .chip > span {
+  min-height: 44px; justify-content: center; gap: 4px; padding: 3px 5px;
+  font-size: 12px; border-radius: 11px; white-space: nowrap;
+}
+.entry-hybrid .entry-date-picker .chip input:checked + span {
+  color: var(--text); background: #ffc65a24; border: 1px solid #d69c36;
+}
+.entry-hybrid .entry-date-picker .chip .ic { width: 15px; height: 15px; flex-shrink: 0; }
+.entry-hybrid .entry-date-picker input[type="date"] { grid-column: 1 / -1; width: 100%; min-width: 0; }
+.entry-hybrid .entry-date-picker input[type="date"][hidden] { display: none !important; }
+.entry-extra summary::after { margin-inline-start: auto; }

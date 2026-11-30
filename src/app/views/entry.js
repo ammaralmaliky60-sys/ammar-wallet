@@ -61,18 +61,18 @@
       ${unified ? '' : `<div class="when-transfer">
         ${WR.chips({ name: 'fromAccountId', value: transferFrom, label: 'من حساب', options: accounts.map(accountOption) })}
         ${WR.chips({ name: 'toAccountId', value: transferTo, label: 'إلى حساب', options: accounts.map(accountOption) })}</div>`}
-      ${customKeys ? `<div class="entry-keypad" role="group" aria-label="لوحة إدخال المبلغ" dir="ltr">${['7','8','9','4','5','6','1','2','3','000','0','back'].map(key => `<button type="button" data-entry-key="${key}" ${key === 'back' ? 'aria-label="حذف آخر رقم"' : key === '000' ? 'aria-label="إضافة ثلاثة أصفار"' : ''}>${key === 'back' ? '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 5H21V19H8L2 12L8 5Z M12 9L18 15 M18 9L12 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>' : key}</button>`).join('')}</div>` : ''}
-      <details class="entry-extra" ${dateChoice !== 'today' || v.note || (unified && selected && !selected.pooled) ? 'open' : ''}>
-      <summary><span>تفاصيل إضافية <small>(اختياري)</small></span><span class="entry-date-label">${dateChoice === 'today' ? 'اليوم' : dateChoice === 'yesterday' ? 'أمس' : WR.safe(v.date)}</span></summary>
-      <div class="entry-extra-body">
-      ${isIqd ? `<div class="entry-extra-amounts" role="group" aria-label="مبالغ إضافية">${quickSteps.slice(4).map(n => `<button type="button" data-quick="${n}"><bdi dir="ltr">+${WR.fmt(n * minorUnits)}</bdi></button>`).join('')}</div>` : ''}
-      ${unified && !reservePayment ? `<div class="when-money">${payment}</div>` : ''}
-      <fieldset class="chips chips-row date-pick"><legend>التاريخ</legend>
+      <fieldset class="chips chips-row date-pick entry-date-picker"><legend>تاريخ الحركة</legend>
         <label class="chip"><input type="radio" name="when" value="today" ${dateChoice === 'today' ? 'checked' : ''}><span><b>اليوم</b></span></label>
         <label class="chip"><input type="radio" name="when" value="yesterday" ${dateChoice === 'yesterday' ? 'checked' : ''}><span><b>أمس</b></span></label>
         <label class="chip"><input type="radio" name="when" value="other" ${dateChoice === 'other' ? 'checked' : ''}><span>${WR.icon('calendar')}<b>تاريخ آخر</b></span></label>
         <input type="date" name="date" value="${WR.safe(v.date)}" max="${today}" aria-label="التاريخ" ${dateChoice === 'other' ? '' : 'hidden'}>
       </fieldset>
+      ${customKeys ? `<div class="entry-keypad" role="group" aria-label="لوحة إدخال المبلغ" dir="ltr">${['7','8','9','4','5','6','1','2','3','000','0','back'].map(key => `<button type="button" data-entry-key="${key}" ${key === 'back' ? 'aria-label="حذف آخر رقم"' : key === '000' ? 'aria-label="إضافة ثلاثة أصفار"' : ''}>${key === 'back' ? '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 5H21V19H8L2 12L8 5Z M12 9L18 15 M18 9L12 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>' : key}</button>`).join('')}</div>` : ''}
+      <details class="entry-extra" ${v.note || (unified && selected && !selected.pooled) ? 'open' : ''}>
+      <summary><span>تفاصيل إضافية <small>(اختياري)</small></span></summary>
+      <div class="entry-extra-body">
+      ${isIqd ? `<div class="entry-extra-amounts" role="group" aria-label="مبالغ إضافية">${quickSteps.slice(4).map(n => `<button type="button" data-quick="${n}"><bdi dir="ltr">+${WR.fmt(n * minorUnits)}</bdi></button>`).join('')}</div>` : ''}
+      ${unified && !reservePayment ? `<div class="when-money">${payment}</div>` : ''}
       ${WR.field({ label: 'ملاحظة (اختيارية)', name: 'note', value: v.note || '', attrs: 'maxlength="140" placeholder="مثلاً: خضار وفواكه"' })}
       </div></details>
     </div>`;
@@ -85,7 +85,6 @@
         const input = form.querySelector('input[name=amount]');
         const save = form.querySelector('button[type=submit]');
         const error = form.querySelector('.form-error');
-        const dateLabel = root.querySelector('.entry-date-label');
         if (customKeys) input.inputMode = 'none';
         function refreshSave() {
           const kind = root.dataset.type;
@@ -102,9 +101,7 @@
           if (e.target.name === 'type') root.dataset.type = e.target.value;
           if (e.target.name === 'when') {
             date.hidden = e.target.value !== 'other';
-            dateLabel.textContent = e.target.value === 'today' ? 'اليوم' : e.target.value === 'yesterday' ? 'أمس' : date.value;
           }
-          if (e.target.name === 'date') dateLabel.textContent = date.value;
           error.hidden = true;
           refreshSave();
         });
