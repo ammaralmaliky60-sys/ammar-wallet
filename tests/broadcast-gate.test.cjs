@@ -15,6 +15,7 @@ async function launch(options = {}) {
   const nodes = Object.fromEntries(['gateStatus', 'gateEnable', 'gateException', 'gateRecords', 'gateData', 'gateDataText', 'gateExport', 'gateBack', 'gatePrompt', 'broadcastTest', 'broadcastDiagnostic'].map(id => [id, element()]));
   const gate = { ...element(), open: false, setAttribute() {}, querySelector(s) { return nodes[s.slice(1)]; }, showModal() { this.open = true; }, close() { this.open = false; } };
   let prompts = 0, init, download, loads = 0, localNotifications = 0, listeners = {}, networkListeners = {};
+  const inboxRecords = [];
   const permission = { permission: options.permission || 'default' };
   const subscription = { optedIn: !!options.subscribed, id: options.subscribed ? 'subscription-id' : null,
     addEventListener(_, fn) { listeners.subscription = fn; },
@@ -29,6 +30,7 @@ async function launch(options = {}) {
   const window = { isSecureContext: true, Notification: permission, PushManager: function () {},
     addEventListener(name, fn) { networkListeners[name] = fn; },
     WR: { app: { state: { balance: 123 } }, store: { backupText: () => '{"balance":123}', legacyRaw: () => null }, toast() {}, download(name, text) { download = { name, text }; } } };
+  if (options.inbox) window.WR.inbox = { async record(item) { inboxRecords.push(item); return true; } };
   if (options.unsupported) delete window.PushManager;
   const document = { addEventListener() {}, getElementById: id => nodes[id] || null, body: { appendChild() {} }, head: { appendChild(script) {
     loads++; if (options.scriptFails || (options.failOnce && loads === 1)) script.onerror(); else queueMicrotask(() => window.OneSignalDeferred.at(-1)(service));
@@ -38,7 +40,7 @@ async function launch(options = {}) {
   vm.runInNewContext(source, context);
   await new Promise(resolve => setTimeout(resolve, 10));
   window.WR.broadcast.bind({ querySelector(s) { return nodes[s.slice(1)] || null; } });
-  return { nodes, gate, subscription, permission, listeners, navigator, networkListeners, get init() { return init; }, get prompts() { return prompts; }, get download() { return download; }, get localNotifications() { return localNotifications; } };
+  return { nodes, gate, subscription, permission, listeners, navigator, networkListeners, inboxRecords, get init() { return init; }, get prompts() { return prompts; }, get download() { return download; }, get localNotifications() { return localNotifications; } };
 }
 const settle = () => new Promise(resolve => setTimeout(resolve, 10));
 
@@ -115,4 +117,14 @@ test('a stalled subscription or missing subscription ID eventually offers except
     assert.equal(x.gate.open, true); assert.equal(x.nodes.gateException.hidden, false);
     x.nodes.gateException.click(); assert.equal(x.gate.open, false);
   }
+});
+
+
+test('successful local display request is recorded separately in the inbox', async () => {
+  const x = await launch({ subscribed: true, permission: 'granted', inbox: true });
+  x.nodes.broadcastTest.click(); await settle();
+  assert.equal(x.localNotifications, 1);
+  assert.equal(x.inboxRecords.length, 1);
+  assert.equal(x.inboxRecords[0].kind, 'test');
+  assert.match(x.nodes.broadcastDiagnostic.textContent, /حُفظ الاختبار المحلي/);
 });
