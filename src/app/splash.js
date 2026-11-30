@@ -3,6 +3,8 @@
   'use strict';
   const splash=document.getElementById('splash');
   if(!splash)return;
+  const version=splash.querySelector('.fc-version');
+  if(version && self.WR && self.WR.version)version.textContent=self.WR.version;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   let done=false,timer;
   const leave=()=>{if(done)return;done=true;clearTimeout(timer);document.removeEventListener('keydown',onKey);if(reduced){splash.remove();return;}splash.classList.add('is-leaving');setTimeout(()=>splash.remove(),250)};
