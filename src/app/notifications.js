@@ -1,9 +1,20 @@
-/* Private, local in-app reminders. No push service, no financial data sent. */
+/* Financial reminders and device-only received notification history. */
 (function (WR) {
   'use strict';
   const L=window.WRLedger,F=window.WRFormat;
   const KEY='dabburha-notifications-read-v1';
-  let memory={};
+  let memory={}, received=[], inboxError=false, generation=0;
+  async function reload(){
+    const current=++generation;
+    try { const items=await WR.inbox.list(); if(current===generation){received=items;inboxError=false;} }
+    catch { if(current===generation)inboxError=true; }
+    refresh();
+  }
+  function markReceived(items){
+    const ids=items.filter(item=>!item.read).map(item=>item.id);
+    if(!ids.length)return;
+    WR.inbox.mark(ids).then(reload).catch(()=>{inboxError=true;refresh();});
+  }
   function read(){
     try { const parsed=JSON.parse(localStorage.getItem(KEY)||'{}'); return parsed&&typeof parsed==='object'&&!Array.isArray(parsed)?parsed:{}; }
     catch { return memory; }
@@ -24,7 +35,7 @@
     if(!bell||!badge||!banner)return;
     const enabled=!!WR.app?.state&&document.body.dataset.page!=='welcome';
     bell.hidden=!enabled;
-    const seen=read(), items=enabled?active():[], unread=items.filter(x=>!seen[x.id]);
+    const seen=read(), items=enabled?active():[], unread=items.filter(x=>!seen[x.id]).concat(enabled?received.filter(x=>!x.read):[]);
     badge.hidden=unread.length===0;
     badge.textContent=unread.length>99?'99+':String(unread.length);
     bell.setAttribute('aria-label',unread.length?'الإشعارات، '+unread.length+' جديدة':'الإشعارات');
@@ -32,15 +43,18 @@
     const content=unread.length?'<button type="button" class="notification-message" data-action="notifications">'+WR.icon('clock')+' '+WR.safe(unread[0].title)+(unread.length>1?' · '+(unread.length-1)+' أخرى':'')+'</button><button type="button" class="icon-btn" data-action="notifications-dismiss" aria-label="إخفاء التنبيهات الجديدة">'+WR.icon('close')+'</button>':'';
     if(banner.innerHTML!==content)banner.innerHTML=content;
   }
-  function open(){
+  async function open(){
+    await reload();
     const items=active(), seen=read();
-    const body=items.length?'<div class="notification-list">'+items.map(item=>{
+    const reminders=items.length?'<div class="notification-list">'+items.map(item=>{
       const detail=item.kind==='expense'?'راجع مصاريفك وسجّل أي مبلغ نسيته اليوم.':F.dateLabel(item.date,{digits:WR.app.state.settings.digits,long:true})+(item.amount?' · '+WR.moneyText(item.amount):'')+(item.days>0?' · يمكنك تسجيله عند الاستلام الفعلي.':' · أكّد الاستلام عند وصول المبلغ.');
       const action=item.kind==='expense'?'<button type="button" class="btn primary" data-notification-action="expense">سجّل مصروف</button><button type="button" class="btn ghost" data-notification-action="dismiss">لا مصروف اليوم</button>':item.days<=0?'<button type="button" class="btn primary" data-notification-action="income" data-source="'+WR.safe(item.sourceId)+'">استلمت</button>':'<span class="muted">تذكير قبل الموعد بيوم</span>';
       return '<article class="notification-item" data-unread="'+(!seen[item.id])+'"><div class="notification-heading">'+WR.icon(item.kind==='expense'?'receipt':'calendar')+'<b>'+WR.safe(item.title)+'</b></div><p>'+WR.safe(detail)+'</p><div class="notification-actions">'+action+'</div></article>';
-    }).join('')+'</div>':WR.empty('check','لا توجد تنبيهات حالياً','تذكير المصروفات بعد الساعة 8 مساءً إذا لم تسجل مصروفاً، وتذكير الدخل قبل موعده بيوم وفي يومه.');
-    mark(items);refresh();
-    WR.sheet({title:'الإشعارات',subtitle:'تنبيهات محلية عند فتح التطبيق أو استخدامه.',body,onOpen:(form,{close})=>{
+    }).join('')+'</div>':'';
+    const history=received.length?'<div class="notification-list">'+received.map(item=>'<article class="notification-item" data-unread="'+(!item.read)+'"><div class="notification-heading">'+WR.icon('clock')+'<b>'+WR.safe(item.title)+'</b></div><p>'+WR.safe(item.body)+'</p><p class="muted">'+WR.safe((item.kind==='test'?'اختبار محلي':'إشعار وارد')+' · '+new Date(item.receivedAt).toLocaleString('ar-IQ'))+'</p></article>').join('')+'</div>':'';
+    const body=(reminders?'<h3>التذكيرات المالية</h3>'+reminders:'')+(history?'<h3>الإشعارات الواردة</h3>'+history:'')+(inboxError?'<p role="status">تعذّر تحميل سجل الإشعارات الواردة. حاول فتحه مجدداً.</p>':'')+(!reminders&&!history&&!inboxError?WR.empty('check','لا توجد تنبيهات حالياً','تظهر هنا الإشعارات الجديدة وتذكيرات المصروفات والدخل عند استحقاقها.'):'');
+    mark(items);markReceived(received);refresh();
+    WR.sheet({title:'الإشعارات',subtitle:'الإشعارات الواردة والتذكيرات المالية المحلية.',body,onOpen:(form,{close})=>{
       form.addEventListener('click',e=>{
         const btn=e.target.closest('[data-notification-action]');if(!btn)return;
         const action=btn.dataset.notificationAction;
@@ -50,7 +64,11 @@
       });
     }});
   }
-  WR.notifications={refresh};
-  WR.actions=Object.assign(WR.actions||{},{notifications:open,'notifications-dismiss':()=>{mark(active());refresh();}});
+  WR.notifications={refresh,reload};
+  WR.actions=Object.assign(WR.actions||{},{notifications:open,'notifications-dismiss':()=>{mark(active());markReceived(received);refresh();}});
   window.addEventListener('storage',e=>{if(e.key===KEY)refresh();});
+  window.addEventListener('focus',reload);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)reload();});
+  navigator.serviceWorker?.addEventListener('message',event=>{if(event.data?.type==='dabburha-inbox-updated')reload();});
+  reload();
 })(window.WR=window.WR||{});
