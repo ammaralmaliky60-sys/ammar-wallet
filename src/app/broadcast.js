@@ -116,16 +116,23 @@
       if (sub?.id) lines.push('معرّف الاشتراك (للبحث عنه في لوحة OneSignal): ' + sub.id);
       const base = new URL('./', location.href);
       const pushUrl = new URL('push/onesignal/', base);
-      const registration = await navigator.serviceWorker.getRegistration(pushUrl.href);
+      const registrations = navigator.serviceWorker.getRegistrations ? await navigator.serviceWorker.getRegistrations() : null;
+      const registration = registrations ? registrations.find(worker => worker.scope === pushUrl.href) : await navigator.serviceWorker.getRegistration(pushUrl.href);
       const expectedScope = pushUrl.href;
       const expectedScript = new URL('push/onesignal/OneSignalSDKWorker.js', base).href;
-      const workerOK = registration?.scope === expectedScope && registration.active?.scriptURL === expectedScript;
-      lines.push('عامل OneSignal: ' + (workerOK ? 'مسجّل ونشط' : 'غير مؤكد'));
+      const workerOK = registration?.scope === expectedScope && !!registration.active?.scriptURL && new URL(registration.active.scriptURL).pathname === new URL(expectedScript).pathname;
+      lines.push('عامل OneSignal: ' + (workerOK ? 'مسجّل ونشط' : registration?.scope === expectedScope ? 'موجود لكن العامل النشط غير مطابق أو لم ينشط' : 'لم يُعثر على تسجيل مطابق للنطاق المتوقع'));
       if (Notification.permission === 'granted') {
         const appWorker = await navigator.serviceWorker.getRegistration(base.href);
         if (!appWorker?.active) throw new Error('عامل التطبيق غير نشط؛ أعد فتح التطبيق ثم حاول مجددًا.');
-        await appWorker.showNotification('اختبار إشعارات دبّرها', { body: 'هذا إشعار محلي، ولا يؤكد وصول Web Push.', icon: new URL('icon-192.png', base).href });
-        lines.push('تم طلب عرض الإشعار المحلي. اختبر Web Push بإرساله من لوحة OneSignal.');
+        const title = 'اختبار إشعارات دبّرها', body = 'هذا إشعار محلي، ولا يؤكد وصول Web Push.';
+        const id = 'test:' + Date.now() + ':' + Math.random().toString(36).slice(2);
+        await appWorker.showNotification(title, { body, tag: id, silent: false, icon: new URL('icon-192.png', base).href });
+        lines.push('قُبل طلب عرض الإشعار المحلي من النظام؛ تحقق من ظهوره على الهاتف. اختبر Web Push من لوحة OneSignal.');
+        if (WR.inbox) {
+          try { await WR.inbox.record({ id, title, body, kind: 'test' }); WR.notifications?.reload(); lines.push('حُفظ الاختبار المحلي في سجل الجرس.'); }
+          catch { lines.push('تعذر حفظ الاختبار المحلي في سجل الجرس.'); }
+        }
       } else lines.push('لم يُرسل إشعار محلي لأن الإذن غير ممنوح.');
     } catch (error) { lines.push('تعذر إكمال الفحص: ' + error.message); }
     result.textContent = lines.join('\n');
