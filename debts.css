@@ -245,3 +245,18 @@ body[data-theme="dark"] .debt-fills button, body[data-theme="dark"] .debt-people
   .debt-tabs button, .debt-fills button { transition: none; }
 }
 @media print { .debt-tabs, .debt-actions, .debt-sim-actions { display: none !important; } }
+
+/* Isolate / return: from → to, with balances now and after. */
+.debt-flow { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; gap: 6px; }
+.debt-flow > div { display: grid; gap: 2px; padding: 9px 10px; border-radius: 13px; border: 1px solid var(--border); background: var(--surface); min-width: 0; }
+.debt-flow small { font-size: 11px; color: var(--text-muted); }
+.debt-flow b { font-size: 13px; overflow-wrap: anywhere; }
+.debt-flow span { font-size: 12px; color: var(--text-muted); overflow-wrap: anywhere; }
+.debt-flow [data-after] { color: var(--text); font-weight: 700; }
+.debt-flow [data-side="to"] { border-color: #FFC04D; background: color-mix(in srgb, #FFC04D 10%, var(--surface)); }
+.debt-flow [data-negative="true"] { border-color: var(--pace-over); }
+.debt-flow [data-negative="true"] [data-after] { color: var(--pace-over); }
+.debt-flow-arrow { align-self: center; color: var(--gold-text); }
+.debt-flow-arrow .ic { width: 20px; height: 20px; }
+body[data-theme="dark"] .debt-flow > div { background: #2c2638; border-color: #42394e; }
+body[data-theme="dark"] .debt-flow [data-side="to"] { border-color: #FFC04D; background: #ffc65a18; }

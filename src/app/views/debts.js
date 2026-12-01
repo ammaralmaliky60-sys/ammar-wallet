@@ -504,6 +504,38 @@
     catch (e) { WR.toast(e.message, { tone: 'error' }); }
   }
 
+  /** Where the money goes, with each side's balance now and after, updated while typing. */
+  const flowBox = () => `<div class="debt-flow" data-flow aria-live="polite">
+      <div data-side="from"><small>من</small><b data-name></b><span><bdi data-now></bdi> ← <bdi data-after></bdi></span></div>
+      <span class="debt-flow-arrow" aria-hidden="true">${WR.icon('next')}</span>
+      <div data-side="to"><small>إلى</small><b data-name></b><span><bdi data-now></bdi> ← <bdi data-after></bdi></span></div></div>`;
+  /** sides(accountId) → { from:{name, now}, to:{name, now} }; the amount moves from one to the other. */
+  function wireFlow(form, sides) {
+    const box = form.querySelector('[data-flow]');
+    const sync = () => {
+      let amount = 0;
+      try { amount = WR.parseAmount(form.querySelector('input[name=amount]').value || '0', { allowZero: true }); } catch { /* shown on submit */ }
+      const { from, to } = sides(form.querySelector('input[name=accountId]:checked')?.value);
+      for (const [key, side, sign] of [['from', from, -1], ['to', to, 1]]) {
+        const el = box.querySelector(`[data-side="${key}"]`), after = side.now + sign * amount;
+        el.querySelector('[data-name]').textContent = side.name;
+        el.querySelector('[data-now]').textContent = WR.moneyText(side.now);
+        el.querySelector('[data-after]').textContent = WR.moneyText(after);
+        el.dataset.negative = String(after < 0);
+      }
+    };
+    form.addEventListener('input', sync);
+    form.addEventListener('change', sync);
+    form.addEventListener('click', e => { if (e.target.closest('[data-fill],[data-entry-key]')) sync(); });
+    sync();
+  }
+  /** The spendable side: «المتاح للصرف» in the unified wallet, otherwise the chosen account. */
+  function spendable(state, accountId) {
+    if (L.unifiedWallet(state)) return { name: 'المتاح للصرف', now: L.walletTotals(state).available };
+    const a = state.accounts.find(x => x.id === accountId) || state.accounts.find(x => !x.archived && x.reserveTarget === undefined);
+    return { name: a.name, now: L.balances(state).accounts[a.id] };
+  }
+
   function isolateSheet(id) {
     const app = WR.app, state = app.state, today = app.today(), s = D.summary(state, D.find(state, id), { today });
     if (s.remaining <= 0) return;
@@ -511,12 +543,13 @@
     const next = s.next, plan = D.savingPlan(state, next, { today });
     WR.sheet({
       title: `اعزل لدين ${s.person}`, subtitle: `باقي توفيره ${WR.moneyText(s.toSave)}${available !== null ? ' · المتاح للصرف ' + WR.moneyText(available) : ''}`,
-      body: hybrid(amountPad({ fills: [
+      body: hybrid(flowBox() + amountPad({ fills: [
         next && next.need ? { label: COMMITMENT[next.type], value: Math.min(next.need, s.toSave) } : null,
         plan.kind === 'plan' ? { label: 'توفير اليوم', value: Math.min(plan.daily, s.toSave) } : null,
         { label: 'كل الباقي', value: available === null ? s.toSave : Math.min(s.toSave, Math.max(0, available)) }
-      ].filter(Boolean) }) + accountChips(state, 'من حساب') + '<p class="muted small-note">العزل ما يعتبر مصروف وما ينقص الدين؛ يحجز المبلغ من المتاح للصرف فقط.</p>'),
-      submitLabel: 'اعزل المبلغ', onOpen: form => wirePad(form),
+      ].filter(Boolean) }) + accountChips(state, 'من حساب') + '<p class="muted small-note">العزل ما يعتبر مصروف وما ينقص الدين؛ يحجز المبلغ من المتاح للصرف فقط، ومجموع فلوسك يبقى نفسه.</p>'),
+      submitLabel: 'اعزل المبلغ',
+      onOpen: form => { wirePad(form); wireFlow(form, accountId => ({ from: spendable(state, accountId), to: { name: `معزول لسداد ${s.person}`, now: s.reserve } })); },
       onSubmit: (data, form, close) => {
         const amount = WR.parseAmount(data.amount || '');
         app.commit(D.isolate(app.state, id, amount, { accountId: data.accountId, today }), `تم عزل ${WR.moneyText(amount)} لدين ${s.person}`);
@@ -530,8 +563,9 @@
     if (!s.reserve) return;
     WR.sheet({
       title: `رجّع من المعزول لـ ${s.person}`, subtitle: `المعزول الآن ${WR.moneyText(s.reserve)}`,
-      body: hybrid(amountPad({ fills: [s.surplus ? { label: 'الزايد عن الدين', value: s.surplus } : null, { label: 'كل المعزول', value: s.reserve }].filter(Boolean) }) + accountChips(state, 'إلى حساب')),
-      submitLabel: 'رجّع للمتاح', onOpen: form => wirePad(form),
+      body: hybrid(flowBox() + amountPad({ fills: [s.surplus ? { label: 'الزايد عن الدين', value: s.surplus } : null, { label: 'كل المعزول', value: s.reserve }].filter(Boolean) }) + accountChips(state, 'إلى حساب')),
+      submitLabel: 'رجّع للمتاح',
+      onOpen: form => { wirePad(form); wireFlow(form, accountId => ({ from: { name: `معزول لسداد ${s.person}`, now: s.reserve }, to: spendable(state, accountId) })); },
       onSubmit: (data, form, close) => {
         const amount = WR.parseAmount(data.amount || '');
         app.commit(D.release(app.state, id, amount, { accountId: data.accountId, today }), `رجع ${WR.moneyText(amount)} للمتاح للصرف`);
