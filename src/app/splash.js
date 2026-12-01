@@ -12,5 +12,5 @@
   splash.addEventListener('click',leave);
   document.addEventListener('keydown',onKey);
   const font=document.fonts?Promise.all([document.fonts.load('800 72px "Noto Sans Arabic Splash"','دبّرها'),document.fonts.load('400 20px "Noto Sans Arabic Splash"','كل دينار إله حساب')]):Promise.resolve();
-  Promise.race([font,new Promise(r=>setTimeout(r,200))]).catch(()=>{}).then(()=>{if(done)return;splash.classList.add('play');timer=setTimeout(leave,reduced?0:3500)});
+  Promise.race([font,new Promise(r=>setTimeout(r,200))]).catch(()=>{}).then(()=>{if(done)return;splash.classList.add('play');timer=setTimeout(leave,reduced?0:4200)});
 })();

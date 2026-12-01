@@ -9,8 +9,12 @@
 #splash .fc-tag{margin:clamp(6px,1.4vh,14px) 0 0;color:var(--g);font-size:clamp(20px,3vh,30px);font-weight:400}
 #splash .fc-tag span{display:inline-block;opacity:0;transform:translateY(14px)}
 #splash .fc-rule{width:min(240px,50vw);height:1px;margin:clamp(34px,6vh,60px) auto clamp(14px,2vh,20px);background:linear-gradient(90deg,transparent,rgba(255,192,77,.7),transparent)!important;transform:scaleX(0)}
-#splash .fc-credit{display:flex;flex-direction:column;align-items:center;gap:clamp(3px,0.8vh,8px);line-height:1.5;margin:0;font-size:clamp(14px,2vh,19px);font-weight:400;color:rgba(243,238,251,.72);opacity:0;transform:translateY(10px)}
-#splash .fc-credit b{display:block;font-size:1.25em;font-weight:700;color:var(--g);background:linear-gradient(100deg,var(--g) 0%,var(--g) 40%,#fff3d6 50%,var(--g) 60%,var(--g) 100%)!important;background-size:250% 100%!important;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent}
+#splash .fc-credit{display:flex;flex-direction:column;align-items:center;gap:clamp(3px,0.8vh,8px);line-height:1.5;margin:0;font-size:clamp(14px,2vh,19px);font-weight:400;color:rgba(243,238,251,.72)}
+#splash .fc-credit i{font-style:normal;display:inline-block}
+#splash .fc-role i{opacity:0;transform:translateY(12px);letter-spacing:.02em}
+#splash .fc-name{display:block;font-size:1.3em;font-weight:700;color:var(--g)}
+#splash .fc-name i{opacity:0;transform:translateY(18px) scale(.9);color:var(--g);background:linear-gradient(100deg,var(--g) 0%,var(--g) 32%,#fffaf0 50%,var(--g) 68%,var(--g) 100%)!important;background-size:300% 100%!important;background-position:100% 0;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent}
+#splash .fc-version{opacity:0}
 #splash .fc-version{font-family:system-ui,sans-serif;font-size:.9em;font-weight:400;color:var(--w);letter-spacing:.02em;font-variant-numeric:tabular-nums}
 #splash .fc-mark{fill:var(--w);fill-opacity:0;stroke:var(--w);stroke-width:3;stroke-linejoin:round;stroke-dasharray:1100;stroke-dashoffset:1100}
 #splash .fc-bar{fill:var(--g);opacity:0;transform:translateX(-70px);transform-box:fill-box}
@@ -28,8 +32,16 @@
 #splash.play .fc-tag span:nth-child(3){animation-delay:1.505s}
 #splash.play .fc-tag span:nth-child(4){animation-delay:1.57s}
 #splash.play .fc-rule{animation:fcGrow 0.387s 1.763s cubic-bezier(.22,1,.36,1) forwards}
-#splash.play .fc-credit{animation:fcUp 0.344s 1.892s cubic-bezier(.22,1,.36,1) forwards}
-#splash.play .fc-credit b{animation:fcShine 0.946s 2.193s ease-in-out forwards}
+#splash.play .fc-role i{animation:fcWord .42s cubic-bezier(.22,1,.36,1) forwards}
+#splash.play .fc-role i:nth-child(1){animation-delay:1.86s}
+#splash.play .fc-role i:nth-child(2){animation-delay:1.96s}
+#splash.play .fc-role i:nth-child(3){animation-delay:2.06s}
+#splash.play .fc-role{animation:fcRoleGlow 2.4s 2.6s ease-in-out infinite}
+#splash.play .fc-name i{animation:fcName .5s cubic-bezier(.34,1.45,.64,1) forwards,fcShine 1.8s ease-in-out infinite}
+#splash.play .fc-name i:nth-child(1){animation-delay:2.2s,2.75s}
+#splash.play .fc-name i:nth-child(2){animation-delay:2.32s,2.87s}
+#splash.play .fc-name i:nth-child(3){animation-delay:2.44s,2.99s}
+#splash.play .fc-version{animation:fcGlowIn .4s 2.8s ease-out forwards}
 #splash.is-leaving{animation:fcLeave .25s ease-out forwards;pointer-events:none}
 @keyframes fcDraw{to{stroke-dashoffset:0}}
 @keyframes fcFill{to{fill-opacity:1;stroke-width:0}}
@@ -40,9 +52,12 @@
 @keyframes fcPop{0%,100%{transform:scale(1)}45%{transform:scale(1.12);text-shadow:0 0 24px rgba(255,192,77,.6)}}
 @keyframes fcUp{to{opacity:1;transform:none}}
 @keyframes fcGrow{to{transform:scaleX(1)}}
-@keyframes fcShine{from{background-position:100% 0}to{background-position:0 0}}
+@keyframes fcShine{0%{background-position:100% 0}60%,100%{background-position:0 0}}
+@keyframes fcWord{to{opacity:1;transform:none}}
+@keyframes fcName{0%{opacity:0;transform:translateY(18px) scale(.9)}60%{opacity:1}to{opacity:1;transform:none}}
+@keyframes fcRoleGlow{0%,100%{color:rgba(243,238,251,.72)}50%{color:rgba(243,238,251,.95)}}
 @keyframes fcGlowIn{to{opacity:1}}
 @keyframes fcPulse{0%,100%{opacity:1;transform:translateX(-50%) scale(1)}50%{opacity:.65;transform:translateX(-50%) scale(1.08)}}
 @keyframes fcLeave{to{opacity:0;visibility:hidden}}
 @media(max-height:600px){#splash .fc-stage{padding:8px}#splash .fc-logo{width:min(24vh,125px)}#splash .fc-title{font-size:clamp(32px,9vh,64px);margin-top:8px}#splash .fc-tag{font-size:17px}#splash .fc-rule{margin:12px auto 8px}#splash .fc-credit{font-size:12px}}
-@media(prefers-reduced-motion:reduce){#splash,#splash *{animation:none!important}#splash .fc-mark{fill-opacity:1;stroke-width:0}#splash .fc-bar,#splash .fc-dot,#splash .fc-title,#splash .fc-tag span,#splash .fc-credit,#splash .fc-rule{opacity:1!important;transform:none!important;clip-path:none!important;filter:none!important}}
+@media(prefers-reduced-motion:reduce){#splash,#splash *{animation:none!important}#splash .fc-mark{fill-opacity:1;stroke-width:0}#splash .fc-bar,#splash .fc-dot,#splash .fc-title,#splash .fc-tag span,#splash .fc-credit,#splash .fc-credit i,#splash .fc-version,#splash .fc-rule{opacity:1!important;transform:none!important;clip-path:none!important;filter:none!important}}
