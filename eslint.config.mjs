@@ -31,7 +31,7 @@ export default [
   },
   {
     files: ['src/app/**/*.js'],
-    languageOptions: { globals: { ...globals.browser, WRFormat: 'readonly', WRLedger: 'readonly', WRMigrate: 'readonly', ThukhrPDF: 'readonly' } }
+    languageOptions: { globals: { ...globals.browser, WRFormat: 'readonly', WRLedger: 'readonly', WRMigrate: 'readonly', WRDebts: 'readonly', WRDebtPlanner: 'readonly', ThukhrPDF: 'readonly' } }
   },
   {
     files: ['tests/**/*.cjs'],

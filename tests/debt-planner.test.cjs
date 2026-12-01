@@ -1,0 +1,161 @@
+'use strict';
+// The repayment planning engine: capacity, strategies, obligations, deficits, rounding and simulations.
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const L = require('../src/core/ledger.js');
+const D = require('../src/core/debts.js');
+const P = require('../src/core/debt-planner.js');
+
+const today = '2026-11-10';
+const opts = { today };
+const sumAlloc = m => Object.values(m.allocations).reduce((n, a) => n + a.amount, 0);
+
+function household() {
+  let s = L.createState();
+  s = L.saveIncomeSource(s, { id: 'salary', name: 'الراتب', day: 1, amount: 1500000, accountId: 'card' });
+  s = L.addTransaction(s, { type: 'income', date: '2026-11-01', amount: 1500000, accountId: 'card', sourceId: 'salary' }, opts).state;
+  for (const [key, income, expense] of [['2026-08', 1500000, 1000000], ['2026-09', 1500000, 1100000], ['2026-10', 1500000, 900000]]) {
+    s = L.addTransaction(s, { type: 'income', date: key + '-01', amount: income, accountId: 'card', sourceId: 'salary' }, opts).state;
+    s = L.addTransaction(s, { type: 'expense', date: key + '-05', amount: expense, accountId: 'card', categoryId: 'groceries' }, opts).state;
+  }
+  return s;
+}
+function withDebts(s = household()) {
+  s = D.addDebt(s, { person: 'صغير', principal: 100000, priority: 'flexible' }, { ...opts, id: 'small' }).state;
+  s = D.addDebt(s, { person: 'كبير', principal: 900000, priority: 'medium' }, { ...opts, id: 'large' }).state;
+  s = D.addDebt(s, { person: 'وعد', principal: 300000, priority: 'urgent', promise: { amount: 150000, date: '2026-11-20' } }, { ...opts, id: 'promise' }).state;
+  return s;
+}
+
+test('capacity = income − essentials − fixed − emergency, from history, and expected income is not «available»', () => {
+  const s = household();
+  const cap = D.capacity(s, opts);
+  assert.equal(cap.income, 1500000);
+  assert.equal(cap.incomeSource, 'history');
+  assert.equal(cap.essentials, 1000000);
+  assert.equal(cap.capacity, 500000);
+  assert.equal(cap.budget, 500000);
+  assert.equal(cap.availableNow, L.walletTotals(s).available, 'only money actually held');
+  const tuned = D.saveSettings(s, { fixed: 100000, emergency: 50000, monthlyBudget: 400000 });
+  const cap2 = D.capacity(tuned, opts);
+  assert.equal(cap2.capacity, 350000);
+  assert.equal(cap2.overBy, 50000);
+});
+
+test('12. a shortfall is reported, never hidden by an impossible plan', () => {
+  let s = withDebts();
+  s = D.addDebt(s, { person: 'مستعجل', principal: 400000, dueDate: '2026-11-25', agreement: 'fixed-date' }, { ...opts, id: 'due' }).state;
+  const result = P.plan(s, { today, monthlyBudget: 300000 });
+  const first = result.months[0];
+  assert.equal(first.required, 550000);
+  assert.equal(first.deficit, 250000);
+  assert.ok(sumAlloc(first) <= first.cash, 'never allocates more than the month’s money');
+  assert.ok(P.insights(s, { today, result }).some(i => i.code === 'deficit' && i.amount === 250000));
+});
+
+test('13. priority order: promises and dates first in the hybrid plan, with reasons', () => {
+  const s = withDebts();
+  const result = P.plan(s, { today, monthlyBudget: 500000, strategy: 'hybrid' });
+  assert.equal(result.order[0].id, 'promise');
+  assert.ok(result.order[0].reasons.some(r => r.code === 'promise'));
+  assert.equal(result.months[0].allocations.promise.required, 150000);
+  const humane = P.plan(s, { today, monthlyBudget: 500000, strategy: 'humane' });
+  assert.equal(humane.order[0].id, 'promise');
+});
+
+test('15. strategies differ only in where the extra money goes, and each month adds up exactly', () => {
+  const s = withDebts();
+  const run = strategy => P.plan(s, { today, monthlyBudget: 400000, strategy });
+  const snowball = run('snowball'), avalanche = run('avalanche'), proportional = run('proportional');
+  assert.equal(snowball.months[0].allocations.small.amount, 100000, 'smallest first');
+  assert.ok((avalanche.months[0].allocations.large?.amount || 0) >= 250000, 'largest first after the promise');
+  for (const r of [snowball, avalanche, proportional, run('hybrid'), run('humane')]) {
+    for (const m of r.months) assert.equal(sumAlloc(m) + m.unallocated, m.cash, r.strategy + ' ' + m.key);
+    assert.equal(r.status, 'ok');
+    assert.equal(r.monthsToFree, 4, '1,300,000 at 400,000 a month');
+  }
+});
+
+test('17. proportional split: exact integers, largest remainder, caps respected', () => {
+  const split = P.proportional(100001, [{ id: 'a', weight: 1, cap: 1e9 }, { id: 'b', weight: 1, cap: 1e9 }, { id: 'c', weight: 1, cap: 1e9 }]);
+  assert.equal([...split.values()].reduce((a, b) => a + b, 0), 100001);
+  assert.ok(Math.max(...split.values()) - Math.min(...split.values()) <= 1);
+  const capped = P.proportional(1000, [{ id: 'a', weight: 9, cap: 100 }, { id: 'b', weight: 1, cap: 5000 }]);
+  assert.equal(capped.get('a'), 100);
+  assert.equal(capped.get('b'), 900);
+  const huge = P.proportional(9e15, [{ id: 'a', weight: 9e15, cap: 9e15 }, { id: 'b', weight: 1, cap: 9e15 }]);
+  assert.equal(huge.get('a') + huge.get('b'), 9e15, 'no floating point overflow');
+});
+
+test('custom plan: only the amounts the user sets, over-commitment flagged', () => {
+  const s = withDebts();
+  const r = P.plan(s, { today, monthlyBudget: 200000, strategy: 'custom', custom: { small: 50000, large: 200000 } });
+  assert.equal(r.customOver, 50000);
+  assert.ok(sumAlloc(r.months[0]) <= r.months[0].cash);
+  assert.ok(r.months[0].deficit > 0, 'the promise is not covered by these amounts');
+});
+
+test('16. no income and no budget: no payoff date, no division by zero', () => {
+  let s = L.createState();
+  s = D.addDebt(s, { person: 'شخص', principal: 100000, minPayment: 10000 }, { ...opts, id: 'd' }).state;
+  const cap = D.capacity(s, opts);
+  assert.equal(cap.income, 0);
+  assert.equal(cap.capacity, 0);
+  const r = P.plan(s, opts);
+  assert.equal(r.status, 'no-capacity');
+  assert.equal(r.payoffKey, null);
+  assert.equal(r.monthsToFree, null);
+  assert.equal(r.months[0].deficit, 10000);
+  assert.ok(P.insights(s, { today, result: r }).some(i => i.code === 'no-capacity'));
+});
+
+test('isolated money and payments already made this month count, without double counting', () => {
+  let s = withDebts();
+  const before = P.plan(s, { today, monthlyBudget: 400000 });
+  s = D.isolate(s, 'promise', 150000, opts);
+  const after = P.plan(s, { today, monthlyBudget: 400000 });
+  assert.equal(after.usedThisMonth, 150000);
+  assert.equal(after.months[0].cash, 250000);
+  assert.equal(after.months[0].allocations.promise?.required || 0, 0, 'promise is already covered by the reserve');
+  assert.equal(after.monthsToFree, before.monthsToFree, 'isolating moves money earlier, it does not create money');
+});
+
+test('15b. what-if: extra payments shorten the plan and nothing in the state changes', () => {
+  const s = withDebts();
+  const snapshot = JSON.stringify(s);
+  const normal = P.plan(s, { today, monthlyBudget: 200000 });
+  const boosted = P.plan(s, { today, monthlyBudget: 200000, extra: [{ key: '2026-12', amount: 600000 }] });
+  assert.ok(boosted.monthsToFree < normal.monthsToFree);
+  assert.equal(JSON.stringify(s), snapshot, 'simulation is read-only');
+});
+
+test('minimum payments and installments are required each month, overdue first', () => {
+  let s = household();
+  s = D.addDebt(s, { person: 'قسط', kind: 'installment', principal: 600000, agreement: 'fixed', minPayment: 100000, payDay: 25 }, { ...opts, id: 'inst' }).state;
+  s = D.addDebt(s, { person: 'متأخر', principal: 50000, borrowedOn: '2026-01-01', dueDate: '2026-10-01', agreement: 'fixed-date' }, { ...opts, id: 'late' }).state;
+  const r = P.plan(s, { today, monthlyBudget: 120000, strategy: 'snowball' });
+  assert.equal(r.months[0].allocations.late.required, 50000, 'the overdue debt is served first');
+  assert.equal(r.months[0].allocations.inst.amount, 70000);
+  assert.equal(r.months[0].deficit, 30000);
+  assert.equal(r.months[1].allocations.inst.required, 130000, 'the unpaid part of last month carries over');
+});
+
+test('approving a plan stores a snapshot; plan vs actual compares with real payments', () => {
+  let s = withDebts();
+  const r = P.plan(s, { today, monthlyBudget: 300000 });
+  s = D.saveSettings(s, { strategy: r.strategy, monthlyBudget: 300000, approved: P.snapshot(r, today) });
+  s = D.pay(s, 'small', { id: 'p', amount: 100000 }, opts);
+  s = D.isolate(s, 'promise', 50000, opts);
+  const cmp = P.compare(s, opts);
+  assert.equal(cmp.rows[0].planned, 300000);
+  assert.equal(cmp.rows[0].actual, 150000);
+  assert.equal(cmp.rows[0].gap, -150000);
+});
+
+test('payoff insight is computed from the plan', () => {
+  const s = withDebts();
+  const result = P.plan(s, { today, monthlyBudget: 500000 });
+  const payoff = P.insights(s, { today, result }).find(i => i.code === 'payoff');
+  assert.equal(payoff.months, result.monthsToFree);
+  assert.equal(result.monthsToFree, 3);
+});

@@ -114,7 +114,7 @@
     </section>`;
     const pendingClose = L.pendingClosing(s,today);
     const closingNotice = pendingClose ? `<section class="card"><header class="card-head"><h2>شهر بانتظار الإغلاق</h2></header><p class="muted">راجع حركاتك ثم أغلق الشهر يدوياً.</p><button type="button" class="btn ghost" data-action="open-closing">إغلاق وأرشفة</button></section>` : '';
-    const hasReserve = s.accounts.some(a => !a.archived && a.reserveTarget !== undefined);
+    const hasReserve = s.accounts.some(a => !a.archived && a.reserveTarget !== undefined && a.debtId === undefined);
     const accounts = `<section class="card ${unified ? 'home-wallet' : ''}">
       <header class="card-head"><div class="wallet-heading"><h2>${unified ? 'فلوسي' : 'أرصدتك الآن'}</h2></div>
         ${!unified ? `<a href="#settings" class="link">الحسابات${WR.icon('next')}</a>` : (hasReserve ? WR.reserveButton() : '')}</header>
@@ -143,7 +143,7 @@
     return WR.pageHead(greeting(s.settings.name), WR.safe(F.dateLabel(today, { long: true, digits: s.settings.digits })),
       WR.monthBar() + (unified ? monthCountdown(app) : '')) + `<div class="home-grid">
         <div class="col">${hero}${incomeCard}${additionalIncome}${latest}</div>
-        <div class="col">${accounts}${closingNotice}${where}</div>
+        <div class="col">${accounts}${WR.debtsHomeCard ? WR.debtsHomeCard(app) : ''}${closingNotice}${where}</div>
       </div>`;
   }
 

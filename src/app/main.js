@@ -6,8 +6,8 @@
   const systemAppearance = matchMedia('(prefers-color-scheme: dark)');
   const settingsLink = $('#mobileSettings');
 
-  const NAV = [['home', 'home', 'الرئيسية'], ['transactions', 'list', 'الحركات'], ['budget', 'pie', 'الميزانية'], ['reports', 'chart', 'التقارير']];
-  const PAGES = ['home', 'transactions', 'budget', 'reports', 'settings'];
+  const NAV = [['home', 'home', 'الرئيسية'], ['transactions', 'list', 'الحركات'], ['debts', 'debt', 'ديوني'], ['budget', 'pie', 'الميزانية'], ['reports', 'chart', 'التقارير']];
+  const PAGES = ['home', 'transactions', 'debts', 'budget', 'reports', 'settings'];
 
   const app = WR.app = {
     state: null, page: 'home', monthKey: null, boot: null,

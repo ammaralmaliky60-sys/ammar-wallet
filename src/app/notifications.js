@@ -28,7 +28,11 @@
   }
   function active(){
     const app=WR.app;
-    return app?.state?L.reminders(app.state,{today:app.today(),hour:new Date().getHours()}):[];
+    if(!app?.state)return [];
+    const items=L.reminders(app.state,{today:app.today(),hour:new Date().getHours()});
+    // Debt reminders are computed in the page (no background push is promised for them).
+    try{if(window.WRDebts)items.push(...window.WRDebts.reminders(app.state,{today:app.today()}));}catch{/* never block the bell */}
+    return items;
   }
   function refresh(){
     const bell=document.getElementById('notificationBell'), badge=document.getElementById('notificationCount'), banner=document.getElementById('notificationBanner');
@@ -47,12 +51,16 @@
     await reload();
     const items=active(), seen=read();
     const reminders=items.length?'<div class="notification-list">'+items.map(item=>{
+      if(item.kind==='debt'){
+        const when=item.days<0?'متأخر':item.days===0?'اليوم':F.dateLabel(item.date,{digits:WR.app.state.settings.digits,long:true});
+        return '<article class="notification-item" data-unread="'+(!seen[item.id])+'" data-tone="'+WR.safe(item.tone||'')+'"><div class="notification-heading">'+WR.icon('debt')+'<b>'+WR.safe(item.title)+'</b></div><p>'+WR.safe(when+(item.amount?' · '+WR.moneyText(item.amount):''))+'</p><div class="notification-actions"><button type="button" class="btn primary" data-notification-action="debt" data-debt="'+WR.safe(item.debtId)+'">افتح الدين</button></div></article>';
+      }
       const detail=item.kind==='expense'?'راجع مصاريفك وسجّل أي مبلغ نسيته اليوم.':F.dateLabel(item.date,{digits:WR.app.state.settings.digits,long:true})+(item.amount?' · '+WR.moneyText(item.amount):'')+(item.days>0?' · يمكنك تسجيله عند الاستلام الفعلي.':' · أكّد الاستلام عند وصول المبلغ.');
       const action=item.kind==='expense'?'<button type="button" class="btn primary" data-notification-action="expense">سجّل مصروف</button><button type="button" class="btn ghost" data-notification-action="dismiss">لا مصروف اليوم</button>':item.days<=0?'<button type="button" class="btn primary" data-notification-action="income" data-source="'+WR.safe(item.sourceId)+'">استلمت</button>':'<span class="muted">تذكير قبل الموعد بيوم</span>';
       return '<article class="notification-item" data-unread="'+(!seen[item.id])+'"><div class="notification-heading">'+WR.icon(item.kind==='expense'?'receipt':'calendar')+'<b>'+WR.safe(item.title)+'</b></div><p>'+WR.safe(detail)+'</p><div class="notification-actions">'+action+'</div></article>';
     }).join('')+'</div>':'';
     const history=received.length?'<div class="notification-list">'+received.map(item=>'<article class="notification-item" data-unread="'+(!item.read)+'"><div class="notification-heading">'+WR.icon('clock')+'<b>'+WR.safe(item.title)+'</b></div><p>'+WR.safe(item.body)+'</p><p class="muted">'+WR.safe((item.kind==='test'?'اختبار محلي':'إشعار وارد')+' · '+new Date(item.receivedAt).toLocaleString('ar-IQ'))+'</p></article>').join('')+'</div>':'';
-    const body=(reminders?'<h3>التذكيرات المالية</h3>'+reminders:'')+(history?'<h3>الإشعارات الواردة</h3>'+history:'')+(inboxError?'<p role="status">تعذّر تحميل سجل الإشعارات الواردة. حاول فتحه مجدداً.</p>':'')+(!reminders&&!history&&!inboxError?WR.empty('check','لا توجد تنبيهات حالياً','تظهر هنا الإشعارات الجديدة وتذكيرات المصروفات والدخل عند استحقاقها.'):'');
+    const body=(reminders?'<h3>التذكيرات المالية</h3>'+reminders:'')+(history?'<h3>الإشعارات الواردة</h3>'+history:'')+(inboxError?'<p role="status">تعذّر تحميل سجل الإشعارات الواردة. حاول فتحه مجدداً.</p>':'')+(!reminders&&!history&&!inboxError?WR.empty('check','لا توجد تنبيهات حالياً','تظهر هنا الإشعارات الجديدة وتذكيرات المصروفات والدخل ومواعيد الديون عند استحقاقها.'):'');
     mark(items);markReceived(received);refresh();
     WR.sheet({title:'الإشعارات',subtitle:'الإشعارات الواردة والتذكيرات المالية المحلية.',body,onOpen:(form,{close})=>{
       form.addEventListener('click',e=>{
@@ -61,6 +69,7 @@
         if(action==='expense'){close();WR.entry.open({type:'expense'});}
         else if(action==='income'){close();WR.actions.receive({id:btn.dataset.source});}
         else if(action==='dismiss'){close();}
+        else if(action==='debt'){close();if(location.hash!=='#debts')WR.app.go('debts');WR.actions['debt-details']?.({id:btn.dataset.debt});}
       });
     }});
   }

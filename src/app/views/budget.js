@@ -43,6 +43,8 @@
     const app = WR.app, state = app.state;
     const account = id ? state.accounts.find(a => a.id === id && !a.archived && a.reserveTarget !== undefined) : null;
     if (id && !account) return;
+    // Money isolated for a debt is renamed, returned or paid only from «ديوني».
+    if (account?.debtId !== undefined) { app.go('debts'); return; }
     const currency = WR.cur(), balance = account ? L.balances(state).accounts[id] : 0;
     WR.sheet({
       title: account ? `تعديل «${account.name}»` : 'مبلغ معزول جديد',

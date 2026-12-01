@@ -100,7 +100,15 @@
       }
     }
     if (state.closings !== undefined) validateClosings(state.closings);
+    // Optional modules (e.g. the debts module) validate their own data against the same state.
+    for (const check of extensions) check(state);
     return true;
+  }
+  const extensions = [];
+  /** Registers an extra validator that runs inside every validate() call (and so inside every mutation). */
+  function registerValidator(check) {
+    if (typeof check !== 'function') fail('Validator must be a function.');
+    if (!extensions.includes(check)) extensions.push(check);
   }
 
   // ---------------------------------------------------------------- mutations
@@ -112,6 +120,9 @@
       if (!base.sourceId && tx.inferIncomeSource === false) base.inferIncomeSource = false;
     }
     if (tx.type === 'transfer') base.toAccountId = tx.toAccountId;
+    // Links written only by the debts module; kept so a repayment or a received loan stays traceable.
+    if (tx.type !== 'transfer' && tx.debtId !== undefined) base.debtId = tx.debtId;
+    if (tx.type === 'expense' && tx.debtPaymentId !== undefined) base.debtPaymentId = tx.debtPaymentId;
     return base;
   }
   function withChange(state, change) {
@@ -201,9 +212,17 @@
     const entry = normaliseTx(tx);
     return { state: withChange(state, s => { s.transactions.push(entry); }), transaction: entry };
   }
+  /** Checks a new transaction (no future date, no closed month) and returns its stored form. */
+  function prepareTransaction(state, tx, { today = F.today() } = {}) {
+    if (!F.isDate(tx.date)) fail('اختر تاريخاً صحيحاً.');
+    if (tx.date > today) fail('لا يمكن تسجيل حركة بتاريخ في المستقبل.');
+    checkDate(state, tx.date);
+    return normaliseTx(tx);
+  }
   function updateTransaction(state, id, changes, { today = F.today() } = {}) {
     const index = state.transactions.findIndex(t => t.id === id);
     if (index < 0) fail('الحركة غير موجودة.');
+    if (state.transactions[index].debtId !== undefined) fail('هذه الحركة مرتبطة بدين. عدّلها أو احذفها من صفحة «ديوني».');
     const merged = normaliseTx({ ...state.transactions[index], ...changes, id });
     checkDate(state,state.transactions[index].date);
     checkDate(state,merged.date);
@@ -314,7 +333,8 @@
     return state.transactions.filter(t => inPeriod(t, p));
   }
   function reserves(state, key) {
-    const active = state.accounts.filter(a => !a.archived && a.reserveTarget !== undefined);
+    // Money isolated for a debt is managed by the debts module only.
+    const active = state.accounts.filter(a => !a.archived && a.reserveTarget !== undefined && a.debtId === undefined);
     if (!active.length) return [];
     const held = balances(state).accounts;
     const paid = new Map();
@@ -582,7 +602,7 @@
       .filter(c => c.spent || c.previous).sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
   }
 
-  return { VERSION, TYPES, COLORS, ICONS, DEFAULT_CATEGORIES, DEFAULT_ACCOUNTS, uid, clone, createState, validate,
+  return { VERSION, TYPES, COLORS, ICONS, DEFAULT_CATEGORIES, DEFAULT_ACCOUNTS, uid, clone, createState, validate, registerValidator, checkDate, prepareTransaction,
     addTransaction, updateTransaction, removeTransaction, saveCategory, saveAccount, saveIncomeSource,
     removeCategory, removeIncomeSource, removeAccount, updateSettings,
     unifiedWallet, ensureWallet, walletTotals, moveReserve, balances, currentKey, transactionsIn, reserves, sortNewest,

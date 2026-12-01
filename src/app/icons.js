@@ -43,7 +43,8 @@
     calendar: 'M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4',
     cash: 'M3 7h18v10H3z M12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z M6 10h.01 M18 14h.01',
     card: 'M3 6h18v12H3z M3 10h18 M7 15h4',
-    trend: 'M3 17l6-6 4 4 8-8 M15 7h6v6'
+    trend: 'M3 17l6-6 4 4 8-8 M15 7h6v6',
+    debt: 'M4 15c2.5 0 4.5-1.5 7-1.5h3a1.5 1.5 0 0 1 0 3h-3 M3 13v7 M7 19l2.2.8a4 4 0 0 0 3 0L20 17a1.6 1.6 0 0 0-1.6-2.8L14 16 M15 4.5a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'
   };
   WR.icon = (name, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="${P[name] || P.dots}"/></svg>`;
   WR.ICON_NAMES = Object.keys(P);

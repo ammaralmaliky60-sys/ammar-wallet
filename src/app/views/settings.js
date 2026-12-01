@@ -33,8 +33,8 @@
         ${unified ? '<details class="optional-field"><summary>إدارة الحسابات وطرق الدفع</summary>' :
           '<p class="muted">الحركات بدون طريقة دفع تظهر في حساب «فلوسي».</p>'}
         <div class="btn-row"><button type="button" class="btn small ghost" data-action="edit-account">${WR.icon('plus')}حساب</button></div>
-        <div class="list">${s.accounts.filter(a => !a.archived).map(a => `<button type="button" class="list-row" data-action="${a.reserveTarget === undefined ? 'edit-account' : 'edit-reserve'}" data-id="${WR.safe(a.id)}">
-          <span class="tx-ic" style="--c:var(--brand-green)">${WR.icon(acctIcon(a))}</span><span class="tx-text"><b>${WR.safe(a.name)}</b><small>${a.reserveTarget === undefined ? 'رصيد البداية ' + WR.safe(WR.moneyText(a.opening)) : 'مبلغ معزول'}</small></span>
+        <div class="list">${s.accounts.filter(a => !a.archived).map(a => `<button type="button" class="list-row" data-action="${a.reserveTarget === undefined ? 'edit-account' : a.debtId !== undefined ? 'go-debts' : 'edit-reserve'}" data-id="${WR.safe(a.id)}">
+          <span class="tx-ic" style="--c:var(--brand-green)">${WR.icon(acctIcon(a))}</span><span class="tx-text"><b>${WR.safe(a.name)}</b><small>${a.reserveTarget === undefined ? 'رصيد البداية ' + WR.safe(WR.moneyText(a.opening)) : a.debtId !== undefined ? 'معزول لسداد دين · من ديوني' : 'مبلغ معزول'}</small></span>
           <span class="tx-amount ${b.accounts[a.id] < 0 ? 'neg' : ''}">${WR.money(b.accounts[a.id])}</span></button>`).join('')}</div>
         ${unified ? '</details>' : ''}</section>
 
