@@ -36,7 +36,7 @@ const ASSETS = [
   './neo-finance.css?v=3.2.0',
   './ui-polish.css?v=3.2.13',
   './dabburha-theme.css?v=1.3.2',
-  './splash.css?v=1.6.0',
+  './splash.css?v=1.7.0',
   './motion-beta.css?v=1.0.0',
   './financial-control.css?v=1.16.0',
   './notifications.css?v=1.17.2',
@@ -69,7 +69,7 @@ const ASSETS = [
 
   // App
   './src/app/version.js',
-  './src/app/splash.js?v=1.6.0',
+  './src/app/splash.js?v=1.7.0',
   './src/app/icons.js?v=3.0.5',
   './src/app/ui.js?v=1.4.3',
   './src/app/store.js?v=3.2.0',
@@ -80,7 +80,7 @@ const ASSETS = [
   './src/app/section-shortcuts.js?v=1.5.13',
   './src/app/views/budget.js?v=1.5.13',
   './src/app/views/reports.js?v=1.7.7',
-  './src/app/views/settings.js?v=1.17.2',
+  './src/app/views/settings.js?v=1.19.0',
   './src/app/views/onboarding.js?v=3.2.4',
   './src/app/effects.js?v=1.4.2',
   './src/app/motion.js?v=1.16.0',

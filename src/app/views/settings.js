@@ -4,6 +4,9 @@
   const L = window.WRLedger, F = window.WRFormat;
   const acctIcon = a => a.id === 'card' ? 'card' : a.id === 'cash' ? 'cash' : 'wallet';
 
+  const SPLASH_FEEDBACK = 'dabburha-splash-feedback-v1';
+  const splashFeedback = () => { try { return localStorage.getItem(SPLASH_FEEDBACK) === '1'; } catch { return false; } };
+
   function render(app) {
     const s = app.state, set = s.settings, b = L.balances(s), hasTx = s.transactions.length > 0;
     const theme = WR.store.theme() || 'auto', legacy = WR.store.legacyRaw(), unified = L.unifiedWallet(s);
@@ -71,7 +74,10 @@
       <section class="card"><header class="card-head"><h2>الميزات التجريبية</h2></header>
         <label class="motion-beta-setting"><span><b>الانتقالات الحركية الجديدة — Beta</b><small>DABBIRHA — Motion Identity Beta 1.0</small></span>
           <input type="checkbox" role="switch" id="motionBetaToggle" ${WR.motionBeta?.enabled() ? 'checked' : ''}></label>
-        <p class="muted">اختيارية ومعطلة افتراضياً؛ لا تغيّر الحسابات أو النسخ الاحتياطية. تحترم تقليل الحركة في الجهاز.</p></section>
+        <p class="muted">اختيارية ومعطلة افتراضياً؛ لا تغيّر الحسابات أو النسخ الاحتياطية. تحترم تقليل الحركة في الجهاز.</p>
+        <label class="motion-beta-setting"><span><b>صوت واهتزاز شاشة البداية</b><small>نغمة قصيرة واهتزاز خفيف عند ظهور الشعار</small></span>
+          <input type="checkbox" role="switch" id="splashFeedbackToggle" ${splashFeedback() ? 'checked' : ''}></label>
+        <p class="muted">معطّل افتراضياً. قد يمنع المتصفح الصوت أو الاهتزاز عند فتح التطبيق قبل أي لمسة، والاهتزاز غير مدعوم في آيفون.</p></section>
       <section class="card"><header class="card-head"><h2>بياناتك</h2></header>
         <p class="muted">نزّل نسخة احتياطية كل أسبوع واحفظها خارج الجوال. الاستعادة تستبدل كل البيانات الحالية.</p>
         <div class="btn-row"><button type="button" class="btn primary" data-action="backup">${WR.icon('download')}نسخة احتياطية</button>
@@ -89,6 +95,11 @@
     beta?.addEventListener('change', () => {
       const persisted = WR.motionBeta?.setEnabled(beta.checked);
       if (persisted === false) WR.toast('تعذر حفظ تفضيل الحركة؛ يعمل لهذه الجلسة فقط.', {tone:'warn'});
+    });
+    const feedback = root.querySelector('#splashFeedbackToggle');
+    feedback?.addEventListener('change', () => {
+      try { localStorage.setItem(SPLASH_FEEDBACK, feedback.checked ? '1' : '0'); }
+      catch { WR.toast('تعذر حفظ التفضيل على هذا الجهاز.', {tone:'warn'}); }
     });
     root.querySelector('#generalForm').onsubmit = e => {
       e.preventDefault();

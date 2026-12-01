@@ -42,7 +42,12 @@
 #splash.play .fc-name i:nth-child(2){animation-delay:2.32s,2.87s}
 #splash.play .fc-name i:nth-child(3){animation-delay:2.44s,2.99s}
 #splash.play .fc-version{animation:fcGlowIn .4s 2.8s ease-out forwards}
-#splash.is-leaving{animation:fcLeave .25s ease-out forwards;pointer-events:none}
+#splash .fc-rule{position:relative}
+#splash .fc-rule::after{content:"";position:absolute;top:-1px;left:100%;width:56px;height:3px;border-radius:3px;background-color:#fff3d6;background:linear-gradient(90deg,transparent,#fff3d6,transparent)!important;opacity:0}
+#splash.play .fc-rule::after{animation:fcSpark 1.6s 2.15s cubic-bezier(.45,0,.55,1) infinite}
+#splash.quick .fc-rule,#splash.quick .fc-credit{display:none}
+#splash.is-leaving{animation:fcLeave .5s .05s ease-in forwards;pointer-events:none}
+#splash.is-leaving .fc-stage{animation:fcStageOut .45s cubic-bezier(.55,0,.75,.3) forwards}
 @keyframes fcDraw{to{stroke-dashoffset:0}}
 @keyframes fcFill{to{fill-opacity:1;stroke-width:0}}
 @keyframes fcSlide{to{opacity:1;transform:none}}
@@ -59,5 +64,7 @@
 @keyframes fcGlowIn{to{opacity:1}}
 @keyframes fcPulse{0%,100%{opacity:1;transform:translateX(-50%) scale(1)}50%{opacity:.65;transform:translateX(-50%) scale(1.08)}}
 @keyframes fcLeave{to{opacity:0;visibility:hidden}}
+@keyframes fcStageOut{to{opacity:0;transform:translateY(-28px) scale(.93)}}
+@keyframes fcSpark{0%{left:100%;opacity:0}15%{opacity:1}85%{opacity:1}100%{left:-56px;opacity:0}}
 @media(max-height:600px){#splash .fc-stage{padding:8px}#splash .fc-logo{width:min(24vh,125px)}#splash .fc-title{font-size:clamp(32px,9vh,64px);margin-top:8px}#splash .fc-tag{font-size:17px}#splash .fc-rule{margin:12px auto 8px}#splash .fc-credit{font-size:12px}}
-@media(prefers-reduced-motion:reduce){#splash,#splash *{animation:none!important}#splash .fc-mark{fill-opacity:1;stroke-width:0}#splash .fc-bar,#splash .fc-dot,#splash .fc-title,#splash .fc-tag span,#splash .fc-credit,#splash .fc-credit i,#splash .fc-version,#splash .fc-rule{opacity:1!important;transform:none!important;clip-path:none!important;filter:none!important}}
+@media(prefers-reduced-motion:reduce){#splash .fc-rule::after{display:none}#splash,#splash *{animation:none!important}#splash .fc-mark{fill-opacity:1;stroke-width:0}#splash .fc-bar,#splash .fc-dot,#splash .fc-title,#splash .fc-tag span,#splash .fc-credit,#splash .fc-credit i,#splash .fc-version,#splash .fc-rule{opacity:1!important;transform:none!important;clip-path:none!important;filter:none!important}}
