@@ -2,7 +2,7 @@
 @font-face{font-family:"Noto Sans Arabic Splash";src:url("./fonts/financial-control/NotoSansArabic.ttf") format("truetype");font-weight:100 900;font-stretch:normal;font-display:swap}
 #splash.fc-launch{--w:#f3eefb;--g:#ffc04d;position:fixed;inset:0;z-index:9999;display:grid;place-items:center;overflow:hidden;cursor:pointer;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);background:linear-gradient(160deg,#110f1a 0%,#221a2f 35%,#2e2140 65%,#46335f 100%)!important;color:var(--w);font-family:"Noto Sans Arabic Splash","IBM Plex Sans Arabic",Tahoma,sans-serif;-webkit-tap-highlight-color:transparent}
 #splash .fc-stage{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding:24px;width:100%;min-width:0}
-#splash .fc-glow{position:absolute;top:2%;left:50%;width:min(80vw,420px);aspect-ratio:1;transform:translateX(-50%);background:radial-gradient(circle,rgba(255,192,77,.16) 0%,rgba(160,110,230,.10) 40%,transparent 70%)!important;filter:blur(10px)!important;opacity:0;pointer-events:none}
+#splash .fc-glow{position:absolute;top:2%;left:50%;width:min(80vw,420px);aspect-ratio:1;transform:translateX(-50%);background:radial-gradient(circle,rgba(255,192,77,.16) 0%,rgba(160,110,230,.10) 40%,transparent 70%)!important;filter:blur(10px)!important;opacity:.55;pointer-events:none}
 #splash .fc-logo{width:clamp(150px,26vh,250px);max-width:70vw;height:auto;overflow:visible;position:relative}
 #splash .fc-title{margin:clamp(18px,4vh,40px) 0 0;font-family:inherit!important;font-weight:800;font-size:clamp(64px,10vh,104px);line-height:1.15;color:var(--w);clip-path:inset(0 0 0 100%);filter:blur(8px)!important;opacity:0}
 #splash .fc-y{color:var(--g)}
@@ -16,10 +16,10 @@
 #splash .fc-name i{opacity:0;transform:translateY(18px) scale(.9);color:var(--g);background:linear-gradient(100deg,var(--g) 0%,var(--g) 32%,#fffaf0 50%,var(--g) 68%,var(--g) 100%)!important;background-size:300% 100%!important;background-position:100% 0;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent}
 #splash .fc-version{opacity:0}
 #splash .fc-version{font-family:system-ui,sans-serif;font-size:.9em;font-weight:400;color:var(--w);letter-spacing:.02em;font-variant-numeric:tabular-nums}
-#splash .fc-mark{fill:var(--w);fill-opacity:0;stroke:var(--w);stroke-width:3;stroke-linejoin:round;stroke-dasharray:1100;stroke-dashoffset:1100}
+#splash .fc-mark{fill:var(--w);fill-opacity:.12;stroke:var(--w);stroke-width:3;stroke-linejoin:round;stroke-dasharray:1100;stroke-dashoffset:1100}
 #splash .fc-bar{fill:var(--g);opacity:0;transform:translateX(-70px);transform-box:fill-box}
 #splash .fc-dot{fill:var(--g);opacity:0;transform-box:fill-box;transform-origin:center;transform:translateY(-120px) rotate(-180deg) scale(.3)}
-#splash.play .fc-glow{animation:fcGlowIn 0.602s 0.086s ease-out forwards,fcPulse 1.72s 0.688s ease-in-out infinite}
+#splash.play .fc-glow{animation:fcGlowUp 0.602s 0.086s ease-out forwards,fcPulse 1.72s 0.688s ease-in-out infinite}
 #splash.play .fc-mark{animation:fcDraw 0.516s 0.108s cubic-bezier(.65,0,.35,1) forwards,fcFill 0.215s 0.473s ease-out forwards}
 #splash.play .fc-bar{animation:fcSlide 0.301s 0.581s cubic-bezier(.34,1.56,.64,1) forwards}
 #splash.play .fc-dot{animation:fcDrop 0.387s 0.753s cubic-bezier(.34,1.4,.64,1) forwards}
@@ -62,9 +62,10 @@
 @keyframes fcName{0%{opacity:0;transform:translateY(18px) scale(.9)}60%{opacity:1}to{opacity:1;transform:none}}
 @keyframes fcRoleGlow{0%,100%{color:rgba(243,238,251,.72)}50%{color:rgba(243,238,251,.95)}}
 @keyframes fcGlowIn{to{opacity:1}}
+@keyframes fcGlowUp{from{opacity:.55}to{opacity:1}}
 @keyframes fcPulse{0%,100%{opacity:1;transform:translateX(-50%) scale(1)}50%{opacity:.65;transform:translateX(-50%) scale(1.08)}}
 @keyframes fcLeave{to{opacity:0;visibility:hidden}}
 @keyframes fcStageOut{to{opacity:0;transform:translateY(-28px) scale(.93)}}
 @keyframes fcSpark{0%{left:100%;opacity:0}15%{opacity:1}85%{opacity:1}100%{left:-56px;opacity:0}}
-@media(max-height:600px){#splash .fc-stage{padding:8px}#splash .fc-logo{width:min(24vh,125px)}#splash .fc-title{font-size:clamp(32px,9vh,64px);margin-top:8px}#splash .fc-tag{font-size:17px}#splash .fc-rule{margin:12px auto 8px}#splash .fc-credit{font-size:12px}}
+@media(max-height:600px){#splash .fc-stage{padding:8px}#splash .fc-logo{width:min(24vh,125px)}#splash .fc-title{font-size:clamp(32px,9vh,64px);margin-top:8px}#splash .fc-tag{font-size:17px}#splash .fc-rule{margin:12px auto 8px}#splash .fc-credit{font-size:14px}#splash .fc-version{font-size:.95em}}
 @media(prefers-reduced-motion:reduce){#splash .fc-rule::after{display:none}#splash,#splash *{animation:none!important}#splash .fc-mark{fill-opacity:1;stroke-width:0}#splash .fc-bar,#splash .fc-dot,#splash .fc-title,#splash .fc-tag span,#splash .fc-credit,#splash .fc-credit i,#splash .fc-version,#splash .fc-rule{opacity:1!important;transform:none!important;clip-path:none!important;filter:none!important}}

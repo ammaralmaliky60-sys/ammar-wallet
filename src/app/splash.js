@@ -42,11 +42,11 @@
   splash.addEventListener('click',leave);
   document.addEventListener('keydown',onKey);
   const font=document.fonts?Promise.all([document.fonts.load('800 72px "Noto Sans Arabic Splash"','دبّرها'),document.fonts.load('400 20px "Noto Sans Arabic Splash"','كل دينار إله حساب')]):Promise.resolve();
-  Promise.race([font,new Promise(r=>setTimeout(r,200))]).catch(()=>{}).then(()=>{
+  Promise.race([font,new Promise(r=>setTimeout(r,120))]).catch(()=>{}).then(()=>{
     if(done)return;
     splash.classList.add('play');
     if(!quick)put(DAY_KEY,today);
     if(feedback&&!reduced)feedbackTimer=setTimeout(chime,1050);
-    timer=setTimeout(leave,reduced?0:quick?2100:4200);
+    timer=setTimeout(leave,reduced?0:quick?2600:3900);
   });
 })();
