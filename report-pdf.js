@@ -143,15 +143,17 @@ function summary(ctx,data){
   // Opening balance above the two period-flow tiles.
   const tiles=[
     ['رصيد بداية الفترة',data.stats.opening||'0','#F5EFFF'],
-    ['الدخل',data.stats.income,'#8FE3BC'],
-    ['المصروف',data.stats.expenses,'#FFB0A9']
+    ['الدخل',data.stats.income,'#8FE3BC',data.stats.incomeNote],
+    ['المصروف',data.stats.expenses,'#FFB0A9',data.stats.expensesNote]
   ];
   const gx=x+28,gy=y+28,tw=(w*.5-28-14)/2,th=(h-56-14)/2;
-  tiles.forEach(([label,value,color],i)=>{
+  tiles.forEach(([label,value,color,note],i)=>{
     const width=i===0?tw*2+14:tw;
     const tx=gx+(i===1?tw+14:0),ty=gy+(i===0?0:th+14);
     rounded(ctx,tx,ty,width,th,16,'rgba(16,14,24,.32)','rgba(245,239,255,.10)');
     rtl(ctx,label,tx+width-20,ty+30,15,'#C9BCDD',500,width-40);
+    // Debt money shown apart from the living total (a repayment or a received loan).
+    if(note)rtl(ctx,note,tx+width*.52,ty+30,12,'#E4D9F2',500,width*.52-20);
     num(ctx,value,tx+width-20,ty+th-30,26,fmt(value)==='—'?'#8E82A3':color,700,width-40);
   });
 }

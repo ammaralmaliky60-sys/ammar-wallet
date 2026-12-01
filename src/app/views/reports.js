@@ -32,13 +32,20 @@
     const range = rangeFor(state, key, f, basePeriod), list = scopedList(state, key, f, basePeriod);
     const sum = type => list.filter(t => t.type === type).reduce((total, t) => total + t.amount, 0);
     const income = sum('income'), expense = sum('expense'), spentBy = new Map(), selected = new Set(f.categories);
-    for (const t of list) if (t.type === 'expense') spentBy.set(t.categoryId, (spentBy.get(t.categoryId) || 0) + t.amount);
+    // Debt repayments stay out of living expense unless their category is picked explicitly.
+    const apart = t => t.debtId !== undefined && !selected.has(t.categoryId);
+    const { debtPaid: allDebtPaid, loans } = L.debtFlows(list);
+    const debtPaid = list.filter(t => t.type === 'expense' && apart(t)).reduce((n, t) => n + t.amount, 0);
+    const living = expense - debtPaid, ownIncome = income - loans;
+    for (const t of list) if (t.type === 'expense' && !apart(t)) spentBy.set(t.categoryId, (spentBy.get(t.categoryId) || 0) + t.amount);
     const categories = state.categories.filter(c => (selected.size ? selected.has(c.id) : !c.archived || spentBy.has(c.id))).map(c => {
       const spent = spentBy.get(c.id) || 0;
       return { id: c.id, name: c.name, icon: c.icon, color: c.color, archived: c.archived, budget: c.budget, spent,
-        remaining: c.budget - spent, share: expense ? spent / expense : 0, level: L.budgetLevel(spent, c.budget) };
+        remaining: c.budget - spent, share: living ? spent / living : 0, level: L.budgetLevel(spent, c.budget) };
     });
+    const outflow = living + debtPaid;
     return { period: range.period, from: range.from, to: range.to, list, income, expense, net: income - expense,
+      living, ownIncome, debtPaid, loans, allDebtPaid, overBy: Math.max(0, outflow - ownIncome), overByDebt: living <= ownIncome && outflow > ownIncome,
       categories, ranked: categories.filter(c => c.spent).sort((a, b) => b.spent - a.spent) };
   }
 
@@ -124,7 +131,7 @@
     const usedCategories = new Set(L.transactionsIn(s, key).filter(t => t.type === 'expense').map(t => t.categoryId));
     const categories = s.categories.filter(c => usedCategories.has(c.id) || selected.has(c.id) || !c.archived);
     const filtered = selected.size || f.from !== period.start || f.to !== period.end;
-    const spendingNotice = selected.size ? '' : !m.income ? 'بعدك ما سجّلت دخل' : m.expense > m.income ? (key === app.currentKey() ? 'صرفك زايد هالشهر!' : 'صرفك زايد بهالشهر!') : '';
+    const spendingNotice = selected.size ? '' : !m.income ? 'بعدك ما سجّلت دخل' : m.overBy ? (m.overByDebt ? 'تجاوزت دخلك بسبب سداد الديون' : key === app.currentKey() ? 'صرفك زايد هالشهر!' : 'صرفك زايد بهالشهر!') : '';
     const spendingTone = !m.income ? 'muted' : 'over';
     const view = app.reportView || 'categories';
     const tabs = `<nav class="report-tabs rp-tabs" aria-label="أنواع التقارير">
@@ -145,7 +152,7 @@
         </div>`}
         <p class="rp-status" role="status">${WR.icon('calendar')}<span><bdi>${f.from}</bdi> — <bdi>${f.to}</bdi></span>${view === 'extra' ? '' : '<span class="rp-dot"></span><span>' + m.list.length + ' ' + (m.list.length === 1 ? 'حركة' : 'حركات') + '</span>'}</p>
       </section>`;
-    const spentShare = m.income ? Math.round(m.expense / m.income * 100) : 0;
+    const spentShare = m.ownIncome ? Math.round(m.living / m.ownIncome * 100) : 0;
     // Match the live home wallet exactly, including exclusion of reserved money in unified mode.
     const balances = L.balances(s), unified = L.unifiedWallet(s);
     const { available } = L.walletTotals(s, balances);
@@ -158,16 +165,17 @@
         <p class="rp-big">${selected.size ? WR.money(m.expense) : WR.money(walletNow)}</p>
         <p class="rp-meter-label"><span>${selected.size ? selectionLabel : 'الرصيد الحالي حسب سجلاتك — لا يتغير بتصفية الفترة'}</span></p>
         ${spendingNotice ? `<p class="net-note"><span class="pill" data-tone="${spendingTone}">${WR.icon(!m.income ? 'clock' : 'alert')}${spendingNotice}</span></p>` : ''}
-        ${!selected.size && m.income ? `<div class="rp-meter" role="img" aria-label="صرفت ${spentShare}% من الدخل"><i style="width:${Math.min(100, spentShare)}%"${spentShare > 100 ? ' data-over' : ''}></i></div>
-        <p class="rp-meter-label"><span>صرفت <b dir="ltr">${spentShare}%</b> من الدخل</span></p>` : ''}
+        ${!selected.size && m.ownIncome ? `<div class="rp-meter" role="img" aria-label="صرفت ${spentShare}% من الدخل"><i style="width:${Math.min(100, spentShare)}%"${spentShare > 100 ? ' data-over' : ''}></i></div>
+        <p class="rp-meter-label"><span>صرفت <b dir="ltr">${spentShare}%</b> من الدخل على المعيشة</span></p>` : ''}
         <div class="rp-stats">
-          ${selected.size ? `<div class="rp-stat" data-kind="net"><span>${WR.icon('wallet')}${walletLabel} · الرصيد الحالي</span><b>${WR.money(walletNow)}</b></div>` : `<div class="rp-stat" data-kind="income"><span>${WR.icon('income')}دخل الفترة</span><b>${WR.money(m.income)}</b></div>
-          <div class="rp-stat" data-kind="expense"><span>${WR.icon('expense')}مصروف الفترة</span><b>${WR.money(m.expense)}</b></div>`}
+          ${selected.size ? `<div class="rp-stat" data-kind="net"><span>${WR.icon('wallet')}${walletLabel} · الرصيد الحالي</span><b>${WR.money(walletNow)}</b></div>` : `<div class="rp-stat" data-kind="income"><span>${WR.icon('income')}دخل الفترة</span><b>${WR.money(m.ownIncome)}</b></div>
+          <div class="rp-stat" data-kind="expense"><span>${WR.icon('expense')}مصروف المعيشة</span><b>${WR.money(m.living)}</b></div>`}
         </div>
+        ${selected.size ? '' : WR.debtFlowLine(m)}
       </section>`;
     const strip = m.ranked.length ? `<div class="rp-strip" aria-hidden="true">${m.ranked.map(c => `<i style="--c:${c.color};flex-grow:${Math.max(1, Math.round(c.share * 1000))}"></i>`).join('')}</div>` : '';
-    const categoryReport = `<section class="card rp-card rp-breakdown" id="report-spending-analysis"><header class="rp-card-head"><div><h2>توزيع المصروف</h2><p>${m.ranked.length ? m.ranked.length + ' ' + (m.ranked.length === 1 ? 'فئة' : 'فئات') + ' · اضغط على أي فئة لعرض حركاتها.' : 'حسب الفئة'}</p></div><span class="rp-total">${WR.money(m.expense)}</span></header>
-        ${m.ranked.length ? strip + '<div class="rp-bars">' + WR.categoryBars(m.ranked, m.expense) + '</div>' : WR.empty('pie', 'لا يوجد مصروف في هذا الشهر', 'عند تسجيل مصروف يظهر هنا توزيعه على الفئات.')}</section>`;
+    const categoryReport = `<section class="card rp-card rp-breakdown" id="report-spending-analysis"><header class="rp-card-head"><div><h2>توزيع المصروف</h2><p>${m.ranked.length ? m.ranked.length + ' ' + (m.ranked.length === 1 ? 'فئة' : 'فئات') + ' · اضغط على أي فئة لعرض حركاتها.' : 'حسب الفئة'}</p></div><span class="rp-total">${WR.money(m.living)}</span></header>
+        ${m.ranked.length ? strip + '<div class="rp-bars">' + WR.categoryBars(m.ranked, m.living) + '</div>' : m.debtPaid ? '' : WR.empty('pie', 'لا يوجد مصروف في هذا الشهر', 'عند تسجيل مصروف يظهر هنا توزيعه على الفئات.')}${WR.debtBar(m.debtPaid)}</section>`;
     const content = view === 'extra' ? filterCard + extraIncomeCard(extraIncome) : view === 'closing' ? closedMonthCard(app) : summaryCard + filterCard + categoryReport;
     return WR.pageHead('التقارير', 'خلاصة شهرك بالأرقام: الدخل، المصروف، والفئات.',
       view === 'closing' ? '' : '<button type="button" class="btn primary" data-action="export-pdf">' + WR.icon('download') + 'تصدير PDF</button>') +
@@ -185,13 +193,14 @@
     const categoryOnly = !extraOnly && f.categories.length > 0;
     const scoped = categoryOnly || extraOnly;
     const list = (extraOnly ? extraIncome.groups.flatMap(g => g.transactions) : m.list).slice().sort((a, b) => a.date.localeCompare(b.date));
-    const income = extraOnly ? extraIncome.total : m.income;
-    const expense = extraOnly ? 0 : m.expense;
+    const income = extraOnly ? extraIncome.total : m.ownIncome;
+    const expense = extraOnly ? 0 : m.living;
     const scopeLabel = extraOnly ? 'الدخل الإضافي' : categoryOnly ? 'الفئات المختارة: ' + m.categories.map(c => c.name).join('، ') : 'جميع الحركات';
     const data = {
       period: key, from: m.from, to: m.to, ownerName: s.settings.name || '',
       currency: WR.cur().unit, brand: 'دبّرها', scopeLabel, scoped, extraOnly, categoryOnly,
       stats: { incomeValue: income, expenseValue: expense, opening: scoped ? '—' : WR.fmt(L.balances(s, F.addDays(m.from, -1)).total), income: categoryOnly ? '—' : WR.fmt(income), expenses: extraOnly ? '—' : WR.fmt(expense),
+        incomeNote: !scoped && m.loans ? '+ قروض ' + WR.fmt(m.loans) : '', expensesNote: !extraOnly && m.debtPaid ? '+ سداد ديون ' + WR.fmt(m.debtPaid) : '',
         net: scoped ? '—' : WR.fmt(m.net), total: scoped ? WR.fmt(extraOnly ? income : expense) : WR.fmt(L.balances(s, m.to).total), count: String(list.length) },
       incomeSources: (extraOnly ? extraIncome.groups : incomeSources).map(({ name, amount }) => ({ name, amount: WR.fmt(amount) })),
       extraIncomeTotal: WR.moneyText(extraIncome.total),
@@ -209,11 +218,11 @@
   function compareMonths() {
     const app=WR.app,s=app.state,key=app.monthKey,today=app.today();
     const months=L.trend(s,key,3);
-    const last=months.at(-1),previous=months.at(-2),delta=last.expense-previous.expense;
+    const last=months.at(-1),previous=months.at(-2),delta=last.living-previous.living;
     const body='<p class="muted">مقارنة إجمالي الحركات في ثلاثة أشهر مالية تنتهي بالشهر المحدد، دون تصفية الفئات أو الأيام. الشهر الجاري قد يكون غير مكتمل.</p><div class="shortcut-comparison">'+months.map(m=>{
       const title=F.periodTitle(m.key,s.settings.monthStartDay,s.settings.digits);
       const count=L.transactionsIn(s,m.key).length;
-      return '<div class="shortcut-data-row"><b>'+WR.safe(title)+(m.key===L.currentKey(s,today)?' · حتى اليوم':'')+'</b><span>الدخل '+WR.money(m.income)+'</span><span>المصروف '+WR.money(m.expense)+'</span>'+(!count?'<small class="muted">لا توجد حركات مسجلة</small>':'')+'</div>';
+      return '<div class="shortcut-data-row"><b>'+WR.safe(title)+(m.key===L.currentKey(s,today)?' · حتى اليوم':'')+'</b><span>الدخل '+WR.money(m.ownIncome)+'</span><span>المعيشة '+WR.money(m.living)+'</span>'+(m.debtPaid?'<span>سداد ديون '+WR.money(m.debtPaid)+'</span>':'')+(!count?'<small class="muted">لا توجد حركات مسجلة</small>':'')+'</div>';
     }).join('')+'</div><p class="muted">تغير الصرف عن الشهر السابق: '+(delta>0?'زيادة ':delta<0?'انخفاض ':'بدون تغير ')+WR.money(Math.abs(delta))+'</p>';
     WR.sheet({title:'مقارنة الأشهر',body,wide:true});
   }

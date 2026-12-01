@@ -382,18 +382,32 @@
     if (spent > budget) return 'over';
     return spent / budget >= 0.8 ? 'warn' : 'ok';
   }
+  /** Repayments (expenses linked to a debt) and received loans (income linked to a debt) in a list. */
+  function debtFlows(list) {
+    let debtPaid = 0, loans = 0;
+    for (const t of list) {
+      if (t.debtId === undefined) continue;
+      if (t.type === 'expense') debtPaid += t.amount;
+      else if (t.type === 'income') loans += t.amount;
+    }
+    return { debtPaid, loans };
+  }
   function monthSummary(state, key, { today = F.today() } = {}) {
     const period = F.periodByKey(key, startDay(state)), list = transactionsIn(state, key);
     const sum = type => list.filter(t => t.type === type).reduce((n, t) => n + t.amount, 0);
     const income = sum('income'), expense = sum('expense');
+    // Debt money is shown apart: a repayment is not living expense, a received loan is not earned income.
+    // `income`, `expense` and `net` stay the real cash totals; balances are never affected.
+    const { debtPaid, loans } = debtFlows(list);
+    const living = expense - debtPaid, ownIncome = income - loans;
     const spentBy = new Map();
-    for (const t of list) if (t.type === 'expense') spentBy.set(t.categoryId, (spentBy.get(t.categoryId) || 0) + t.amount);
+    for (const t of list) if (t.type === 'expense' && t.debtId === undefined) spentBy.set(t.categoryId, (spentBy.get(t.categoryId) || 0) + t.amount);
     const categories = state.categories
       .filter(c => !c.archived || spentBy.has(c.id))
       .map(c => {
         const spent = spentBy.get(c.id) || 0;
         return { id: c.id, name: c.name, icon: c.icon, color: c.color, archived: c.archived, budget: c.budget, spent,
-          remaining: c.budget - spent, share: expense ? spent / expense : 0, level: budgetLevel(spent, c.budget) };
+          remaining: c.budget - spent, share: living ? spent / living : 0, level: budgetLevel(spent, c.budget) };
       });
     const budgetTotal = categories.reduce((n, c) => n + c.budget, 0);
     const budgetedSpent = categories.filter(c => c.budget).reduce((n, c) => n + c.spent, 0);
@@ -403,6 +417,8 @@
     const remainingBudget = Math.max(0, budgetTotal - budgetedSpent);
     return {
       period, income, expense, net: income - expense, count: list.length,
+      living, ownIncome, debtPaid, loans, overBy: Math.max(0, living + debtPaid - ownIncome),
+      overByDebt: living <= ownIncome && living + debtPaid > ownIncome,
       categories, ranked: categories.filter(c => c.spent).sort((a, b) => b.spent - a.spent),
       budgetTotal, budgetedSpent, remainingBudget,
       pace: { elapsed: Math.round(elapsedDays / period.days * 100), used: budgetTotal ? Math.round(budgetedSpent / budgetTotal * 100) : 0,
@@ -583,15 +599,17 @@
     const out = [];
     for (let i = months - 1; i >= 0; i--) {
       const k = F.shiftKey(key, -i), list = transactionsIn(state, k);
-      out.push({ key: k, income: list.filter(t => t.type === 'income').reduce((n, t) => n + t.amount, 0),
-        expense: list.filter(t => t.type === 'expense').reduce((n, t) => n + t.amount, 0) });
+      const income = list.filter(t => t.type === 'income').reduce((n, t) => n + t.amount, 0);
+      const expense = list.filter(t => t.type === 'expense').reduce((n, t) => n + t.amount, 0);
+      const { debtPaid, loans } = debtFlows(list);
+      out.push({ key: k, income, expense, living: expense - debtPaid, ownIncome: income - loans, debtPaid, loans });
     }
     return out;
   }
   function dailyExpense(state, key) {
     const p = F.periodByKey(key, startDay(state)), days = [];
     for (let i = 0; i < p.days; i++) days.push({ date: F.addDays(p.start, i), amount: 0 });
-    for (const t of transactionsIn(state, key)) if (t.type === 'expense') days[F.daysBetween(p.start, t.date)].amount += t.amount;
+    for (const t of transactionsIn(state, key)) if (t.type === 'expense' && t.debtId === undefined) days[F.daysBetween(p.start, t.date)].amount += t.amount;
     return days;
   }
   /** Category changes against the previous month (only categories with spending in either month). */
@@ -606,6 +624,6 @@
     addTransaction, updateTransaction, removeTransaction, saveCategory, saveAccount, saveIncomeSource,
     removeCategory, removeIncomeSource, removeAccount, updateSettings,
     unifiedWallet, ensureWallet, walletTotals, moveReserve, balances, currentKey, transactionsIn, reserves, sortNewest,
-    rollMonths, pendingClosing, closeMonth, setMonthOpen, monthSummary, incomeStatus, incomeBySource, additionalIncome, resolveIncomeSource, incomeSourceName,
+    debtFlows, rollMonths, pendingClosing, closeMonth, setMonthOpen, monthSummary, incomeStatus, incomeBySource, additionalIncome, resolveIncomeSource, incomeSourceName,
     SPOUSE_INCOME_NAME, isSpouseIncomeName, incomeEntryChoices, ensureIncomeEntrySource, monthlyIncomeSources, reminders, trend, dailyExpense, compare, budgetLevel, previousBudgetPlan, applyBudgetPlan, exceededBudgetRows };
 });

@@ -260,3 +260,16 @@ body[data-theme="dark"] .debt-fills button, body[data-theme="dark"] .debt-people
 .debt-flow-arrow .ic { width: 20px; height: 20px; }
 body[data-theme="dark"] .debt-flow > div { background: #2c2638; border-color: #42394e; }
 body[data-theme="dark"] .debt-flow [data-side="to"] { border-color: #FFC04D; background: #ffc65a18; }
+
+/* Debt money shown apart from living expense (home hero, reports, «where did it go»). */
+.debt-flow-line { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
+.debt-flow-line a { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 5px 12px; border-radius: 999px; text-decoration: none;
+  background: var(--pace-ok-bg); color: var(--pace-ok); border: 1px solid color-mix(in srgb, var(--pace-ok) 35%, transparent); font-size: 13px; }
+.debt-flow-line a span { display: inline-flex; align-items: center; gap: 5px; }
+.debt-flow-line a .ic { width: 15px; height: 15px; }
+.debt-flow-line a b { font-weight: 700; }
+.hero .debt-flow-line a { background: #56C5961F; color: #9BEACB; border-color: #56C59655; }
+.bar-row.debt-bar { text-decoration: none; color: inherit; margin-top: 4px; padding-top: 10px; border-top: 1px dashed var(--divider); }
+.bar-row.debt-bar .bar-name i { color: var(--pace-ok); }
+.bar-row.debt-bar .bar-name small { color: var(--text-muted); font-size: 11.5px; font-weight: 500; margin-inline-start: 4px; }
+.bar-row.debt-bar .bar-value { color: var(--pace-ok); }

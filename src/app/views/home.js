@@ -47,6 +47,11 @@
       <span class="bar-track"><span class="bar-fill" style="width:${Math.max(2, Math.round(c.spent / max * 100))}%"></span></span></button>`).join('');
   };
 
+  /** Debt money kept apart from living expense and earned income, but always visible. */
+  WR.debtFlowLine = m => m.debtPaid || m.loans ? `<p class="debt-flow-line">${m.debtPaid ? `<a href="#debts"><span>${WR.icon('check')}سددت ديون</span><b>${WR.money(m.debtPaid)}</b></a>` : ''}${m.loans ? `<a href="#debts"><span>${WR.icon('income')}استلمت قروض</span><b>${WR.money(m.loans)}</b></a>` : ''}</p>` : '';
+  WR.debtBar = amount => amount ? `<a href="#debts" class="bar-row debt-bar" aria-label="${WR.safe('سداد ديون: ' + WR.moneyText(amount) + '، خارج مصروف المعيشة')}">
+      <span class="bar-head"><span class="bar-name"><i>${WR.icon('check')}</i>سداد ديون <small>خارج مصروف المعيشة</small></span><span class="bar-value">${WR.money(amount)}</span></span></a>` : '';
+
   function additionalIncomeRows(state, key) {
     const { total, groups } = L.additionalIncome(state, key);
     const rows = groups.map(({ name, amount, transactions }) => `<details class="extra-source"${key && name === 'دخل آخر' ? ' open' : ''}>
@@ -85,12 +90,13 @@
         <h2>صرفت ${isCurrent ? 'هذا الشهر' : 'في هذا الشهر'}</h2>
         <span class="hero-icon" aria-hidden="true">${WR.icon('wallet')}</span>
       </header>
-      <strong class="hero-amount">${WR.money(m.expense)}</strong>
+      <strong class="hero-amount">${WR.money(m.living)}</strong>
       <div class="hero-split">
-        <span><small>الدخل</small><b>${WR.money(m.income)}</b></span>
-        ${m.income ? `<span><small>${m.net >= 0 ? 'المتاح بعد المصروف' : (isCurrent ? 'صرفك زايد هالشهر!' : 'صرفك زايد بهالشهر!')}</small><b class="${m.net < 0 ? 'neg' : ''}">${WR.money(m.net >= 0 ? (unified ? available : m.net) : Math.abs(m.net))}</b></span>`
+        <span><small>الدخل</small><b>${WR.money(m.ownIncome)}</b></span>
+        ${m.income ? `<span><small>${!m.overBy ? 'المتاح بعد المصروف' : m.overByDebt ? 'تجاوزت دخلك بسبب سداد الديون' : (isCurrent ? 'صرفك زايد هالشهر!' : 'صرفك زايد بهالشهر!')}</small><b class="${m.overBy ? 'neg' : ''}">${WR.money(!m.overBy ? (unified ? available : m.net) : m.overBy)}</b></span>`
           : `<span><small>رصيدك الكلي الآن</small><b>${WR.money(b.total)}</b></span>`}
       </div>
+      ${WR.debtFlowLine(m)}
       ${m.budgetTotal ? `<div class="hero-budget">
         ${WR.progressRing(usedPct)}\n        <div class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${usedPct}" aria-label="نسبة المصروف من الميزانية"><i style="width:${usedPct}%" data-level="${m.pace.status}"></i></div>
         <p>استخدمت <b>${m.pace.used}%</b> من ميزانية ${WR.money(m.budgetTotal)}${isCurrent && m.pace.status !== 'over' ? ` · تقدر تصرف <b>${WR.money(m.pace.daily)}</b> يومياً` : ''}</p>
@@ -131,7 +137,8 @@
 
     const where = `<section class="card">
       <header class="card-head"><h2>وين راحت فلوسك؟</h2>${m.ranked.length > 5 ? '<a href="#reports" class="link">التقرير الكامل</a>' : ''}</header>
-      ${m.ranked.length ? WR.categoryBars(m.ranked, m.expense, { limit: 5 }) : WR.empty('pie', 'ما في مصروف بعد', 'كل مصروف تسجله يظهر هنا حسب فئته.')}
+      ${m.ranked.length ? WR.categoryBars(m.ranked, m.living, { limit: 5 }) : m.debtPaid ? '' : WR.empty('pie', 'ما في مصروف بعد', 'كل مصروف تسجله يظهر هنا حسب فئته.')}
+      ${WR.debtBar(m.debtPaid)}
     </section>`;
 
     const latest = `<section class="card">

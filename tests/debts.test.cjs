@@ -345,3 +345,39 @@ test('reminders: thresholds only, ready money and completion', () => {
   // Same day, same threshold → same id: the bell shows it once.
   assert.deepEqual(D.reminders(s, opts).map(i => i.id), items.map(i => i.id));
 });
+
+test('monthly summary keeps debt money apart from living expense and earned income, without changing any total', () => {
+  let s = base();
+  s = L.addTransaction(s, { type: 'expense', date: today, amount: 300000, accountId: 'card', categoryId: 'groceries' }, opts).state;
+  s = D.addDebt(s, { person: 'سيف', principal: 600000 }, { ...opts, id: 'old' }).state;
+  s = D.addDebt(s, { person: 'أخي', principal: 200000, origin: 'received', borrowedOn: today }, { ...opts, id: 'loan' }).state;
+  s = D.pay(s, 'old', { id: 'p', amount: 500000 }, opts);
+  const balances = L.balances(s);
+  const m = L.monthSummary(s, '2026-11', opts);
+  assert.equal(m.income, 1200000, 'raw cash totals are unchanged');
+  assert.equal(m.expense, 800000);
+  assert.equal(m.net, 400000);
+  assert.equal(m.ownIncome, 1000000, 'a received loan is not earned income');
+  assert.equal(m.loans, 200000);
+  assert.equal(m.living, 300000, 'a repayment is not living expense');
+  assert.equal(m.debtPaid, 500000);
+  assert.equal(m.living + m.debtPaid, m.expense, 'nothing disappears from the month');
+  assert.equal(m.overBy, 0);
+  assert.ok(!m.ranked.some(c => c.id === D.CATEGORY.id), 'repayments are not mixed with spending categories');
+  assert.equal(m.ranked[0].share, 1);
+  assert.deepEqual(L.balances(s), balances);
+  const t = L.trend(s, '2026-11', 1)[0];
+  assert.deepEqual([t.living, t.debtPaid, t.ownIncome, t.loans], [300000, 500000, 1000000, 200000]);
+});
+
+test('overspending caused only by repaying debts is reported as such', () => {
+  let s = base();
+  s = L.addTransaction(s, { type: 'expense', date: today, amount: 700000, accountId: 'card', categoryId: 'groceries' }, opts).state;
+  s = L.addTransaction(s, { type: 'income', date: '2026-10-20', amount: 500000, accountId: 'cash', note: 'من الشهر السابق' }, opts).state;
+  s = D.addDebt(s, { person: 'سيف', principal: 800000 }, { ...opts, id: 'old' }).state;
+  s = D.pay(s, 'old', { id: 'p', amount: 800000 }, opts);
+  const m = L.monthSummary(s, '2026-11', opts);
+  assert.equal(m.ownIncome, 1000000);
+  assert.equal(m.overBy, 500000);
+  assert.equal(m.overByDebt, true, 'living spending alone stayed within income');
+});
