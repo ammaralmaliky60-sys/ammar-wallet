@@ -255,7 +255,7 @@
         }
         const next = tx ? L.updateTransaction(current, tx.id, entry, { today }) : L.addTransaction(current, entry, { today }).state;
         const negative = warning(next, entry);
-        app.commit(next, message(entry, !!tx, negative), { tone: negative ? 'warn' : 'ok', toastPosition: tx ? 'bottom' : 'top-center' });
+        app.commit(next, message(entry, !!tx, negative), { tone: negative ? 'warn' : 'ok' });
         close();
       }
     });

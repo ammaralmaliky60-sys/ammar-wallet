@@ -451,6 +451,7 @@ body[data-page="home"] .page-head .page-actions:has(.month-countdown) .monthbar 
 #toast[data-layout="transaction"] .transaction-toast-warning { color: #ffb59f; font-size: 12px; font-weight: 500; }
 #toast[data-layout="transaction"][data-tone="warn"] .transaction-toast-icon,
 #toast[data-layout="transaction"][data-tone="error"] .transaction-toast-icon { background: #47332f; color: #ffae98; border-color: #80564d; }
+#toast[data-layout="transaction"][data-tone="info"] .transaction-toast-icon { background: #3d3322; color: #ffc65a; border-color: rgba(255,198,90,.28); }
 #toast[data-layout="transaction"] .toast-action {
   min-height: 44px; padding: 0 10px; border: 1px solid rgba(255,198,90,.32);
   border-radius: 11px; background: rgba(255,198,90,.07); color: #ffc65a;

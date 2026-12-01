@@ -75,7 +75,7 @@
         WR.store.save(s);
         WR.app.state = s; WR.app.monthKey = null;
         location.hash = 'home'; WR.render();
-        WR.toast('جاهز! سجّل أول مصروف من زر «سجّل».');
+        WR.toast('جاهز! سجّل أول مصروف من زر «سجّل».', { tone: 'info' });
       } catch (ex) { error.textContent = ex.message; error.hidden = false; }
     };
   }

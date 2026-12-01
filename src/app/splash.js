@@ -29,13 +29,18 @@
     let ctx;try{ctx=new AC();}catch{return;}
     const play=()=>{
       if(ctx.state!=='running'){ctx.close().catch(()=>{});return;}
-      const t=ctx.currentTime,out=ctx.createGain();out.gain.value=.12;out.connect(ctx.destination);
-      [[880,0],[1318.5,.09]].forEach(([f,at])=>{
-        const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=f;
-        g.gain.setValueAtTime(0,t+at);g.gain.linearRampToValueAtTime(1,t+at+.012);g.gain.exponentialRampToValueAtTime(.001,t+at+.38);
-        o.connect(g);g.connect(out);o.start(t+at);o.stop(t+at+.4);
+      // Soft marimba-like chime: two warm notes a fifth apart, each a sine with a quick mallet overtone, gently filtered.
+      const t=ctx.currentTime,out=ctx.createGain(),soft=ctx.createBiquadFilter();
+      soft.type='lowpass';soft.frequency.value=2600;out.gain.value=.09;
+      soft.connect(out);out.connect(ctx.destination);
+      [[659.25,0],[987.77,.13]].forEach(([f,at])=>{
+        [[f,1,.9],[f*4,.18,.12]].forEach(([freq,level,decay])=>{
+          const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=freq;
+          g.gain.setValueAtTime(0,t+at);g.gain.linearRampToValueAtTime(level,t+at+.008);g.gain.exponentialRampToValueAtTime(.0005,t+at+decay);
+          o.connect(g);g.connect(soft);o.start(t+at);o.stop(t+at+decay+.05);
+        });
       });
-      setTimeout(()=>ctx.close().catch(()=>{}),700);
+      setTimeout(()=>ctx.close().catch(()=>{}),1400);
     };
     ctx.state==='running'?play():ctx.resume().then(play,()=>ctx.close().catch(()=>{}));
   }

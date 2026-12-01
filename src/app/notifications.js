@@ -43,9 +43,21 @@
     badge.hidden=unread.length===0;
     badge.textContent=unread.length>99?'99+':String(unread.length);
     bell.setAttribute('aria-label',unread.length?'الإشعارات، '+unread.length+' جديدة':'الإشعارات');
-    banner.hidden=unread.length===0;
-    const content=unread.length?'<button type="button" class="notification-message" data-action="notifications">'+WR.icon('clock')+' '+WR.safe(unread[0].title)+(unread.length>1?' · '+(unread.length-1)+' أخرى':'')+'</button><button type="button" class="icon-btn" data-action="notifications-dismiss" aria-label="إخفاء التنبيهات الجديدة">'+WR.icon('close')+'</button>':'';
-    if(banner.innerHTML!==content)banner.innerHTML=content;
+    // New reminders appear in the same floating card as every other notice, once per session; the bell keeps them.
+    banner.hidden=true;
+    const fresh=unread.filter(x=>!announced.has(x.id));
+    if(fresh.length){fresh.forEach(x=>announced.add(x.id));pending.push(...fresh);clearTimeout(announceTimer);announceTimer=setTimeout(()=>announce(unread.length),700);}
+  }
+  const announced=new Set();
+  let announceTimer=null, pending=[];
+  function announce(total){
+    clearTimeout(announceTimer);
+    // Never cover a notice that is already showing (e.g. a new transaction with its undo button).
+    if(WR.toastVisible?.()||document.getElementById('splash')){announceTimer=setTimeout(()=>announce(total),1200);return;}
+    const first=pending[0];pending=[];
+    if(!first)return;
+    const others=total-1;
+    WR.toast(first.title+(others>0?'. و'+others+(others===1?' تنبيه آخر':' تنبيهات أخرى')+' في الجرس':''),{tone:'info',action:{label:'عرض',run:open}});
   }
   async function open(){
     await reload();
