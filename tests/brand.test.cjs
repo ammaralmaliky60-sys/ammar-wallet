@@ -68,7 +68,8 @@ test('one self-hosted font family: IBM Plex Sans Arabic as subset woff2, no mono
  }
  assert.ok(fs.existsSync(path.join(root,'fonts/plex/OFL.txt')));
  assert.doesNotMatch(fc+sw+read('splash.css'),/\.ttf|IBM Plex Mono|marhey|rubik-/i,'retired fonts are gone');
- assert.doesNotMatch(tokens+fc,/url\(["']?https?:/,'fonts must not require network access');
+ const sheets=['dabburha-tokens.css','financial-control.css','design-system.css','home.css','splash.css','styles.css'].map(read).join('\n');
+ assert.doesNotMatch(sheets,/@import|url\(["']?(https?:)?\/\//,'styles and fonts must not require network access');
 });
 
 test('icon PNGs match expected dimensions and maskable PWA entries exist',()=>{

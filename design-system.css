@@ -120,3 +120,7 @@ label:has(> input[type="checkbox"]:not([role="switch"])) { display: flex; align-
 
 /* ---- Minimum text size: 12px for secondary text that ships on every page ---- */
 .app-signature small { font-size: var(--ds-fs-min) !important; }
+
+/* ---- Gold budget (C2): gold is for the brand mark, «سجّل» and debt meaning; the guide button is neutral ---- */
+#guideBtn { background: var(--surface) !important; color: var(--text) !important; border-color: var(--border) !important; }
+#guideBtn:hover { background: var(--surface-2) !important; }

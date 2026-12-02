@@ -1,38 +1,45 @@
 /* =====================================================================
-   دبّرها — Home, Direction C (batch 2)
-   Statement (ink + gold) → month bar → two metrics → calm lists.
-   Uses only --ds-* tokens from design-system.css.
+   دبّرها — Home, Direction C2 «Refined Signature» + two C3 elements
+   (spending-pace marker, «التزامات هالشهر» with per-debt progress).
+   Greeting → statement (balance + where the month's money went) → month →
+   two metrics → obligations → calm lists. Uses --ds-* tokens only.
+   Gold budget: the unit, the debt meaning, and one quiet link per view.
    ===================================================================== */
 
-.ds-home { display: grid; gap: var(--ds-s4); padding-top: var(--ds-s2); }
-.ds-home h1, .ds-home h2 { margin: 0; }
+.ds-home { display: grid; gap: var(--ds-s3); padding-top: var(--ds-s1); }
+.ds-home h1, .ds-home h2, .ds-home p { margin: 0; }
+.ds-home .nowrap { white-space: nowrap; }
+
+/* Long numbers shrink to fit their box instead of overflowing (P0 fix).
+   --len = characters in the formatted number; 0.6em ≈ one tabular digit in IBM Plex Sans Arabic. */
+.ds-statement, .ds-metric, .st-stats li { container-type: inline-size; }
+.ds-fit { font-size: clamp(var(--fit-min, 12px), calc(100cqi / (var(--len, 8) * .6 + 1.6)), var(--fit-max, 1em)) !important; }
+
+/* ---------- Greeting ---------- */
+.ds-greet { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; padding: 0 var(--ds-s1); }
+.ds-greet span { font-size: var(--ds-fs-title); font-weight: 700; color: var(--ds-text); overflow-wrap: anywhere; }
+.ds-greet time { font-size: var(--ds-fs-small); color: var(--ds-muted); }
 
 /* ---------- 1. Statement ---------- */
 .ds-statement {
-  position: relative;
   display: grid;
-  gap: var(--ds-s2);
-  padding: var(--ds-s5) var(--ds-s5) var(--ds-s5);
+  gap: var(--ds-s1);
+  padding: var(--ds-s5) var(--ds-s5) var(--ds-s4);
   border-radius: var(--ds-r-card);
   background-color: var(--ds-ink) !important;
   color: var(--ds-on-ink);
   border: 1px solid transparent;
-  overflow: hidden;
 }
 :root[data-theme="dark"] .ds-statement, body[data-theme="dark"] .ds-statement { background-color: var(--ds-ink-raised) !important; border-color: var(--ds-on-ink-line); }
-.st-hello { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0; font-size: var(--ds-fs-small); color: var(--ds-on-ink-muted); }
-.st-hello .ic { width: 16px; height: 16px; color: var(--ds-gold); }
-.st-hello span { color: var(--ds-on-ink); font-weight: 500; }
-.st-hello time { margin-inline-start: auto; }
-.st-label { margin-top: var(--ds-s3) !important; font-size: 14px !important; font-weight: 500 !important; line-height: 1.4; color: var(--ds-on-ink-muted) !important; }
-.st-amount { display: block; font-size: var(--ds-fs-display); line-height: 1.08; font-weight: 600; color: #fff; overflow-wrap: anywhere; }
-.st-amount .money > small { color: var(--ds-gold); opacity: 1; font-size: max(14px, .36em) !important; font-weight: 600; }
+.st-label { font-size: var(--ds-fs-small) !important; font-weight: 500 !important; line-height: 1.4; color: var(--ds-on-ink-muted) !important; }
+.st-amount { --fit-max: var(--ds-fs-display); display: block; line-height: 1.08; font-weight: 600; letter-spacing: -.02em; color: #fff; white-space: nowrap; }
+.st-amount .money { display: inline-flex; align-items: baseline; gap: .18em; }
+.st-amount .money > small { color: var(--ds-gold); font-size: max(13px, .34em) !important; font-weight: 600; margin: 0 !important; letter-spacing: 0; }
 .ds-statement.is-negative .st-amount, .ds-statement.is-negative .st-label { color: var(--ds-on-ink-out) !important; }
-.st-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0; font-size: var(--ds-fs-small); color: var(--ds-on-ink-muted); }
-.st-meta .money { color: var(--ds-on-ink); }
-.st-meta .reserve-shortcut { min-height: 36px; padding: 0 12px; border-radius: var(--ds-r-pill); border: 1px solid var(--ds-on-ink-line); background: transparent; color: var(--ds-on-ink); font: inherit; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
-.st-negative { margin: 0; font-size: var(--ds-fs-small); line-height: 1.7; color: var(--ds-on-ink-out); }
-.st-accounts { list-style: none; margin: var(--ds-s2) 0 0; padding: 0; display: grid; gap: 6px; }
+.st-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: var(--ds-s1) !important; font-size: var(--ds-fs-small); color: var(--ds-on-ink-muted); }
+.st-meta .reserve-shortcut { min-height: var(--ds-target); padding: 0 12px; border-radius: var(--ds-r-pill); border: 1px solid var(--ds-on-ink-line); background: transparent; color: var(--ds-on-ink); font: inherit; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
+.st-negative { margin-top: var(--ds-s2) !important; font-size: var(--ds-fs-small); line-height: 1.7; color: var(--ds-on-ink-out); }
+.st-accounts { list-style: none; margin: var(--ds-s3) 0 0; padding: 0; display: grid; gap: 6px; }
 .st-accounts li { display: flex; justify-content: space-between; gap: var(--ds-s3); padding: 10px 12px; border-radius: var(--ds-r-inner); background: rgba(255,255,255,.06); }
 .st-accounts li span { display: flex; align-items: center; gap: 6px; color: var(--ds-on-ink-muted); }
 .st-accounts li .ic { width: 16px; height: 16px; }
@@ -40,27 +47,28 @@
 .st-accounts li.neg b { color: var(--ds-on-ink-out); }
 .st-link { justify-self: start; color: var(--ds-gold); font-weight: 600; font-size: var(--ds-fs-small); display: inline-flex; align-items: center; gap: 4px; min-height: var(--ds-target); }
 
-/* Flow bar: where this month's money went */
-.st-flow { margin-top: var(--ds-s3); padding-top: var(--ds-s4); border-top: 1px solid var(--ds-on-ink-line); }
-.st-flow-title { margin: 0 0 var(--ds-s2); font-size: var(--ds-fs-small); font-weight: 600; color: var(--ds-on-ink); }
-.st-flow-title small { display: block; margin-top: 2px; font-size: var(--ds-fs-min); font-weight: 400; color: var(--ds-on-ink-muted); }
-.st-bar { display: flex; gap: 3px; height: 10px; border-radius: var(--ds-r-pill); overflow: hidden; }
-.st-bar i { display: block; min-width: 6px; flex-basis: 0; border-radius: 3px; }
-.st-legend { list-style: none; margin: var(--ds-s3) 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
-.st-legend li { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: var(--ds-fs-small); color: var(--ds-on-ink-muted); min-width: 0; }
-.st-legend li > span { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; }
-.st-legend li > span::before { content: ""; width: 10px; height: 10px; border-radius: 3px; flex: none; background-color: var(--k); }
-.st-legend li b { color: var(--ds-on-ink); font-weight: 600; white-space: nowrap; }
+/* Where the month's money went: bar, then one row of figures (no repeated list) */
+.st-flow { margin-top: var(--ds-s4); }
+.st-bar { display: flex; gap: 3px; height: 8px; }
+.st-bar i { display: block; min-width: 6px; flex-basis: 0; border-radius: 4px; background-color: var(--k); }
+.st-stats { list-style: none; margin: var(--ds-s3) 0 0; padding: 0; display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); gap: var(--ds-s3) var(--ds-s2); }
+.st-stats li { display: grid; gap: 2px; min-width: 0; }
+.st-stats li > span { display: flex; align-items: center; gap: 6px; font-size: var(--ds-fs-min); color: var(--ds-on-ink-muted); white-space: nowrap; }
+.st-stats li > span::before { content: ""; width: 8px; height: 8px; border-radius: 2px; flex: none; background-color: var(--k); }
+.st-stats li > b { --fit-max: var(--ds-fs-body); font-weight: 600; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .st-flow [data-k="left"] { --k: var(--ds-on-ink-in); }
 .st-flow [data-k="living"] { --k: var(--ds-on-ink-out); }
 .st-flow [data-k="debt"] { --k: var(--ds-gold); }
 .st-flow [data-k="iso"] { --k: #B9A8FF; }
 .st-flow [data-k="deficit"] { --k: #8E86A6; }
-.st-bar i { background-color: var(--k); }
+.st-source { margin-top: var(--ds-s3) !important; font-size: var(--ds-fs-min); color: var(--ds-on-ink-muted); line-height: 1.6; }
 
-/* «شلون صارت هيج؟» on ink */
-.ds-statement .wallet-flow { margin-top: var(--ds-s2); color: var(--ds-on-ink-muted); }
-.ds-statement .wallet-flow summary { min-height: var(--ds-target); animation: none; }
+/* «شلون صارت هيج؟»: a quiet link that opens the line-by-line sum */
+.ds-statement .wallet-flow { margin-top: var(--ds-s2); padding-top: var(--ds-s1); border-top: 1px solid var(--ds-on-ink-line); color: var(--ds-on-ink-muted); }
+.ds-statement .wallet-flow summary { min-height: var(--ds-target); width: auto; margin: 0; padding: 0; background: none !important; color: var(--ds-gold) !important; font-size: var(--ds-fs-small); font-weight: 600; animation: none !important; transform: none !important; display: flex; align-items: center; gap: 6px; }
+.ds-statement .wallet-flow summary::after { content: "⌄"; font-size: 15px; line-height: 1; transform: none; }
+.ds-statement .wallet-flow[open] summary::after { transform: rotate(180deg); }
+.ds-statement .wallet-flow-q { display: none !important; }
 .ds-statement .wallet-flow dl { border-top-color: var(--ds-on-ink-line); }
 .ds-statement .wallet-flow dt { color: var(--ds-on-ink-muted); }
 .ds-statement .wallet-flow dd { color: var(--ds-on-ink); }
@@ -69,90 +77,98 @@
 .ds-statement .wallet-flow .total { border-top-color: var(--ds-on-ink-line); }
 .ds-statement .wallet-flow .total dt, .ds-statement .wallet-flow .total dd { color: #fff; }
 
-/* ---------- 2. Month bar ---------- */
-.ds-month { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; gap: var(--ds-s2); }
-.ds-month .monthbar-label > .ic { display: none; }
-.ds-month .monthbar-label b { white-space: nowrap; }
-.ds-month .monthbar { flex: 1 1 auto; margin: 0; min-height: 52px; border-radius: var(--ds-r-inner); background: var(--ds-surface) !important; border: 1px solid var(--ds-line) !important; }
-.ds-month .month-countdown { flex: 0 0 auto; min-height: 52px; border-radius: var(--ds-r-inner); background: var(--ds-surface) !important; border: 1px solid var(--ds-line) !important; padding: 6px 12px; }
-.ds-month .month-countdown strong { font-size: var(--ds-fs-small) !important; color: var(--ds-text); }
-.ds-month .month-countdown small { font-size: var(--ds-fs-min) !important; color: var(--ds-muted); }
-.ds-month .monthbar-label b { font-size: 14px; }
-.ds-month .monthbar-label small { font-size: var(--ds-fs-min); }
+/* ---------- 2. Month: one surface, symmetric arrows ---------- */
+.ds-month { display: grid; grid-template-columns: var(--ds-target) minmax(0, 1fr) var(--ds-target); align-items: center; gap: var(--ds-s1); min-height: 56px; padding: 4px; border-radius: var(--ds-r-inner); background: var(--ds-surface); }
+.ds-month .icon-btn { width: var(--ds-target); height: var(--ds-target); border: 0 !important; background: transparent !important; color: var(--ds-text); border-radius: var(--ds-r-control); }
+.ds-month .icon-btn:disabled { opacity: .3; }
+.ds-month-label { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 10px; text-align: center; }
+.ds-month-label b { font-size: var(--ds-fs-body); font-weight: 600; white-space: nowrap; }
+.ds-month-label small { font-size: var(--ds-fs-min); color: var(--ds-muted); white-space: nowrap; }
 
-/* ---------- 3. Metrics ---------- */
+/* ---------- 3. Metrics: borderless, one structure ---------- */
 .ds-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ds-s3); }
-.ds-metric { display: flex; flex-direction: column; gap: 6px; padding: var(--ds-s4); border-radius: var(--ds-r-card); background: var(--ds-surface) !important; border: 1px solid var(--ds-line); color: var(--ds-text); text-decoration: none; min-width: 0; }
+.ds-metric { display: flex; flex-direction: column; gap: 6px; padding: var(--ds-s4); border-radius: var(--ds-r-card); background: var(--ds-surface) !important; border: 0; color: var(--ds-text); text-decoration: none; min-width: 0; }
 .ds-metric h2 { font-size: var(--ds-fs-small) !important; font-weight: 500 !important; color: var(--ds-muted) !important; line-height: 1.4; }
-.ds-metric-value { font-size: var(--ds-fs-metric); line-height: 1.15; font-weight: 600; color: var(--ds-text); overflow-wrap: anywhere; }
+.ds-metric-value { --fit-max: var(--ds-fs-metric); display: block; line-height: 1.15; font-weight: 600; color: var(--ds-text); white-space: nowrap; }
+.ds-metric-value .money { display: inline-flex; align-items: baseline; gap: .2em; }
+.ds-metric-value .money > small { margin: 0 !important; }
 .ds-metric-value.is-debt { color: var(--ds-debt); }
 .ds-metric-value.is-in { color: var(--ds-in); }
-.ds-metric-sub { margin: 0; font-size: var(--ds-fs-min); line-height: 1.55; color: var(--ds-muted); }
-.ds-home .nowrap { white-space: nowrap; }
+.ds-metric-sub { font-size: var(--ds-fs-min); line-height: 1.55; color: var(--ds-muted); }
 .ds-metric-sub.is-over { color: var(--ds-out); font-weight: 600; }
-.ds-metric .pill { align-self: flex-start; font-size: var(--ds-fs-min); }
-.ds-metric.is-link { transition: border-color var(--ds-dur-2) var(--ds-ease), transform var(--ds-dur-1) var(--ds-ease); }
-.ds-metric.is-link:hover { border-color: color-mix(in srgb, var(--ds-gold) 60%, var(--ds-line)); }
+.ds-metric-action { align-self: flex-start; margin-top: 2px; min-height: var(--ds-target); }
+.ds-metric.is-link { transition: transform var(--ds-dur-1) var(--ds-ease); }
 .ds-metric.is-link:active { transform: scale(.98); }
-.ds-meter { height: 6px !important; margin: 4px 0 2px; border-radius: var(--ds-r-pill); background: color-mix(in srgb, var(--ds-text) 9%, transparent) !important; overflow: hidden; }
+.ds-meter { position: relative; height: 6px !important; margin: 6px 0 2px; border-radius: var(--ds-r-pill); background: color-mix(in srgb, var(--ds-text) 9%, transparent) !important; overflow: visible !important; }
 .ds-meter i { display: block; height: 100%; border-radius: inherit; background: var(--ds-text) !important; }
 .ds-meter i[data-level="over"] { background: var(--ds-out) !important; }
 .ds-meter i[data-level="debt"] { background: var(--ds-gold) !important; }
+/* C3 pace marker: how much of the month has passed, on the same track as the budget used */
+.ds-pace-note { display: flex; align-items: center; gap: 6px; }
+.ds-pace-note::before { content: ""; width: 2px; height: 10px; border-radius: 1px; background: var(--ds-muted); }
+.ds-meter em { position: absolute; top: -4px; width: 2px; height: 14px; margin-inline-start: -1px; border-radius: 1px; background: var(--ds-muted); }
 
-/* ---------- 4. Calm sections ---------- */
-.ds-columns { display: grid; gap: var(--ds-s4); }
-.ds-columns .col { display: grid; gap: var(--ds-s4); align-content: start; min-width: 0; }
+/* ---------- 4. Sections ---------- */
+.ds-columns { display: grid; gap: var(--ds-s5); margin-top: var(--ds-s3); }
+.ds-columns .col { display: grid; gap: var(--ds-s5); align-content: start; min-width: 0; }
 .ds-section { display: grid; gap: var(--ds-s2); min-width: 0; }
-.ds-section-head { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-s3); min-height: 36px; }
-.ds-section-head h2 { display: flex; align-items: center; gap: 8px; font-size: var(--ds-fs-title) !important; font-weight: 700 !important; color: var(--ds-text) !important; }
-.ds-section-head h2::before { content: ""; width: 4px; height: 16px; border-radius: 2px; background-color: var(--ds-gold); }
-.ds-section-head .link { display: inline-flex; align-items: center; gap: 2px; min-height: var(--ds-target); font-size: var(--ds-fs-small); font-weight: 600; }
-.ds-list { border-radius: var(--ds-r-card); background: var(--ds-surface) !important; border: 1px solid var(--ds-line); padding: 2px var(--ds-s4); overflow: hidden; }
+.ds-section-head { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-s3); padding: 0 var(--ds-s1); }
+.ds-section-head h2 { font-size: var(--ds-fs-title) !important; font-weight: 700 !important; color: var(--ds-text) !important; }
+.ds-section-head .link, .ds-link-btn { display: inline-flex; align-items: center; justify-content: center; gap: 2px; min-height: var(--ds-target); min-width: var(--ds-target); padding: 0; border: 0; background: none; font: inherit; font-size: var(--ds-fs-small); font-weight: 600; color: var(--ds-gold-ink) !important; cursor: pointer; }
+.ds-section-head .link .ic, .ds-link-btn .ic { width: 16px; height: 16px; }
+.ds-list { border-radius: var(--ds-r-card); background: var(--ds-surface) !important; border: 0; padding: 2px var(--ds-s4); overflow: hidden; }
 .ds-list.ds-pad { padding: var(--ds-s3) var(--ds-s4); }
-.ds-list > .tx, .ds-list > .ds-row { border-radius: 0 !important; background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--ds-line) !important; }
+.ds-list > .tx, .ds-list > .ds-row, .ds-list > .ds-ob { border-radius: 0 !important; background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--ds-line) !important; }
 .ds-list > :last-child { border-bottom: 0 !important; }
-.ds-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: var(--ds-s3); padding: 12px 0; min-height: 60px; width: 100%; color: var(--ds-text); font: inherit; text-align: start; cursor: pointer; }
-div.ds-row { cursor: default; }
-.ds-avatar { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--ds-r-control); background: color-mix(in srgb, var(--ds-gold) 16%, var(--ds-surface)); color: var(--ds-gold-ink); font-weight: 700; font-size: 16px; }
-.ds-avatar .ic { width: 20px; height: 20px; }
-.ds-avatar.is-in { background: color-mix(in srgb, var(--ds-in) 14%, var(--ds-surface)); color: var(--ds-in); }
+/* One icon shape in every list: a 40px circle */
+.ds-list .tx-ic, .ds-avatar { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50% !important; background: color-mix(in srgb, var(--ds-text) 6%, var(--ds-surface)) !important; color: var(--ds-text) !important; border: 0 !important; flex: none; }
+.ds-list .tx-ic .ic, .ds-avatar .ic { width: 18px; height: 18px; }
+.ds-avatar.is-in { background: color-mix(in srgb, var(--ds-in) 14%, var(--ds-surface)) !important; color: var(--ds-in) !important; }
+.ds-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: var(--ds-s3); padding: 12px 0; min-height: 64px; width: 100%; color: var(--ds-text); font: inherit; text-align: start; }
 .ds-row-text { display: grid; gap: 2px; min-width: 0; }
 .ds-row-text b { font-size: var(--ds-fs-body); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ds-row-text small { font-size: var(--ds-fs-min); color: var(--ds-muted); line-height: 1.5; }
-.ds-row-end { display: grid; justify-items: end; gap: 4px; }
-.money-strong { font-weight: 600; font-size: var(--ds-fs-body); white-space: nowrap; }
-.ds-tag { font-size: var(--ds-fs-min); font-weight: 600; padding: 2px 8px; border-radius: var(--ds-r-pill); background: color-mix(in srgb, var(--ds-gold) 22%, var(--ds-surface)); color: var(--ds-gold-ink); white-space: nowrap; }
-.ds-tag[data-tone="over"] { background: color-mix(in srgb, var(--ds-out) 16%, var(--ds-surface)); color: var(--ds-out); }
-.ds-quiet { margin: 0; padding: 14px var(--ds-s4); border-radius: var(--ds-r-card); border: 1px dashed var(--ds-line); color: var(--ds-muted); font-size: var(--ds-fs-small); }
+.ds-done { display: grid; place-items: center; width: var(--ds-target); height: var(--ds-target); color: var(--ds-in); }
+.ds-done .ic { width: 20px; height: 20px; }
+.ds-section .btn.small { min-height: var(--ds-target); border-radius: var(--ds-r-pill) !important; }
+.ds-quiet { padding: 14px var(--ds-s4); border-radius: var(--ds-r-card); background: var(--ds-surface); color: var(--ds-muted); font-size: var(--ds-fs-small); }
+
+/* C3 obligations: each debt with this month's progress */
+.ds-ob { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px var(--ds-s3); align-items: center; padding: 14px 0; width: 100%; color: var(--ds-text); font: inherit; text-align: start; cursor: pointer; }
+.ds-ob-text { display: grid; gap: 2px; min-width: 0; }
+.ds-ob-text b { font-size: var(--ds-fs-body); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ds-ob-text small { font-size: var(--ds-fs-min); color: var(--ds-muted); }
+.ds-ob-text .is-late { color: var(--ds-out); font-weight: 600; }
+.ds-ob-amt { display: grid; justify-items: end; gap: 0; }
+.ds-ob-amt b { font-size: var(--ds-fs-body); font-weight: 600; color: var(--ds-debt); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ds-ob-amt b.is-done { color: var(--ds-in); }
+.ds-ob-amt b .ic { width: 18px; height: 18px; }
+.ds-ob-amt small { font-size: var(--ds-fs-min); color: var(--ds-muted); }
+.ds-ob-bar { grid-column: 1 / -1; height: 4px; border-radius: var(--ds-r-pill); background: color-mix(in srgb, var(--ds-text) 8%, transparent); overflow: hidden; }
+.ds-ob-bar i { display: block; height: 100%; border-radius: inherit; background: var(--ds-gold); }
+
+/* Category bars inside home sections */
 .ds-section .bar-row { border-radius: 0 !important; }
 .ds-section .bar-track { height: 6px; border-radius: var(--ds-r-pill); background: color-mix(in srgb, var(--ds-text) 9%, transparent) !important; }
 .ds-section .bar-fill { border-radius: var(--ds-r-pill); background: var(--ds-text) !important; }
 .ds-section .bar-value { color: var(--ds-text); }
 .ds-section .bar-value small { color: var(--ds-muted); font-size: var(--ds-fs-min); }
-.ds-section .btn.small, .ds-section-head .btn { min-height: var(--ds-target); }
 .ds-section .bar-row.debt-bar .bar-name small, .ds-section .bar-name small { font-size: var(--ds-fs-min); }
 
 /* ---------- Layout ---------- */
-@media (min-width: 600px) {
-  .st-legend { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--ds-s5); }
-}
 @media (min-width: 900px) {
-  .ds-home { gap: var(--ds-s5); }
-  .ds-statement { padding: var(--ds-s6); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--ds-s6); align-items: start; }
+  .ds-home { gap: var(--ds-s4); }
+  .ds-statement { padding: var(--ds-s6); grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); column-gap: var(--ds-s6); align-items: start; }
   .ds-statement > :not(.st-flow):not(.wallet-flow) { grid-column: 1; }
-  .ds-statement > .st-flow { grid-column: 2; grid-row: 1 / span 5; margin-top: 0; padding-top: 0; border-top: 0; padding-inline-start: var(--ds-s6); border-inline-start: 1px solid var(--ds-on-ink-line); align-self: stretch; }
+  .ds-statement > .st-flow { grid-column: 2; grid-row: 1 / span 4; margin-top: 0; align-self: center; }
   .ds-statement > .wallet-flow { grid-column: 1; }
-  .ds-month { grid-template-columns: minmax(0, 360px) auto; justify-content: start; }
-  .ds-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ds-s4); }
-  .ds-columns { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--ds-s5); align-items: start; }
+  .ds-month { max-width: 420px; }
+  .ds-columns { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: start; }
 }
-@media (max-width: 380px) {
+@media (max-width: 360px) {
   .ds-statement { padding: var(--ds-s4); }
   .ds-metrics { gap: var(--ds-s2); }
   .ds-metric { padding: var(--ds-s3); }
-  .ds-metric-value { font-size: 20px; }
-  .ds-month { grid-template-columns: minmax(0, 1fr); }
-  .ds-month .month-countdown { min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ds-metric.is-link, .ds-metric.is-link:active { transition: none; transform: none; }
