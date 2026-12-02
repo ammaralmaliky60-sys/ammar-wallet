@@ -88,7 +88,7 @@
       f.isolated > 0 ? ['عزلته جانباً', f.isolated, '−'] : f.isolated < 0 ? ['رجّعته من المعزول', -f.isolated, '+'] : null
     ].filter(Boolean);
     if (rows.length < 2) return '';
-    return `<details class="wallet-flow"><summary>من وين جا هذا الرقم؟</summary><dl>
+    return `<details class="wallet-flow"><summary><span class="wallet-flow-q">؟</span>شلون صارت هيج؟</summary><dl>
       ${rows.map(([label, v, sign]) => `<div data-sign="${sign || '='}"><dt>${label}</dt><dd>${sign ? `<span aria-hidden="true">${sign}</span>` : ''}${WR.money(v)}</dd></div>`).join('')}
       <div class="total"><dt>المتاح الآن</dt><dd>${WR.money(f.end)}</dd></div></dl></details>`;
   }

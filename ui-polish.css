@@ -206,10 +206,23 @@ main:focus-visible { box-shadow: none; }
 .balance.total.neg .balance-label, .balance.total.neg .balance-label .ic { color: var(--coral-text); }
 .balance-negative-note { margin: 2px 0 0; color: var(--coral-text); font-size: 12px; line-height: 1.6; }
 .wallet-flow { margin-top: 6px; font-size: 12px; color: var(--text-muted); }
-.wallet-flow summary { cursor: pointer; width: max-content; max-width: 100%; padding: 4px 0; min-height: 32px; display: flex; align-items: center; color: var(--gold-text); font-weight: 600; list-style: none; }
+.wallet-flow summary { cursor: pointer; display: inline-flex; align-items: center; gap: 8px; width: max-content; max-width: 100%; min-height: 40px; margin-top: 4px; padding: 6px 14px 6px 12px; border-radius: 999px; background: #FFC04D; color: #17112E; font-size: 13px; font-weight: 700; list-style: none; animation: walletFlowPulse 1.6s ease-in-out 1s 3; }
 .wallet-flow summary::-webkit-details-marker { display: none; }
-.wallet-flow summary::after { content: "‹"; margin-inline-start: 6px; transition: transform .2s; }
+.wallet-flow summary::after { content: "‹"; font-size: 16px; line-height: 1; transition: transform .2s; }
 .wallet-flow[open] summary::after { transform: rotate(-90deg); }
+.wallet-flow[open] summary { animation: none; }
+.wallet-flow summary:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.wallet-flow-q { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #17112E; color: #FFC04D; font-size: 13px; }
+@keyframes walletFlowPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .wallet-flow summary { animation: none; } }
+.guide { display: grid; gap: 8px; }
+.guide-item { border: 1px solid var(--border); border-radius: 14px; background: var(--surface-2); }
+.guide-item summary { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; cursor: pointer; font-weight: 700; color: var(--text); list-style: none; }
+.guide-item summary::-webkit-details-marker { display: none; }
+.guide-item summary .ic { width: 20px; height: 20px; color: var(--gold-text); flex: none; }
+.guide-item summary::after { content: "‹"; margin-inline-start: auto; color: var(--text-muted); transition: transform .2s; }
+.guide-item[open] summary::after { transform: rotate(-90deg); }
+.guide-item ul { margin: 0; padding: 0 34px 14px 16px; display: grid; gap: 6px; color: var(--text-muted); font-size: 14px; line-height: 1.7; }
 .wallet-flow dl { display: grid; gap: 4px; margin: 4px 0 0; padding-top: 8px; border-top: 1px dashed var(--border); }
 .wallet-flow dl > div { display: flex; justify-content: space-between; gap: 10px; }
 .wallet-flow dt { margin: 0; }
