@@ -29,18 +29,19 @@
     let ctx;try{ctx=new AC();}catch{return;}
     const play=()=>{
       if(ctx.state!=='running'){ctx.close().catch(()=>{});return;}
-      // Soft marimba-like chime: two warm notes a fifth apart, each a sine with a quick mallet overtone, gently filtered.
-      const t=ctx.currentTime,out=ctx.createGain(),soft=ctx.createBiquadFilter();
-      soft.type='lowpass';soft.frequency.value=2600;out.gain.value=.09;
-      soft.connect(out);out.connect(ctx.destination);
-      [[659.25,0],[987.77,.13]].forEach(([f,at])=>{
-        [[f,1,.9],[f*4,.18,.12]].forEach(([freq,level,decay])=>{
-          const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=freq;
-          g.gain.setValueAtTime(0,t+at);g.gain.linearRampToValueAtTime(level,t+at+.008);g.gain.exponentialRampToValueAtTime(.0005,t+at+decay);
-          o.connect(g);g.connect(soft);o.start(t+at);o.stop(t+at+decay+.05);
-        });
-      });
-      setTimeout(()=>ctx.close().catch(()=>{}),1400);
+      // Cinematic «reveal»: a warm low swell under a three-note golden bell (C–E–G), with a soft echo for space.
+      const t=ctx.currentTime,out=ctx.createGain(),soft=ctx.createBiquadFilter(),echo=ctx.createDelay(),fb=ctx.createGain();
+      soft.type='lowpass';soft.frequency.value=5200;out.gain.value=.11;
+      echo.delayTime.value=.19;fb.gain.value=.28;
+      soft.connect(out);soft.connect(echo);echo.connect(fb);fb.connect(echo);echo.connect(out);out.connect(ctx.destination);
+      const tone=(freq,at,level,attack,decay,type='sine')=>{
+        const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.value=freq;
+        g.gain.setValueAtTime(0,t+at);g.gain.linearRampToValueAtTime(level,t+at+attack);g.gain.exponentialRampToValueAtTime(.0004,t+at+attack+decay);
+        o.connect(g);g.connect(soft);o.start(t+at);o.stop(t+at+attack+decay+.05);
+      };
+      tone(130.81,0,.55,.35,1.5);tone(196,0,.35,.4,1.4);
+      [[1046.5,.05],[1318.5,.13],[1568,.21]].forEach(([f,at])=>{tone(f,at,.5,.006,1.3);tone(f*2.76,at,.08,.004,.35);});
+      setTimeout(()=>ctx.close().catch(()=>{}),2600);
     };
     ctx.state==='running'?play():ctx.resume().then(play,()=>ctx.close().catch(()=>{}));
   }
