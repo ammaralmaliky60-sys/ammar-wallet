@@ -381,3 +381,24 @@ test('overspending caused only by repaying debts is reported as such', () => {
   assert.equal(m.overBy, 500000);
   assert.equal(m.overByDebt, true, 'living spending alone stayed within income');
 });
+
+test('a debt can be deleted together with its payments in one step; money returns and nothing linked is left', () => {
+  let s = base();
+  s = D.addDebt(s, { person: 'سيف', principal: 150000 }, { ...opts, id: 'd' }).state;
+  s = D.pay(s, 'd', { id: 'p', amount: 150000 }, opts);
+  const total = totalMoney(s);
+  assert.throws(() => D.removeDebt(s, 'd'), /دفعات/);
+  const removed = D.removeDebt(s, 'd', { withPayments: true });
+  assert.equal(D.list(removed).length, 0);
+  assert.equal(debtTx(removed).length, 0);
+  assert.equal(totalMoney(removed), total + 150000);
+  assert.ok(L.validate(removed));
+});
+
+test('deleting with payments refuses payments made from isolated money', () => {
+  let s = base();
+  s = D.addDebt(s, { person: 'جاري', principal: 100000 }, { ...opts, id: 'd' }).state;
+  s = D.isolate(s, 'd', 30000, opts);
+  s = D.pay(s, 'd', { id: 'p', amount: 30000, fromReserve: 30000 }, opts);
+  assert.throws(() => D.removeDebt(s, 'd', { withPayments: true }), /معزول/);
+});

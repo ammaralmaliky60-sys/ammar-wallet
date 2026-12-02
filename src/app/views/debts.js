@@ -498,9 +498,12 @@
 
   async function removeDebt(id, close) {
     const app = WR.app, debt = D.find(app.state, id);
-    const ok = await WR.confirm({ title: `حذف دين ${debt.person}؟`, text: debt.receiptTxId ? 'يُحذف سجل الدين فقط. حركة استلام المبلغ تبقى في حركاتك ورصيدك ما يتغير.' : 'يُحذف سجل الدين والوعود. رصيدك ما يتغير.', confirmLabel: 'حذف', danger: true });
+    const count = debt.payments.length, paid = debt.payments.reduce((n, p) => n + p.amount, 0);
+    const payText = count ? `${count === 1 ? 'تنحذف دفعة واحدة' : `تنحذف ${count} دفعات`} بمجموع ${WR.moneyText(paid)} مع حركاتها، ويرجع المبلغ لرصيدك. ` : '';
+    const keepText = debt.receiptTxId ? 'حركة استلام مبلغ القرض تبقى في حركاتك.' : 'تنحذف الوعود أيضاً.';
+    const ok = await WR.confirm({ title: `حذف دين ${debt.person}؟`, text: payText + keepText + (count ? ' إذا سددت فعلاً، خلّه مسجلاً بدل الحذف.' : ' رصيدك ما يتغير.'), confirmLabel: count ? 'حذف الدين ودفعاته' : 'حذف', danger: true });
     if (!ok) return;
-    try { app.commit(D.removeDebt(app.state, id), 'تم حذف الدين'); close?.(); }
+    try { app.commit(D.removeDebt(app.state, id, { withPayments: true }), count ? 'تم حذف الدين ودفعاته. رجع ' + WR.moneyText(paid) + ' لرصيدك' : 'تم حذف الدين'); close?.(); }
     catch (e) { WR.toast(e.message, { tone: 'error' }); }
   }
 

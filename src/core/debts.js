@@ -403,11 +403,19 @@
   }
 
   /** Removes a debt that has no recorded payments and no isolated money. A received loan keeps its income transaction (unlinked). */
-  function removeDebt(state, id) {
+  /**
+   * Deletes a debt. With `withPayments`, its payments are deleted in the same step: their expense
+   * transactions go and the money returns to where it was paid from, exactly like removing each payment.
+   */
+  function removeDebt(state, id, { withPayments = false } = {}) {
     const debt = mustFind(state, id);
-    if (debt.payments.length) fail('لهذا الدين دفعات مسجلة. احذف الدفعات أولاً حتى لا يضيع السجل المالي.');
+    if (debt.payments.length && !withPayments) fail('لهذا الدين دفعات مسجلة. احذف الدفعات أولاً حتى لا يضيع السجل المالي.');
+    if (debt.payments.some(p => p.fromReserve > 0)) fail('بعض دفعات هذا الدين من مبلغ معزول. احذف هذه الدفعات من التفاصيل ورجّع المعزول، ثم احذف الدين.');
+    for (const p of debt.payments) for (const txId of p.txIds) L.checkDate(state, state.transactions.find(t => t.id === txId).date);
     if (reserveBalance(state, debt)) fail('رجّع المبلغ المعزول لهذا الدين أولاً.');
+    const paymentTx = new Set(debt.payments.flatMap(p => p.txIds));
     return change(state, s => {
+      if (paymentTx.size) s.transactions = s.transactions.filter(t => !paymentTx.has(t.id));
       if (debt.receiptTxId) { const t = s.transactions.find(x => x.id === debt.receiptTxId); delete t.debtId; }
       if (debt.reserveId) {
         const used = s.transactions.some(t => t.accountId === debt.reserveId || t.toAccountId === debt.reserveId);
