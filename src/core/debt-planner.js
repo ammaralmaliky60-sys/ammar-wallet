@@ -267,5 +267,44 @@
     return out.sort((a, b) => b.weight - a.weight);
   }
 
-  return { plan, snapshot, compare, insights, committedIn, proportional, obligation, HORIZON };
+  /**
+   * The smallest monthly amount that clears every open debt within `months` (null: only on time for every
+   * due date, promise and installment, as long as it finishes within the horizon). Found by searching the
+   * same monthly simulation, so the answer and the plan always agree. Rounded up to a practical step.
+   */
+  function requiredMonthly(state, { months = null, today = F.today(), strategy, order, custom } = {}) {
+    const open = D.totals(state, { today }).open;
+    if (!open.length) return null;
+    const IQD = state.settings.currency === 'IQD' && F.currency('IQD').dec === 0;
+    const step = IQD ? 5000 : 10 ** F.currency(state.settings.currency).dec;
+    const total = sum(open, o => o.remaining);
+    const run = budget => plan(state, { today, strategy, order, custom, monthlyBudget: budget });
+    const ok = r => r.totalDeficit === 0 && r.monthsToFree !== null && (months === null || r.monthsToFree <= months);
+    // Paying everything at once always works unless this month is already over-committed; then there is no answer.
+    let hi = Math.ceil((total + committedIn(state, L.currentKey(state, today))) / step) * step;
+    if (!ok(run(hi))) return { monthly: null, total, months, step, result: run(hi) };
+    let lo = 0;
+    while (hi - lo > step) {
+      const mid = Math.floor((lo + hi) / 2 / step) * step || step;
+      if (mid >= hi) break;
+      if (ok(run(mid))) hi = mid; else lo = mid;
+    }
+    const result = run(hi);
+    return { monthly: hi, total, months, step, result, monthsToFree: result.monthsToFree, payoffKey: result.payoffKey };
+  }
+
+  /** This month against the saved monthly amount: what is due, what is done, and who still needs what. */
+  function thisMonth(state, { today = F.today() } = {}) {
+    const prefs = D.settings(state);
+    if (prefs.monthlyBudget === null || !D.totals(state, { today }).open.length) return null;
+    const r = plan(state, { today, monthlyBudget: prefs.monthlyBudget });
+    const first = r.months[0];
+    const left = first ? sum(Object.values(first.allocations), a => a.amount) : 0;
+    const done = Math.max(0, r.usedThisMonth);
+    const people = first ? Object.entries(first.allocations).filter(([, a]) => a.amount > 0)
+      .map(([id, a]) => ({ id, person: r.debts.find(d => d.id === id)?.person || '', amount: a.amount, required: a.required })) : [];
+    return { budget: prefs.monthlyBudget, target: done + left, done, left, people, key: first?.key || L.currentKey(state, today), result: r };
+  }
+
+  return { plan, snapshot, compare, insights, committedIn, proportional, obligation, requiredMonthly, thisMonth, HORIZON };
 });

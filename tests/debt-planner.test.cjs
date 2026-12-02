@@ -159,3 +159,25 @@ test('payoff insight is computed from the plan', () => {
   assert.equal(payoff.months, result.monthsToFree);
   assert.equal(result.monthsToFree, 3);
 });
+
+test('requiredMonthly finds the smallest monthly amount that clears the debts on time', () => {
+  const L2 = require('../src/core/ledger.js'), D2 = require('../src/core/debts.js'), P2 = require('../src/core/debt-planner.js');
+  let s = L2.createState({ name: '', currency: 'IQD', monthStartDay: 10 });
+  s = L2.ensureWallet(s, 20250).state;
+  const today = '2026-12-02';
+  s = D2.addDebt(s, { person: 'أ', principal: 400000 }, { today, id: 'a' }).state;
+  s = D2.addDebt(s, { person: 'ب', principal: 750000 }, { today, id: 'b' }).state;
+  s = D2.addDebt(s, { person: 'ج', principal: 400000 }, { today, id: 'c' }).state;
+  for (const months of [3, 6, 12]) {
+    const r = P2.requiredMonthly(s, { months, today });
+    assert.equal(r.monthly % 5000, 0, 'rounded to 5,000 IQD');
+    assert.ok(r.monthsToFree <= months);
+    const less = P2.plan(s, { today, monthlyBudget: r.monthly - 5000 });
+    assert.ok(less.monthsToFree === null || less.monthsToFree > months, 'one step less would miss the goal');
+  }
+  assert.equal(P2.requiredMonthly(s, { months: 6, today }).monthly, 260000);
+  assert.equal(P2.thisMonth(s, { today }), null, 'no saved amount yet');
+  s = D2.saveSettings(s, { monthlyBudget: 260000, goalMonths: 6 });
+  const m = P2.thisMonth(s, { today });
+  assert.equal(m.target, 260000); assert.equal(m.done, 0); assert.equal(m.left, 260000);
+});
