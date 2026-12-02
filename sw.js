@@ -72,7 +72,7 @@ const ASSETS = [
 
   // App
   './src/app/version.js',
-  './src/app/splash.js?v=2.0.1',
+  './src/app/splash.js?v=2.0.2',
   './src/app/icons.js?v=1.20.1',
   './src/app/ui.js?v=1.5.0',
   './src/app/store.js?v=3.2.0',

@@ -29,19 +29,23 @@
     let ctx;try{ctx=new AC();}catch{return;}
     const play=()=>{
       if(ctx.state!=='running'){ctx.close().catch(()=>{});return;}
-      // Cinematic «reveal»: a warm low swell under a three-note golden bell (C–E–G), with a soft echo for space.
-      const t=ctx.currentTime,out=ctx.createGain(),soft=ctx.createBiquadFilter(),echo=ctx.createDelay(),fb=ctx.createGain();
-      soft.type='lowpass';soft.frequency.value=5200;out.gain.value=.11;
-      echo.delayTime.value=.19;fb.gain.value=.28;
-      soft.connect(out);soft.connect(echo);echo.connect(fb);fb.connect(echo);echo.connect(out);out.connect(ctx.destination);
-      const tone=(freq,at,level,attack,decay,type='sine')=>{
-        const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.value=freq;
-        g.gain.setValueAtTime(0,t+at);g.gain.linearRampToValueAtTime(level,t+at+attack);g.gain.exponentialRampToValueAtTime(.0004,t+at+attack+decay);
-        o.connect(g);g.connect(soft);o.start(t+at);o.stop(t+at+attack+decay+.05);
-      };
-      tone(130.81,0,.55,.35,1.5);tone(196,0,.35,.4,1.4);
-      [[1046.5,.05],[1318.5,.13],[1568,.21]].forEach(([f,at])=>{tone(f,at,.5,.006,1.3);tone(f*2.76,at,.08,.004,.35);});
-      setTimeout(()=>ctx.close().catch(()=>{}),2600);
+      // «Whoosh + pop»: filtered air rising for half a second, then a soft round pop as the gold dot lands.
+      const t=ctx.currentTime,out=ctx.createGain(),soft=ctx.createBiquadFilter();
+      soft.type='lowpass';soft.frequency.value=7000;out.gain.value=.16;soft.connect(out);out.connect(ctx.destination);
+      const len=Math.floor(ctx.sampleRate*.75),buf=ctx.createBuffer(1,len,ctx.sampleRate),data=buf.getChannelData(0);
+      for(let i=0;i<len;i++)data[i]=Math.random()*2-1;
+      const air=ctx.createBufferSource(),sweep=ctx.createBiquadFilter(),ag=ctx.createGain();
+      air.buffer=buf;sweep.type='lowpass';sweep.Q.value=1.2;
+      sweep.frequency.setValueAtTime(600,t);sweep.frequency.exponentialRampToValueAtTime(5000,t+.7);
+      ag.gain.setValueAtTime(0,t);ag.gain.linearRampToValueAtTime(.55,t+.45);ag.gain.exponentialRampToValueAtTime(.0004,t+.7);
+      air.connect(sweep);sweep.connect(ag);ag.connect(soft);air.start(t);air.stop(t+.75);
+      [[1,.8],[2,.2]].forEach(([m,level])=>{
+        const o=ctx.createOscillator(),g=ctx.createGain(),at=t+.55;o.type='sine';
+        o.frequency.setValueAtTime(660*m,at);o.frequency.exponentialRampToValueAtTime(462*m,at+.45);
+        g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(level,at+.004);g.gain.exponentialRampToValueAtTime(.0004,at+.45);
+        o.connect(g);g.connect(soft);o.start(at);o.stop(at+.5);
+      });
+      setTimeout(()=>ctx.close().catch(()=>{}),1600);
     };
     ctx.state==='running'?play():ctx.resume().then(play,()=>ctx.close().catch(()=>{}));
   }
@@ -70,7 +74,8 @@
     const k=quick?.6:1;
     // The light sweep across the logo (SVG gradient), started in step with the CSS timeline.
     if(!reduced)setTimeout(()=>{try{document.getElementById('fcShineX1')?.beginElement();}catch{/* no SMIL: the beam still runs */}},1650*k);
-    if(feedback&&!reduced)feedbackTimer=setTimeout(chime,1550*k);
+    // The whoosh starts early so its pop lands with the gold dot.
+    if(feedback&&!reduced)feedbackTimer=setTimeout(chime,Math.max(0,1550*k-550));
     timer=setTimeout(leave,reduced?0:quick?2300:4600);
   });
 })();
