@@ -187,12 +187,14 @@
     const D = window.WRDebts, P = window.WRDebtPlanner;
     const g = isCurrent && D && P && D.list(s).length ? P.perDebt(s, { today }) : null;
     const gPct = g && g.total ? Math.min(100, Math.round(g.done / g.total * 100)) : 0;
+    const fit = g && g.total ? P.incomeFit(s, { today }) : null;
     const second = g && g.total ? `<a href="#debts" class="ds-metric is-link" aria-labelledby="metric-debts">
       <h2 id="metric-debts">للديون هالشهر</h2>
       <strong class="ds-metric-value is-debt ds-fit" style="--len:${fitLen(g.left)}">${WR.money(g.left)}</strong>
       <div class="meter ds-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${gPct}" aria-label="ما أنجزته من توفير الديون"><i style="width:${gPct}%" data-level="debt"></i></div>
       <p class="ds-metric-sub">${g.left ? `باقي من <span class="nowrap">${WR.safe(WR.moneyText(g.total))}</span>` : 'أنجزت مبلغ هالشهر كامل'}</p>
-      ${g.done ? `<p class="ds-metric-sub">أنجزت <span class="nowrap">${WR.safe(WR.moneyText(g.done))}</span></p>` : ''}</a>`
+      ${g.done ? `<p class="ds-metric-sub">أنجزت <span class="nowrap">${WR.safe(WR.moneyText(g.done))}</span></p>` : ''}
+      ${fit && fit.income ? `<p class="ds-metric-sub ${fit.fits ? 'is-ok' : 'is-over'}">${fit.fits ? 'ضمن دخلك' : 'أكبر من دخلك'}</p>` : ''}</a>`
       : `<section class="ds-metric" aria-labelledby="metric-income"><h2 id="metric-income">دخلك ${isCurrent ? 'هالشهر' : 'بهذا الشهر'}</h2>
       <strong class="ds-metric-value is-in ds-fit" style="--len:${fitLen(m.ownIncome)}">${WR.money(m.ownIncome)}</strong>
       ${m.loans ? `<p class="ds-metric-sub">وقروض استلمتها <span class="nowrap">${WR.safe(WR.moneyText(m.loans))}</span></p>` : ''}

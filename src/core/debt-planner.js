@@ -348,5 +348,49 @@
     return { rows, total: sum(rows, r => r.target), done: sum(rows, r => Math.min(r.done, r.target)), left: sum(rows, r => r.left), key: current };
   }
 
-  return { plan, snapshot, compare, insights, committedIn, committedFor, perDebt, proportional, obligation, requiredMonthly, thisMonth, HORIZON };
+  /**
+   * Does this month's debt saving fit the regular income (salary + incentive + other scheduled sources)?
+   * income: the scheduled monthly amounts of active sources that have an amount (what arrives each month).
+   * spending: what living costs a month: the user's own figure when set, else the monthly budgets (the plan), else
+   * the average of complete past months, else what was spent so far this month (labelled as such, never invented).
+   * room = income − spending − fixed − emergency: what a normal month leaves for debts.
+   * suggest = what to isolate this month: this month's remaining debt target, limited by the room and by the
+   * money available now. Per payday, the target is split in proportion to each source's amount.
+   */
+  function incomeFit(state, { today = F.today() } = {}) {
+    const key = L.currentKey(state, today), prefs = D.settings(state);
+    const sources = state.incomeSources.filter(x => !x.archived && x.amount > 0)
+      .map(x => ({ id: x.id, name: x.name, day: x.day, amount: x.amount }))
+      .sort((a, b) => (a.day || 99) - (b.day || 99));
+    const income = sum(sources, x => x.amount);
+    const past = D.history(state, { today });
+    const m = L.monthSummary(state, key, { today });
+    const budgets = sum(state.categories.filter(c => !c.archived && c.id !== D.CATEGORY.id), c => c.budget || 0);
+    let spending, spendingSource;
+    if (prefs.essentials !== null) { spending = prefs.essentials; spendingSource = 'manual'; }
+    else if (budgets > 0) { spending = budgets; spendingSource = 'budgets'; }
+    else if (past.length) { spending = Math.round(sum(past, r => r.expense) / past.length); spendingSource = 'history'; }
+    else { spending = m.living; spendingSource = 'this-month'; }
+    const room = income - spending - prefs.fixed - prefs.emergency;
+    const g = perDebt(state, { today });
+    const IQD = state.settings.currency === 'IQD' && F.currency('IQD').dec === 0;
+    const step = IQD ? 5000 : 10 ** F.currency(state.settings.currency).dec;
+    const available = L.walletTotals(state).available;
+    const target = g.total, left = g.left;
+    const fits = room >= target;
+    const suggest = Math.max(0, Math.min(left, Math.max(0, room - g.done), Math.max(0, available)));
+    const affordable = Math.max(0, Math.floor(Math.max(0, room) / step) * step);
+    // What to isolate on each payday so this month's debt target is met, in proportion to each source's amount.
+    // Rounded to the step; the last payday takes the remainder so the parts add up exactly to the target.
+    const paydays = income ? sources.map(x => ({ ...x, isolate: Math.round(target * x.amount / income / step) * step })) : [];
+    if (paydays.length) { const diff = target - sum(paydays, x => x.isolate); paydays[paydays.length - 1].isolate = Math.max(0, paydays[paydays.length - 1].isolate + diff); }
+    const cut = Math.max(0, target - room); // how much the monthly plan must shrink for the debt target to fit
+    // Split the suggestion across debts in the order of their own monthly need.
+    let rest = suggest;
+    const perPerson = g.rows.filter(r => r.left > 0).map(r => { const v = Math.min(r.left, rest); rest -= v; return { id: r.id, person: r.person, amount: v }; }).filter(x => x.amount > 0);
+    return { key, sources, income, spending, spendingSource, fixed: prefs.fixed, emergency: prefs.emergency, room, target, done: g.done, left, fits,
+      shortBy: Math.max(0, target - Math.max(0, room)), cut, affordable, available, suggest, perPerson, paydays };
+  }
+
+  return { plan, snapshot, compare, insights, committedIn, committedFor, perDebt, incomeFit, proportional, obligation, requiredMonthly, thisMonth, HORIZON };
 });

@@ -173,3 +173,4 @@
 @media (prefers-reduced-motion: reduce) {
   .ds-metric.is-link, .ds-metric.is-link:active { transition: none; transform: none; }
 }
+.ds-metric-sub.is-ok { color: var(--ds-in); font-weight: 600; }

@@ -313,3 +313,18 @@ body[data-theme="dark"] .debt-flow [data-side="to"] { border-color: #FFC04D; bac
 .debt-goal-row[data-tone="done"] .debt-goal-status{color:var(--green-text)}
 .debt-month-people{list-style:none;margin:2px 0 0;padding:0;display:grid;gap:3px;font-size:12.5px}
 .debt-month-people li{display:flex;justify-content:space-between;gap:8px;color:var(--text-muted)}
+/* «هل يتوافق مع دخلك؟» */
+.debt-fit-verdict{display:flex;gap:8px;align-items:flex-start;margin:12px 0 0;padding:12px 14px;border-radius:14px;font-size:14px;line-height:1.7}
+.debt-fit-verdict .ic{flex:none;width:18px;height:18px;margin-top:3px}
+.debt-fit-verdict[data-tone="ok"]{background:color-mix(in srgb,var(--ds-in) 12%,var(--ds-surface));color:var(--ds-in)}
+.debt-fit-verdict[data-tone="over"]{background:color-mix(in srgb,var(--ds-out) 12%,var(--ds-surface));color:var(--ds-out)}
+.debt-fit-verdict[data-tone="warn"]{background:color-mix(in srgb,var(--ds-gold) 16%,var(--ds-surface));color:var(--ds-gold-ink)}
+.debt-fit-paydays,.debt-fit-now{list-style:none;margin:0;padding:0;display:grid}
+.debt-fit-paydays li,.debt-fit-now li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--ds-line)}
+.debt-fit-paydays li:last-child,.debt-fit-now li:last-child{border-bottom:0}
+.debt-fit-paydays span,.debt-fit-now span{display:grid;gap:2px;min-width:0}
+.debt-fit-paydays small,.debt-fit-now small{font-size:12px;color:var(--ds-muted)}
+.debt-fit-paydays li > b{color:var(--ds-debt);font-weight:600;white-space:nowrap;display:inline-flex}
+.debt-fit-paydays li > b .money{display:inline-flex;align-items:baseline;gap:.25em;white-space:nowrap}
+.debt-fit-paydays li > b .money > small{margin:0 !important}
+.debt-ledger-lines dd.neg{color:var(--ds-out)}

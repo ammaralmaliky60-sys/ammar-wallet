@@ -250,6 +250,41 @@
     </div>`;
   }
 
+  // ------------------------------------------------------------------ «هل يتوافق مع دخلك؟»
+  const SPEND_SOURCE = { manual: 'حددته بنفسك', budgets: 'مجموع ميزانياتك الشهرية', history: 'متوسط الأشهر السابقة', 'this-month': 'صرفك لحد الآن هالشهر' };
+  function fitCard(app) {
+    const f = P.incomeFit(app.state, { today: app.today() });
+    if (!f.target) return '';
+    const digits = app.state.settings.digits, day = d => d ? `يوم ${F.formatAmount(d, 0, digits)}` : 'بدون موعد';
+    const g = P.perDebt(app.state, { today: app.today() });
+    const available = Math.max(0, f.available);
+    const verdict = !f.income
+      ? `<p class="debt-fit-verdict" data-tone="warn">${WR.icon('alert')}<span>ما حددت مبالغ لمصادر دخلك. حدد مبلغ الراتب والحافز من الإعدادات حتى أقارن.</span></p>`
+      : f.fits
+        ? `<p class="debt-fit-verdict" data-tone="ok">${WR.icon('check')}<span>يتوافق مع دخلك. بعد الديون يبقى لك ${WR.safe(WR.moneyText(f.room - f.target))} شهرياً.</span></p>`
+        : `<p class="debt-fit-verdict" data-tone="over">${WR.icon('alert')}<span>ما يتوافق: مصاريفك المخططة وتوفير الديون أكبر من دخلك بـ <b>${WR.safe(WR.moneyText(f.cut))}</b>. قلل ميزانياتك بهذا المبلغ، أو مدّد مواعيد الديون من البطاقة التالية.</span></p>`;
+    return `<section class="card debt-fit" aria-labelledby="debt-fit-title">
+      <header class="card-head"><h2 id="debt-fit-title">هل يتوافق مع دخلك؟</h2><button type="button" class="btn small ghost" data-action="debt-capacity">${WR.icon('edit')}عدّل</button></header>
+      <dl class="debt-ledger-lines">
+        ${f.sources.map(x => `<div><dt>${WR.safe(x.name)} <small>${day(x.day)}</small></dt><dd>${WR.money(x.amount)}</dd></div>`).join('')}
+        <div class="total"><dt>دخلك الشهري</dt><dd>${WR.money(f.income)}</dd></div>
+        <div><dt>مصاريفك المخططة <small>${SPEND_SOURCE[f.spendingSource]}</small></dt><dd>− ${WR.money(f.spending)}</dd></div>
+        ${f.fixed ? `<div><dt>التزامات ثابتة أخرى</dt><dd>− ${WR.money(f.fixed)}</dd></div>` : ''}
+        ${f.emergency ? `<div><dt>احتياطي الطوارئ</dt><dd>− ${WR.money(f.emergency)}</dd></div>` : ''}
+        <div class="total"><dt>يبقى للديون</dt><dd class="${f.room < 0 ? 'neg' : ''}">${WR.money(f.room)}</dd></div>
+        <div><dt>تحتاج للديون هالشهر</dt><dd>${WR.money(f.target)}</dd></div>
+      </dl>
+      ${verdict}
+      ${f.income ? `<h3 class="debt-sub">اعزل مع كل استلام</h3>
+      <ul class="debt-fit-paydays">${f.paydays.filter(x => x.isolate > 0).map(x => `<li><span><b>${WR.safe(x.name)}</b><small>${day(x.day)} · من ${WR.safe(WR.moneyText(x.amount))}</small></span><b>${WR.money(x.isolate)}</b></li>`).join('')}</ul>
+      <p class="muted small-note">المجموع ${WR.safe(WR.moneyText(f.target))} = توفير هالشهر لكل الديون، موزّع حسب حجم كل دخل.</p>` : ''}
+      ${g.rows.some(r => r.left > 0) ? `<h3 class="debt-sub">اعزل الآن لكل دين</h3>
+      <ul class="debt-fit-now">${g.rows.filter(r => r.left > 0).map(r => `<li><span><b>${WR.safe(r.person)}</b><small>المطلوب هالشهر ${WR.safe(WR.moneyText(r.left))}</small></span>
+        <button type="button" class="btn small primary" data-action="debt-isolate" data-id="${WR.safe(r.id)}" data-suggest="${Math.min(r.left, available)}">${WR.icon('shield')}اعزل</button></li>`).join('')}</ul>
+      <p class="muted small-note">متاح للصرف الآن ${WR.safe(WR.moneyText(f.available))}.${f.fits ? '' : ' اعزل فقط المبلغ اللي ما تحتاجه للمعيشة هالشهر.'}</p>` : ''}
+    </section>`;
+  }
+
   // ------------------------------------------------------------------ «كم لازم أوفّر شهرياً؟» لكل دين
   function goalCard(app) {
     const g = P.perDebt(app.state, { today: app.today() });
@@ -290,7 +325,7 @@
     const dec = WR.cur().dec, open = D.totals(app.state, { today: app.today() }).open;
     const sourceNote = { history: `متوسط آخر ${monthsWord(cap.months)}`, sources: 'من مصادر الدخل المجدولة', manual: 'حددته بنفسك', none: 'غير معروف' };
     const keys = [0, 1, 2, 3].map(i => F.shiftKey(app.currentKey(), i));
-    return `${open.length ? goalCard(app) : ''}<section class="card debt-capacity" aria-labelledby="debt-capacity-title">
+    return `${open.length ? fitCard(app) + goalCard(app) : ''}<section class="card debt-capacity" aria-labelledby="debt-capacity-title">
         <header class="card-head"><h2 id="debt-capacity-title">قدرتك على السداد</h2><button type="button" class="btn small ghost" data-action="debt-capacity">${WR.icon('edit')}عدّل</button></header>
         <dl class="debt-ledger-lines">
           <div><dt>الدخل المتوقع شهرياً <small>${WR.safe(sourceNote[cap.incomeSource])}</small></dt><dd>${WR.money(cap.income)}</dd></div>
@@ -579,7 +614,7 @@
     return { name: a.name, now: L.balances(state).accounts[a.id] };
   }
 
-  function isolateSheet(id) {
+  function isolateSheet(id, { suggest = 0 } = {}) {
     const app = WR.app, state = app.state, today = app.today(), s = D.summary(state, D.find(state, id), { today });
     if (s.remaining <= 0) return;
     const available = L.unifiedWallet(state) ? L.walletTotals(state).available : null;
@@ -587,6 +622,7 @@
     WR.sheet({
       title: `اعزل لدين ${s.person}`, subtitle: `باقي توفيره ${WR.moneyText(s.toSave)}${available !== null ? ' · المتاح للصرف ' + WR.moneyText(available) : ''}`,
       body: hybrid(flowBox() + amountPad({ fills: [
+        suggest > 0 ? { label: 'مقترح هالشهر', value: Math.min(suggest, s.toSave) } : null,
         next && next.need ? { label: COMMITMENT[next.type], value: Math.min(next.need, s.toSave) } : null,
         plan.kind === 'plan' ? { label: 'توفير اليوم', value: Math.min(plan.daily, s.toSave) } : null,
         { label: 'كل الباقي', value: available === null ? s.toSave : Math.min(s.toSave, Math.max(0, available)) }
@@ -812,7 +848,7 @@
     'debt-new': d => debtForm(null, { kind: d.kind }),
     'debt-edit': d => withDebt(d, id => debtForm(id)),
     'debt-details': d => withDebt(d, details, { includePaid: true }),
-    'debt-isolate': d => withDebt(d, isolateSheet),
+    'debt-isolate': d => withDebt(d, id => isolateSheet(id, { suggest: Number(d.suggest) || 0 })),
     'debt-release': d => withDebt(d, releaseSheet),
     'debt-pay': d => withDebt(d, paySheet),
     'debt-promise': d => withDebt(d, promiseSheet),

@@ -204,3 +204,25 @@ test('perDebt gives each debt its own monthly saving target and tracks this mont
   s = D2.removeDebt(s, 'b');
   assert.equal(D2.settings(s).goals.b, undefined, 'goal removed with its debt');
 });
+
+test('incomeFit compares this month debt saving with salary + incentive and splits it by payday', () => {
+  const L2 = require('../src/core/ledger.js'), D2 = require('../src/core/debts.js'), P2 = require('../src/core/debt-planner.js');
+  let s = L2.createState({ name: '', currency: 'IQD', monthStartDay: 10 });
+  s = L2.ensureWallet(s, 500000).state;
+  const today = '2026-12-02';
+  s.incomeSources = [{ id: 'salary', name: 'الراتب', day: 25, amount: 850000, accountId: s.accounts[0].id, archived: false },
+    { id: 'bonus', name: 'الحافز', day: 12, amount: 850000, accountId: s.accounts[0].id, archived: false }];
+  s = D2.addDebt(s, { person: 'أ', principal: 400000 }, { today, id: 'a' }).state;
+  s = D2.saveSettings(s, { goals: { a: '2027-02' } });
+  // budgets below income: fits
+  s.categories = s.categories.map((c, i) => ({ ...c, budget: i === 0 ? 1000000 : 0 }));
+  let f = P2.incomeFit(s, { today });
+  assert.equal(f.income, 1700000); assert.equal(f.spendingSource, 'budgets'); assert.equal(f.room, 700000);
+  assert.equal(f.target, 100000); assert.ok(f.fits);
+  assert.deepEqual(f.paydays.map(x => [x.name, x.isolate]), [['الحافز', 50000], ['الراتب', 50000]]);
+  assert.equal(f.paydays.reduce((n, x) => n + x.isolate, 0), f.target, 'payday parts add up to the target');
+  // budgets above income: does not fit, and says how much to cut
+  s.categories = s.categories.map((c, i) => ({ ...c, budget: i === 0 ? 1800000 : 0 }));
+  f = P2.incomeFit(s, { today });
+  assert.equal(f.fits, false); assert.equal(f.room, -100000); assert.equal(f.cut, 200000); assert.equal(f.suggest, 0);
+});
