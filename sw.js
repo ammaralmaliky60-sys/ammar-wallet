@@ -34,7 +34,7 @@ const ASSETS = [
   './dabburha-tokens.css?v=0.047',
   './styles.css?v=3.0.4',
   './neo-finance.css?v=3.2.0',
-  './ui-polish.css?v=3.2.13',
+  './ui-polish.css?v=3.3.0',
   './dabburha-theme.css?v=1.4.0',
   './splash.css?v=1.7.1',
   './motion-beta.css?v=1.0.0',
@@ -64,7 +64,7 @@ const ASSETS = [
 
   // Core (order mirrors index.html)
   './src/core/format.js?v=3.0.0',
-  './src/core/ledger.js?v=1.21.0',
+  './src/core/ledger.js?v=1.22.0',
   './src/core/migrate.js?v=3.0.0',
   './src/core/debts.js?v=1.20.1',
   './src/core/debt-planner.js?v=1.20.0',
@@ -78,7 +78,7 @@ const ASSETS = [
   './src/app/store.js?v=3.2.0',
   './src/app/main.js?v=1.21.0',
   './src/app/views/entry.js?v=1.7.0',
-  './src/app/views/home.js?v=1.21.0',
+  './src/app/views/home.js?v=1.22.0',
   './src/app/views/transactions.js?v=3.2.4',
   './src/app/section-shortcuts.js?v=1.5.13',
   './src/app/views/budget.js?v=1.20.0',

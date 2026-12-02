@@ -384,3 +384,18 @@ test('budget shortcuts copy only archived ceilings and preserve historic snapsho
  assert.throws(()=>L.applyBudgetPlan(s,'2026-11',[{id:'dining',budget:-1}],{today:'2026-11-01'}));
  assert.throws(()=>L.applyBudgetPlan(s,'2026-11',[{id:'dining',budget:100},{id:'dining',budget:200}],{today:'2026-11-01'}));
 });
+
+test('walletFlow traces the available money of a month from its start to now', () => {
+ const F=require('../src/core/format.js');
+ let s=L.createState({name:'',currency:'IQD',monthStartDay:1});
+ const w=L.ensureWallet(s,100000);s=w.state;
+ const today='2026-12-15', key=L.currentKey(s,today);
+ s=L.addTransaction(s,{type:'income',amount:500000,accountId:w.accountId,date:'2026-12-02'},{today}).state;
+ s=L.addTransaction(s,{type:'expense',amount:350000,accountId:w.accountId,categoryId:s.categories[0].id,date:'2026-12-05'},{today}).state;
+ const f=L.walletFlow(s,key);
+ assert.equal(f.end,L.walletTotals(s).available);
+ assert.equal(f.start+f.income+f.loans-f.living-f.debt-f.isolated,f.end);
+ assert.equal(f.income,500000);assert.equal(f.living,350000);assert.equal(f.end,250000);
+ const prev=L.walletFlow(s,F.shiftKey(key,-1));
+ assert.equal(prev.end,f.start,'last month ends where this month starts');
+});

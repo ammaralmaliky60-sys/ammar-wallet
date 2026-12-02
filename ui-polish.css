@@ -203,6 +203,24 @@ main:focus-visible { box-shadow: none; }
 .balance.total > b { font-size: clamp(21px, 2.8vw, 29px); }
 .balance.total .money { white-space: normal; overflow-wrap: anywhere; }
 .balance-after-reserve { color: var(--text-muted); font-size: 12px; }
+.balance.total.neg .balance-label, .balance.total.neg .balance-label .ic { color: var(--coral-text); }
+.balance-negative-note { margin: 2px 0 0; color: var(--coral-text); font-size: 12px; line-height: 1.6; }
+.wallet-flow { margin-top: 6px; font-size: 12px; color: var(--text-muted); }
+.wallet-flow summary { cursor: pointer; width: max-content; max-width: 100%; padding: 4px 0; min-height: 32px; display: flex; align-items: center; color: var(--gold-text); font-weight: 600; list-style: none; }
+.wallet-flow summary::-webkit-details-marker { display: none; }
+.wallet-flow summary::after { content: "‹"; margin-inline-start: 6px; transition: transform .2s; }
+.wallet-flow[open] summary::after { transform: rotate(-90deg); }
+.wallet-flow dl { display: grid; gap: 4px; margin: 4px 0 0; padding-top: 8px; border-top: 1px dashed var(--border); }
+.wallet-flow dl > div { display: flex; justify-content: space-between; gap: 10px; }
+.wallet-flow dt { margin: 0; }
+.wallet-flow dd { margin: 0; color: var(--text); display: flex; align-items: center; gap: 5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.wallet-flow dd > span[aria-hidden] { font-weight: 700; }
+.wallet-flow dd .money, .wallet-flow dd .money * { color: inherit !important; font-size: inherit !important; }
+.wallet-flow [data-sign="−"] dd { color: var(--coral-text); }
+.wallet-flow [data-sign="+"] dd { color: var(--green-text); }
+.wallet-flow .total { padding-top: 6px; border-top: 1px solid var(--border); font-weight: 700; }
+.wallet-flow .total dt { color: var(--text); }
+.balance.total.neg .wallet-flow .total dd { color: var(--coral-text); }
 .reserve-link { color: var(--text); text-decoration: none; }
 .reserve-link:hover { background: var(--selected); }
 .reserve-link b { display: flex; align-items: center; gap: 6px; }

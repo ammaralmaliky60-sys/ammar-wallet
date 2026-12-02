@@ -76,6 +76,23 @@
     return `<span class="month-countdown" role="status"><span class="month-countdown-icon" aria-hidden="true">${WR.icon('calendar')}</span><span class="month-countdown-copy"><strong>${message}</strong><small>لنهاية الشهر المالي</small></span></span>`;
   }
 
+  /** Where «المتاح للصرف» came from this financial month, line by line, so the number never looks unexplained. */
+  function walletFlowLines(s, key, b) {
+    const f = L.walletFlow(s, key, b);
+    const rows = [
+      ['بداية الشهر', f.start, ''],
+      f.income ? ['الدخل', f.income, '+'] : null,
+      f.loans ? ['قروض استلمتها', f.loans, '+'] : null,
+      f.living ? ['المصروف', f.living, '−'] : null,
+      f.debt ? ['سداد ديون', f.debt, '−'] : null,
+      f.isolated > 0 ? ['عزلته جانباً', f.isolated, '−'] : f.isolated < 0 ? ['رجّعته من المعزول', -f.isolated, '+'] : null
+    ].filter(Boolean);
+    if (rows.length < 2) return '';
+    return `<details class="wallet-flow"><summary>من وين جا هذا الرقم؟</summary><dl>
+      ${rows.map(([label, v, sign]) => `<div data-sign="${sign || '='}"><dt>${label}</dt><dd>${sign ? `<span aria-hidden="true">${sign}</span>` : ''}${WR.money(v)}</dd></div>`).join('')}
+      <div class="total"><dt>المتاح الآن</dt><dd>${WR.money(f.end)}</dd></div></dl></details>`;
+  }
+
   function render(app) {
     const s = app.state, today = app.today(), key = app.monthKey, isCurrent = key === app.currentKey();
     const m = L.monthSummary(s, key, { today }), b = L.balances(s);
@@ -121,14 +138,17 @@
     const pendingClose = L.pendingClosing(s,today);
     const closingNotice = pendingClose ? `<section class="card"><header class="card-head"><h2>شهر بانتظار الإغلاق</h2></header><p class="muted">راجع حركاتك ثم أغلق الشهر يدوياً.</p><button type="button" class="btn ghost" data-action="open-closing">إغلاق وأرشفة</button></section>` : '';
     const hasReserve = s.accounts.some(a => !a.archived && a.reserveTarget !== undefined && a.debtId === undefined);
+    const shown = unified ? available : b.total;
     const accounts = `<section class="card ${unified ? 'home-wallet' : ''}">
       <header class="card-head"><div class="wallet-heading"><h2>${unified ? 'فلوسي' : 'أرصدتك الآن'}</h2></div>
         ${!unified ? `<a href="#settings" class="link">الحسابات${WR.icon('next')}</a>` : (hasReserve ? WR.reserveButton() : '')}</header>
       <div class="balances">
         <div class="balance total ${(unified ? available : b.total) < 0 ? 'neg' : ''}">
-          <span class="balance-label">${WR.icon('wallet')}${unified ? 'المتاح للصرف' : 'المجموع'}</span>
-          <b>${WR.money(unified ? available : b.total)}</b>
+          <span class="balance-label">${WR.icon(shown < 0 ? 'alert' : 'wallet')}${shown < 0 ? 'رصيدك بالسالب' : unified ? 'المتاح للصرف' : 'المجموع'}</span>
+          <b>${WR.money(shown)}</b>
           ${reserved ? `<small class="balance-after-reserve">${unified ? 'المجموع ' + WR.money(b.total) : 'المتاح للصرف ' + WR.money(available)}</small>` : ''}
+          ${shown < 0 ? `<p class="balance-negative-note">صرفت أكثر من فلوسك المسجلة بـ ${WR.safe(WR.moneyText(-shown))}. سجّل دخلاً ما سجلته بعد، أو صحّح حركة غلط.</p>` : ''}
+          ${unified ? walletFlowLines(s, app.currentKey(), b) : ''}
         </div>
         ${unified ? '' : s.accounts.filter(a => !a.archived).map(a => `<div class="balance ${b.accounts[a.id] < 0 ? 'neg' : ''}">
             <span class="balance-label">${WR.icon(a.id === 'card' ? 'card' : a.id === 'cash' ? 'cash' : 'wallet')}${WR.safe(a.name)}</span><b>${WR.money(b.accounts[a.id])}</b></div>`).join('')}

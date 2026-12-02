@@ -332,6 +332,32 @@
     const p = F.periodByKey(key, startDay(state));
     return state.transactions.filter(t => inPeriod(t, p));
   }
+  /**
+   * How «المتاح للصرف» moved inside a financial month, so the wallet number can be traced:
+   * start + income + loans − living − debt repayments − net isolation = end (available now when key is current).
+   * Expenses paid from isolated money never touched the available money, so they are left out.
+   */
+  function walletFlow(state, key, totals = balances(state)) {
+    const isReserve = new Set(state.accounts.filter(a => a.reserveTarget !== undefined).map(a => a.id));
+    const p = F.periodByKey(key, startDay(state));
+    const out = { income: 0, loans: 0, living: 0, debt: 0, isolated: 0 };
+    let after = 0; // movement after the period, to rewind the current balance to the period end
+    for (const t of state.transactions) {
+      let delta = 0, bucket = null;
+      if (t.type === 'income' && !isReserve.has(t.accountId)) { delta = t.amount; bucket = t.debtId !== undefined ? 'loans' : 'income'; }
+      else if (t.type === 'expense' && !isReserve.has(t.accountId)) { delta = -t.amount; bucket = t.debtId !== undefined ? 'debt' : 'living'; }
+      else if (t.type === 'transfer') {
+        const from = isReserve.has(t.accountId), to = isReserve.has(t.toAccountId);
+        if (!from && to) delta = -t.amount; else if (from && !to) delta = t.amount;
+        if (delta) bucket = 'isolated';
+      }
+      if (!delta) continue;
+      if (t.date > p.end) after += delta;
+      else if (t.date >= p.start) out[bucket] += bucket === 'income' || bucket === 'loans' ? delta : -delta;
+    }
+    const end = walletTotals(state, totals).available - after;
+    return { ...out, end, start: end - out.income - out.loans + out.living + out.debt + out.isolated };
+  }
   function reserves(state, key) {
     // Money isolated for a debt is managed by the debts module only.
     const active = state.accounts.filter(a => !a.archived && a.reserveTarget !== undefined && a.debtId === undefined);
@@ -623,7 +649,7 @@
   return { VERSION, TYPES, COLORS, ICONS, DEFAULT_CATEGORIES, DEFAULT_ACCOUNTS, uid, clone, createState, validate, registerValidator, checkDate, prepareTransaction,
     addTransaction, updateTransaction, removeTransaction, saveCategory, saveAccount, saveIncomeSource,
     removeCategory, removeIncomeSource, removeAccount, updateSettings,
-    unifiedWallet, ensureWallet, walletTotals, moveReserve, balances, currentKey, transactionsIn, reserves, sortNewest,
+    unifiedWallet, ensureWallet, walletTotals, walletFlow, moveReserve, balances, currentKey, transactionsIn, reserves, sortNewest,
     debtFlows, rollMonths, pendingClosing, closeMonth, setMonthOpen, monthSummary, incomeStatus, incomeBySource, additionalIncome, resolveIncomeSource, incomeSourceName,
     SPOUSE_INCOME_NAME, isSpouseIncomeName, incomeEntryChoices, ensureIncomeEntrySource, monthlyIncomeSources, reminders, trend, dailyExpense, compare, budgetLevel, previousBudgetPlan, applyBudgetPlan, exceededBudgetRows };
 });
