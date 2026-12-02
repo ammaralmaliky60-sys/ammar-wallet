@@ -1,4 +1,4 @@
-/* Launch animation. Full credits on the first launch of the day, a short version afterwards.
+/* Cinematic launch. Full credits on the first launch of the day, a faster brand-only version afterwards.
    Optional sound + haptic when the gold dot lands. Tap or Escape skips. */
 (function(){
   'use strict';
@@ -44,6 +44,21 @@
     };
     ctx.state==='running'?play():ctx.resume().then(play,()=>ctx.close().catch(()=>{}));
   }
+  // Gold particles that gather into the logo, then a few that drift softly around it.
+  function particles(){
+    const box=splash.querySelector('.fc-particles');if(!box||reduced)return;
+    const k=quick?.6:1;let html='';
+    for(let i=0;i<26;i++){
+      const a=Math.random()*Math.PI*2,r=110+Math.random()*170,s=2+Math.random()*3.5;
+      html+=`<i style="--x:${(Math.cos(a)*r).toFixed(1)}px;--y:${(Math.sin(a)*r).toFixed(1)}px;--s:${s.toFixed(1)}px;--d:${(Math.random()*.35*k).toFixed(2)}s"></i>`;
+    }
+    for(let i=0;i<10;i++){
+      const a=Math.random()*Math.PI*2,r=70+Math.random()*120;
+      html+=`<i class="ambient" style="--x:${(Math.cos(a)*r).toFixed(1)}px;--y:${(Math.sin(a)*r).toFixed(1)}px;--s:${(1.5+Math.random()*2).toFixed(1)}px;--d:${(1.4*k+Math.random()*2).toFixed(2)}s;--t:${(4+Math.random()*3).toFixed(1)}s"></i>`;
+    }
+    box.innerHTML=html;
+  }
+  particles();
   splash.addEventListener('click',leave);
   document.addEventListener('keydown',onKey);
   const font=document.fonts?Promise.all([document.fonts.load('800 72px "Noto Sans Arabic Splash"','دبّرها'),document.fonts.load('400 20px "Noto Sans Arabic Splash"','كل دينار إله حساب')]):Promise.resolve();
@@ -51,7 +66,10 @@
     if(done)return;
     splash.classList.add('play');
     if(!quick)put(DAY_KEY,today);
-    if(feedback&&!reduced)feedbackTimer=setTimeout(chime,1050);
-    timer=setTimeout(leave,reduced?0:quick?2600:3900);
+    const k=quick?.6:1;
+    // The light sweep across the logo (SVG gradient), started in step with the CSS timeline.
+    if(!reduced)setTimeout(()=>{try{document.getElementById('fcShineX1')?.beginElement();}catch{/* no SMIL: the beam still runs */}},1650*k);
+    if(feedback&&!reduced)feedbackTimer=setTimeout(chime,1550*k);
+    timer=setTimeout(leave,reduced?0:quick?2300:4600);
   });
 })();

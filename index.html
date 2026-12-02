@@ -24,7 +24,7 @@
 <link rel="stylesheet" href="./neo-finance.css?v=3.2.0">
 <link rel="stylesheet" href="./ui-polish.css?v=3.3.2">
 <link rel="stylesheet" href="./dabburha-theme.css?v=1.4.0">
-<link rel="stylesheet" href="./splash.css?v=1.7.1">
+<link rel="stylesheet" href="./splash.css?v=2.0.0">
 <link rel="stylesheet" href="./motion-beta.css?v=1.0.0">
 <link rel="stylesheet" href="./financial-control.css?v=1.16.0">
 <link rel="stylesheet" href="./notifications.css?v=1.17.2">
@@ -38,21 +38,33 @@
 <body>
 <script>document.body.dataset.theme = document.documentElement.dataset.theme;</script>
 <div id="splash" class="splash fc-launch" aria-hidden="true">
+  <div class="fc-bg"><i class="fc-beam"></i></div>
   <div class="fc-stage">
-    <div class="fc-glow"></div>
-    <svg class="fc-logo" viewBox="0 0 330 350" aria-hidden="true" focusable="false">
-      <path class="fc-mark" d="M63 23H220C280 23 307 60 307 110V170C307 235 260 267 180 267H48L90 218H185C230 218 250 195 250 160V95C250 80 242 75 230 75H63Z"/>
-      <path class="fc-bar" d="M60 119H176V164H95C75 164 58 175 45 196L20 160Z"/>
-      <path class="fc-dot" d="M131 296L153 318L131 340L109 318Z" stroke="#ffc04d" stroke-width="8" stroke-linejoin="round"/>
-    </svg>
-    <h1 class="fc-title"><span>دبّر</span><span class="fc-y">ها</span></h1>
-    <p class="fc-tag"><span>كل</span> <span>دينار</span> <span>إله</span> <span>حساب.</span></p>
-    <div class="fc-rule"></div>
-    <p class="fc-credit"><span class="fc-role"><i>إعداد</i> <i>وتنفيذ</i> <i>وتصميم</i></span><b class="fc-name"><i>عمار</i> <i>عبدالجبار</i> <i>هاشم</i></b><small class="fc-version" dir="ltr"></small></p>
+    <div class="fc-brand">
+      <div class="fc-logo-wrap">
+        <div class="fc-glow"></div>
+        <div class="fc-particles"></div>
+        <svg class="fc-logo" viewBox="0 0 330 350" aria-hidden="true" focusable="false">
+          <defs><linearGradient id="fcShine" gradientUnits="userSpaceOnUse" x1="-260" y1="0" x2="-60" y2="120">
+            <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+            <animate id="fcShineX1" attributeName="x1" from="-260" to="360" dur="0.8s" begin="indefinite" fill="freeze"/>
+            <animate attributeName="x2" from="-60" to="560" dur="0.8s" begin="fcShineX1.begin" fill="freeze"/>
+          </linearGradient></defs>
+          <path class="fc-mark" d="M63 23H220C280 23 307 60 307 110V170C307 235 260 267 180 267H48L90 218H185C230 218 250 195 250 160V95C250 80 242 75 230 75H63Z"/>
+          <path class="fc-shine" d="M63 23H220C280 23 307 60 307 110V170C307 235 260 267 180 267H48L90 218H185C230 218 250 195 250 160V95C250 80 242 75 230 75H63Z" fill="url(#fcShine)"/>
+          <path class="fc-bar" d="M60 119H176V164H95C75 164 58 175 45 196L20 160Z"/>
+          <circle class="fc-ring" cx="131" cy="318" r="22"/>
+          <path class="fc-dot" d="M131 296L153 318L131 340L109 318Z" stroke="#ffc04d" stroke-width="8" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <h1 class="fc-title"><span>دبّر</span><span class="fc-y">ها</span></h1>
+      <p class="fc-tag"><span>كل</span> <span>دينار</span> <span>إله</span> <span>حساب.</span></p>
+    </div>
+    <footer class="fc-credit"><span class="fc-rule"></span><span class="fc-role"><i>إعداد</i> <i>وتنفيذ</i> <i>وتصميم</i></span><b class="fc-name"><i>عمار</i> <i>عبدالجبار</i> <i>هاشم</i></b><small class="fc-version" dir="ltr"></small></footer>
   </div>
 </div>
 <script src="./src/app/version.js"></script>
-<script src="./src/app/splash.js?v=1.7.2"></script>
+<script src="./src/app/splash.js?v=2.0.0"></script>
 <a class="skip" href="#main">تخطَّ إلى المحتوى</a>
 <div class="shell">
   <aside class="sidebar" aria-label="التنقل الرئيسي">

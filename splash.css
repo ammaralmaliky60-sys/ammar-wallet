@@ -1,71 +1,93 @@
-/* Launch screen adopted from the user's supplied standalone HTML. Scoped to the splash only. */
+/* Cinematic launch screen. Scoped to #splash. Timings scale with --k (1 = full, smaller = the short daily repeat). */
 @font-face{font-family:"Noto Sans Arabic Splash";src:url("./fonts/financial-control/NotoSansArabic.ttf") format("truetype");font-weight:100 900;font-stretch:normal;font-display:swap}
-#splash.fc-launch{--w:#f3eefb;--g:#ffc04d;position:fixed;inset:0;z-index:9999;display:grid;place-items:center;overflow:hidden;cursor:pointer;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);background:linear-gradient(160deg,#110f1a 0%,#221a2f 35%,#2e2140 65%,#46335f 100%)!important;color:var(--w);font-family:"Noto Sans Arabic Splash","IBM Plex Sans Arabic",Tahoma,sans-serif;-webkit-tap-highlight-color:transparent}
-#splash .fc-stage{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding:24px;width:100%;min-width:0}
-#splash .fc-glow{position:absolute;top:2%;left:50%;width:min(80vw,420px);aspect-ratio:1;transform:translateX(-50%);background:radial-gradient(circle,rgba(255,192,77,.16) 0%,rgba(160,110,230,.10) 40%,transparent 70%)!important;filter:blur(10px)!important;opacity:.55;pointer-events:none}
-#splash .fc-logo{width:clamp(150px,26vh,250px);max-width:70vw;height:auto;overflow:visible;position:relative}
-#splash .fc-title{margin:clamp(18px,4vh,40px) 0 0;font-family:inherit!important;font-weight:800;font-size:clamp(64px,10vh,104px);line-height:1.15;color:var(--w);clip-path:inset(0 0 0 100%);filter:blur(8px)!important;opacity:0}
-#splash .fc-y{color:var(--g)}
-#splash .fc-tag{margin:clamp(6px,1.4vh,14px) 0 0;color:var(--g);font-size:clamp(20px,3vh,30px);font-weight:400}
-#splash .fc-tag span{display:inline-block;opacity:0;transform:translateY(14px)}
-#splash .fc-rule{width:min(240px,50vw);height:1px;margin:clamp(34px,6vh,60px) auto clamp(14px,2vh,20px);background:linear-gradient(90deg,transparent,rgba(255,192,77,.7),transparent)!important;transform:scaleX(0)}
-#splash .fc-credit{display:flex;flex-direction:column;align-items:center;gap:clamp(3px,0.8vh,8px);line-height:1.5;margin:0;font-size:clamp(14px,2vh,19px);font-weight:400;color:rgba(243,238,251,.72)}
+#splash.fc-launch{--k:1;--w:#f3eefb;--g:#ffc04d;position:fixed;inset:0;z-index:9999;overflow:hidden;cursor:pointer;color:var(--w);font-family:"Noto Sans Arabic Splash","IBM Plex Sans Arabic",Tahoma,sans-serif;-webkit-tap-highlight-color:transparent;background:radial-gradient(120% 80% at 50% 38%,#2c2140 0%,#1a1526 45%,#0c0a12 100%)!important}
+#splash.quick{--k:.6}
+#splash .fc-bg{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#splash .fc-bg::before{content:"";position:absolute;inset:0;background:radial-gradient(60% 45% at 50% 40%,rgba(255,192,77,.10),transparent 70%)!important;opacity:0}
+#splash .fc-beam{position:absolute;top:-50%;left:0;width:38vmax;height:200%;transform:translateX(-140vmax) rotate(18deg);background:linear-gradient(90deg,transparent,rgba(255,226,170,.10) 45%,rgba(255,240,210,.16) 50%,rgba(255,226,170,.10) 55%,transparent)!important}
+#splash .fc-stage{position:relative;height:100%;display:grid;grid-template-rows:1fr auto;justify-items:center;padding:env(safe-area-inset-top) 20px calc(env(safe-area-inset-bottom) + clamp(22px,5vh,44px))}
+#splash .fc-brand{align-self:center;display:flex;flex-direction:column;align-items:center;text-align:center;margin-top:-1vh}
+#splash .fc-logo-wrap{position:relative;width:clamp(140px,24vh,230px);max-width:62vw}
+#splash .fc-logo{position:relative;display:block;width:100%;height:auto;overflow:visible}
+#splash .fc-glow{position:absolute;left:50%;top:45%;width:240%;aspect-ratio:1;transform:translate(-50%,-50%) scale(.6);border-radius:50%;background:radial-gradient(circle,rgba(255,192,77,.22) 0%,rgba(150,100,220,.12) 38%,transparent 66%)!important;opacity:.35;pointer-events:none}
+#splash .fc-particles{position:absolute;left:50%;top:45%;width:0;height:0;pointer-events:none}
+#splash .fc-particles i{position:absolute;left:0;top:0;width:var(--s,4px);height:var(--s,4px);margin:calc(var(--s,4px)/-2);border-radius:50%;background-color:var(--g);opacity:0;transform:translate(var(--x),var(--y))}
+#splash .fc-particles i.ambient{background-color:#fff3d6}
+#splash .fc-mark{fill:var(--w);fill-opacity:.06;stroke:var(--g);stroke-width:4;stroke-linejoin:round;stroke-dasharray:1100;stroke-dashoffset:1100}
+#splash .fc-shine{opacity:0;pointer-events:none}
+#splash .fc-bar{fill:var(--g);opacity:0;transform:translateX(-80px);transform-box:fill-box}
+#splash .fc-dot{fill:var(--g);opacity:0;transform-box:fill-box;transform-origin:center;transform:translateY(-140px) rotate(-180deg) scale(.3)}
+#splash .fc-ring{fill:none;stroke:var(--g);stroke-width:3;opacity:0;transform-box:fill-box;transform-origin:center;transform:scale(.4)}
+#splash .fc-title{position:relative;margin:clamp(18px,3.6vh,36px) 0 0;font-family:inherit!important;font-weight:800;font-size:clamp(62px,10vh,104px);line-height:1.15;color:var(--w);clip-path:inset(0 0 0 100%);opacity:0}
+#splash .fc-title::after{content:"";position:absolute;top:12%;bottom:8%;right:0;width:2px;border-radius:2px;background-color:var(--g);opacity:0}
+#splash .fc-y{display:inline-block;background:linear-gradient(170deg,#fff1c9 0%,#ffc04d 38%,#e39a22 62%,#ffd884 100%)!important;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent}
+#splash .fc-tag{margin:clamp(4px,1.2vh,12px) 0 0;color:rgba(243,238,251,.78);font-size:clamp(18px,2.7vh,26px);font-weight:400}
+#splash .fc-tag span{display:inline-block;opacity:0;transform:translateY(12px)}
+#splash .fc-credit{display:flex;flex-direction:column;align-items:center;gap:clamp(2px,.6vh,6px);text-align:center;line-height:1.5;font-size:clamp(13px,1.8vh,17px);color:rgba(243,238,251,.62)}
+#splash .fc-rule{display:block;width:min(140px,40vw);height:1px;margin-bottom:clamp(8px,1.6vh,14px);background:linear-gradient(90deg,transparent,rgba(255,192,77,.8),transparent)!important;transform:scaleX(0)}
 #splash .fc-credit i{font-style:normal;display:inline-block}
-#splash .fc-role i{opacity:0;transform:translateY(12px);letter-spacing:.02em}
-#splash .fc-name{display:block;font-size:1.3em;font-weight:700;color:var(--g)}
-#splash .fc-name i{opacity:0;transform:translateY(18px) scale(.9);color:var(--g);background:linear-gradient(100deg,var(--g) 0%,var(--g) 32%,#fffaf0 50%,var(--g) 68%,var(--g) 100%)!important;background-size:300% 100%!important;background-position:100% 0;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent}
-#splash .fc-version{opacity:0}
-#splash .fc-version{font-family:system-ui,sans-serif;font-size:.9em;font-weight:400;color:var(--w);letter-spacing:.02em;font-variant-numeric:tabular-nums}
-#splash .fc-mark{fill:var(--w);fill-opacity:.12;stroke:var(--w);stroke-width:3;stroke-linejoin:round;stroke-dasharray:1100;stroke-dashoffset:1100}
-#splash .fc-bar{fill:var(--g);opacity:0;transform:translateX(-70px);transform-box:fill-box}
-#splash .fc-dot{fill:var(--g);opacity:0;transform-box:fill-box;transform-origin:center;transform:translateY(-120px) rotate(-180deg) scale(.3)}
-#splash.play .fc-glow{animation:fcGlowUp 0.602s 0.086s ease-out forwards,fcPulse 1.72s 0.688s ease-in-out infinite}
-#splash.play .fc-mark{animation:fcDraw 0.516s 0.108s cubic-bezier(.65,0,.35,1) forwards,fcFill 0.215s 0.473s ease-out forwards}
-#splash.play .fc-bar{animation:fcSlide 0.301s 0.581s cubic-bezier(.34,1.56,.64,1) forwards}
-#splash.play .fc-dot{animation:fcDrop 0.387s 0.753s cubic-bezier(.34,1.4,.64,1) forwards}
-#splash.play .fc-logo{animation:fcFloat 2.15s 1.29s ease-in-out infinite}
-#splash.play .fc-title{animation:fcReveal 0.43s 0.989s cubic-bezier(.22,1,.36,1) forwards;filter:none!important}
-#splash.play .fc-y{display:inline-block;animation:fcPop 0.258s 1.312s cubic-bezier(.34,1.56,.64,1) both}
-#splash.play .fc-tag span{animation:fcUp 0.237s cubic-bezier(.22,1,.36,1) forwards}
-#splash.play .fc-tag span:nth-child(1){animation-delay:1.376s}
-#splash.play .fc-tag span:nth-child(2){animation-delay:1.441s}
-#splash.play .fc-tag span:nth-child(3){animation-delay:1.505s}
-#splash.play .fc-tag span:nth-child(4){animation-delay:1.57s}
-#splash.play .fc-rule{animation:fcGrow 0.387s 1.763s cubic-bezier(.22,1,.36,1) forwards}
-#splash.play .fc-role i{animation:fcWord .42s cubic-bezier(.22,1,.36,1) forwards}
-#splash.play .fc-role i:nth-child(1){animation-delay:1.86s}
-#splash.play .fc-role i:nth-child(2){animation-delay:1.96s}
-#splash.play .fc-role i:nth-child(3){animation-delay:2.06s}
-#splash.play .fc-role{animation:fcRoleGlow 2.4s 2.6s ease-in-out infinite}
+#splash .fc-role i{opacity:0;transform:translateY(10px)}
+#splash .fc-name{display:block;font-size:1.32em;font-weight:700}
+#splash .fc-name i{opacity:0;transform:translateY(14px) scale(.92);color:var(--g);background:linear-gradient(100deg,var(--g) 0%,var(--g) 32%,#fffaf0 50%,var(--g) 68%,var(--g) 100%)!important;background-size:300% 100%!important;background-position:100% 0;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent}
+#splash .fc-version{opacity:0;font-family:system-ui,sans-serif;font-size:.82em;letter-spacing:.04em;color:rgba(243,238,251,.5);font-variant-numeric:tabular-nums}
+
+/* ---- timeline ---- */
+#splash.play .fc-bg::before{animation:fcFade calc(1.2s*var(--k)) calc(.2s*var(--k)) ease-out forwards}
+#splash.play .fc-particles i{animation:fcGather calc(1s*var(--k)) var(--d,0s) cubic-bezier(.55,0,.25,1) forwards}
+#splash.play .fc-particles i.ambient{animation:fcDrift var(--t,6s) var(--d,1s) ease-in-out infinite}
+#splash.play .fc-glow{animation:fcGlowUp calc(.9s*var(--k)) calc(.3s*var(--k)) ease-out forwards,fcPulse 2.6s calc(1.6s*var(--k)) ease-in-out infinite}
+#splash.play .fc-mark{animation:fcDraw calc(.7s*var(--k)) calc(.35s*var(--k)) cubic-bezier(.65,0,.35,1) forwards,fcFill calc(.3s*var(--k)) calc(.95s*var(--k)) ease-out forwards}
+#splash.play .fc-bar{animation:fcSlide calc(.35s*var(--k)) calc(1.05s*var(--k)) cubic-bezier(.34,1.56,.64,1) forwards}
+#splash.play .fc-dot{animation:fcDrop calc(.4s*var(--k)) calc(1.22s*var(--k)) cubic-bezier(.34,1.4,.64,1) forwards}
+#splash.play .fc-ring{animation:fcRing calc(.7s*var(--k)) calc(1.55s*var(--k)) ease-out forwards}
+#splash.play .fc-shine{animation:fcFade .1s calc(1.65s*var(--k)) forwards}
+#splash.play .fc-beam{animation:fcBeam calc(1.3s*var(--k)) calc(1.55s*var(--k)) cubic-bezier(.45,0,.3,1) forwards}
+#splash.play .fc-logo-wrap{animation:fcFloat 3s calc(2.2s*var(--k)) ease-in-out infinite}
+#splash.play .fc-title{animation:fcReveal calc(.6s*var(--k)) calc(1.75s*var(--k)) cubic-bezier(.65,0,.35,1) forwards}
+#splash.play .fc-title::after{animation:fcEdge calc(.6s*var(--k)) calc(1.75s*var(--k)) cubic-bezier(.65,0,.35,1) forwards}
+#splash.play .fc-y{animation:fcPop calc(.35s*var(--k)) calc(2.3s*var(--k)) cubic-bezier(.34,1.56,.64,1) both}
+#splash.play .fc-tag span{animation:fcUp calc(.35s*var(--k)) cubic-bezier(.22,1,.36,1) forwards}
+#splash.play .fc-tag span:nth-child(1){animation-delay:calc(2.4s*var(--k))}
+#splash.play .fc-tag span:nth-child(2){animation-delay:calc(2.48s*var(--k))}
+#splash.play .fc-tag span:nth-child(3){animation-delay:calc(2.56s*var(--k))}
+#splash.play .fc-tag span:nth-child(4){animation-delay:calc(2.64s*var(--k))}
+#splash.play .fc-rule{animation:fcGrow .5s 2.7s cubic-bezier(.22,1,.36,1) forwards}
+#splash.play .fc-role i{animation:fcUp .4s cubic-bezier(.22,1,.36,1) forwards}
+#splash.play .fc-role i:nth-child(1){animation-delay:2.85s}
+#splash.play .fc-role i:nth-child(2){animation-delay:2.95s}
+#splash.play .fc-role i:nth-child(3){animation-delay:3.05s}
 #splash.play .fc-name i{animation:fcName .5s cubic-bezier(.34,1.45,.64,1) forwards,fcShine 1.8s ease-in-out infinite}
-#splash.play .fc-name i:nth-child(1){animation-delay:2.2s,2.75s}
-#splash.play .fc-name i:nth-child(2){animation-delay:2.32s,2.87s}
-#splash.play .fc-name i:nth-child(3){animation-delay:2.44s,2.99s}
-#splash.play .fc-version{animation:fcGlowIn .4s 2.8s ease-out forwards}
-#splash .fc-rule{position:relative}
-#splash .fc-rule::after{content:"";position:absolute;top:-1px;left:100%;width:56px;height:3px;border-radius:3px;background-color:#fff3d6;background:linear-gradient(90deg,transparent,#fff3d6,transparent)!important;opacity:0}
-#splash.play .fc-rule::after{animation:fcSpark 1.6s 2.15s cubic-bezier(.45,0,.55,1) infinite}
-#splash.quick .fc-rule,#splash.quick .fc-credit{display:none}
-#splash.is-leaving{animation:fcLeave .5s .05s ease-in forwards;pointer-events:none}
-#splash.is-leaving .fc-stage{animation:fcStageOut .45s cubic-bezier(.55,0,.75,.3) forwards}
+#splash.play .fc-name i:nth-child(1){animation-delay:3.15s,3.6s}
+#splash.play .fc-name i:nth-child(2){animation-delay:3.27s,3.72s}
+#splash.play .fc-name i:nth-child(3){animation-delay:3.39s,3.84s}
+#splash.play .fc-version{animation:fcFade .4s 3.6s ease-out forwards}
+#splash.quick .fc-credit{display:none}
+#splash.is-leaving{animation:fcLeave .55s .05s ease-in forwards;pointer-events:none}
+#splash.is-leaving .fc-brand{animation:fcPush .5s cubic-bezier(.55,0,.75,.3) forwards}
+#splash.is-leaving .fc-credit{animation:fcOut .3s ease-in forwards}
+
+@keyframes fcFade{to{opacity:1}}
+@keyframes fcGather{0%{opacity:0;transform:translate(var(--x),var(--y)) scale(1)}25%{opacity:.9}100%{opacity:0;transform:translate(0,0) scale(.2)}}
+@keyframes fcDrift{0%{opacity:0;transform:translate(var(--x),var(--y))}30%{opacity:.35}100%{opacity:0;transform:translate(calc(var(--x) + 10px),calc(var(--y) - 70px))}}
+@keyframes fcGlowUp{to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@keyframes fcPulse{0%,100%{opacity:1;transform:translate(-50%,-50%) scale(1)}50%{opacity:.7;transform:translate(-50%,-50%) scale(1.07)}}
 @keyframes fcDraw{to{stroke-dashoffset:0}}
 @keyframes fcFill{to{fill-opacity:1;stroke-width:0}}
 @keyframes fcSlide{to{opacity:1;transform:none}}
-@keyframes fcDrop{0%{opacity:0;transform:translateY(-120px) rotate(-180deg) scale(.3)}40%{opacity:1}100%{opacity:1;transform:none}}
-@keyframes fcFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
-@keyframes fcReveal{to{clip-path:inset(0);opacity:1}}
-@keyframes fcPop{0%,100%{transform:scale(1)}45%{transform:scale(1.12);text-shadow:0 0 24px rgba(255,192,77,.6)}}
+@keyframes fcDrop{0%{opacity:0;transform:translateY(-140px) rotate(-180deg) scale(.3)}40%{opacity:1}100%{opacity:1;transform:none}}
+@keyframes fcRing{0%{opacity:.9;transform:scale(.4)}100%{opacity:0;transform:scale(2.6)}}
+@keyframes fcBeam{to{transform:translateX(140vmax) rotate(18deg)}}
+@keyframes fcFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes fcReveal{to{clip-path:inset(0 0 0 0);opacity:1}}
+@keyframes fcEdge{0%{right:0;opacity:1}85%{opacity:1}100%{right:100%;opacity:0}}
+@keyframes fcPop{0%,100%{transform:scale(1)}45%{transform:scale(1.12)}}
 @keyframes fcUp{to{opacity:1;transform:none}}
 @keyframes fcGrow{to{transform:scaleX(1)}}
+@keyframes fcName{0%{opacity:0;transform:translateY(14px) scale(.92)}60%{opacity:1}to{opacity:1;transform:none}}
 @keyframes fcShine{0%{background-position:100% 0}60%,100%{background-position:0 0}}
-@keyframes fcWord{to{opacity:1;transform:none}}
-@keyframes fcName{0%{opacity:0;transform:translateY(18px) scale(.9)}60%{opacity:1}to{opacity:1;transform:none}}
-@keyframes fcRoleGlow{0%,100%{color:rgba(243,238,251,.72)}50%{color:rgba(243,238,251,.95)}}
-@keyframes fcGlowIn{to{opacity:1}}
-@keyframes fcGlowUp{from{opacity:.55}to{opacity:1}}
-@keyframes fcPulse{0%,100%{opacity:1;transform:translateX(-50%) scale(1)}50%{opacity:.65;transform:translateX(-50%) scale(1.08)}}
 @keyframes fcLeave{to{opacity:0;visibility:hidden}}
-@keyframes fcStageOut{to{opacity:0;transform:translateY(-28px) scale(.93)}}
-@keyframes fcSpark{0%{left:100%;opacity:0}15%{opacity:1}85%{opacity:1}100%{left:-56px;opacity:0}}
-@media(max-height:600px){#splash .fc-stage{padding:8px}#splash .fc-logo{width:min(24vh,125px)}#splash .fc-title{font-size:clamp(32px,9vh,64px);margin-top:8px}#splash .fc-tag{font-size:17px}#splash .fc-rule{margin:12px auto 8px}#splash .fc-credit{font-size:14px}#splash .fc-version{font-size:.95em}}
-@media(prefers-reduced-motion:reduce){#splash .fc-rule::after{display:none}#splash,#splash *{animation:none!important}#splash .fc-mark{fill-opacity:1;stroke-width:0}#splash .fc-bar,#splash .fc-dot,#splash .fc-title,#splash .fc-tag span,#splash .fc-credit,#splash .fc-credit i,#splash .fc-version,#splash .fc-rule{opacity:1!important;transform:none!important;clip-path:none!important;filter:none!important}}
+@keyframes fcPush{to{opacity:0;transform:scale(1.08)}}
+@keyframes fcOut{to{opacity:0;transform:translateY(10px)}}
+
+@media(max-height:600px){#splash .fc-logo-wrap{width:min(22vh,120px)}#splash .fc-title{font-size:clamp(34px,9vh,62px);margin-top:8px}#splash .fc-tag{font-size:16px}#splash .fc-credit{font-size:13px}}
+@media(prefers-reduced-motion:reduce){#splash,#splash *,#splash *::before,#splash *::after{animation:none!important}#splash .fc-particles,#splash .fc-beam,#splash .fc-ring,#splash .fc-shine,#splash .fc-title::after{display:none}#splash .fc-mark{fill-opacity:1;stroke-width:0;stroke-dashoffset:0}#splash .fc-bar,#splash .fc-dot,#splash .fc-title,#splash .fc-tag span,#splash .fc-credit i,#splash .fc-version{opacity:1!important;transform:none!important;clip-path:none!important}#splash .fc-rule{transform:none}}
