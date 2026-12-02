@@ -293,3 +293,23 @@ body[data-theme="dark"] .debt-flow [data-side="to"] { border-color: #FFC04D; bac
 .debt-schedule-3 [role="row"]{grid-template-columns:1.3fr repeat(2,minmax(0,1fr))}
 .debt-goal-answer strong .money,.debt-goal-answer strong .money *{font-size:inherit!important;color:inherit!important}
 .debt-goal-answer strong .money small,.debt-goal-answer strong .money .unit{font-size:.5em!important}
+.debt-goal-rows{display:grid;gap:10px;margin:12px 0 8px}
+.debt-goal-row{display:grid;gap:8px;padding:12px;border:1px solid var(--border);border-radius:16px;background:var(--surface-2)}
+.debt-goal-row[data-tone="done"]{border-color:color-mix(in srgb,var(--green-text) 40%,var(--border))}
+.debt-goal-row > header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.debt-goal-row > header small{color:var(--text-muted);font-size:12px}
+.debt-goal-person{display:flex;align-items:center;gap:8px}
+.debt-goal-end{margin:0}
+.debt-goal-end select{min-height:40px}
+.debt-goal-end small{font-size:11.5px}
+.debt-goal-amount{display:flex;justify-content:space-between;gap:12px;align-items:flex-end}
+.debt-goal-amount > div{display:grid;gap:2px}
+.debt-goal-amount small{color:var(--text-muted);font-size:12px}
+.debt-goal-amount strong{font-size:22px;color:var(--gold-text)}
+.debt-goal-amount strong .money,.debt-goal-amount strong .money *{font-size:inherit!important;color:inherit!important}
+.debt-goal-amount strong .money small{font-size:.55em!important}
+.debt-goal-status{margin:0;font-size:12.5px;color:var(--text-muted);display:flex;gap:6px;align-items:center}
+.debt-goal-status .ic{width:16px;height:16px;color:var(--green-text)}
+.debt-goal-row[data-tone="done"] .debt-goal-status{color:var(--green-text)}
+.debt-month-people{list-style:none;margin:2px 0 0;padding:0;display:grid;gap:3px;font-size:12.5px}
+.debt-month-people li{display:flex;justify-content:space-between;gap:8px;color:var(--text-muted)}

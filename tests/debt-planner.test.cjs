@@ -181,3 +181,26 @@ test('requiredMonthly finds the smallest monthly amount that clears the debts on
   const m = P2.thisMonth(s, { today });
   assert.equal(m.target, 260000); assert.equal(m.done, 0); assert.equal(m.left, 260000);
 });
+
+test('perDebt gives each debt its own monthly saving target and tracks this month', () => {
+  const L2 = require('../src/core/ledger.js'), D2 = require('../src/core/debts.js'), P2 = require('../src/core/debt-planner.js');
+  let s = L2.createState({ name: '', currency: 'IQD', monthStartDay: 10 });
+  s = L2.ensureWallet(s, 500000).state;
+  const today = '2026-12-02';
+  s = D2.addDebt(s, { person: 'م', principal: 400000, dueDate: '2027-03-15' }, { today, id: 'a' }).state;
+  s = D2.addDebt(s, { person: 'ه', principal: 750000 }, { today, id: 'b' }).state;
+  s = D2.saveSettings(s, { goals: { b: '2027-05' } });
+  let g = P2.perDebt(s, { today });
+  const a = g.rows.find(r => r.id === 'a'), b = g.rows.find(r => r.id === 'b');
+  assert.equal(a.source, 'due'); assert.equal(a.monthsLeft, 5); assert.equal(a.target, 80000);
+  assert.equal(b.source, 'goal'); assert.equal(b.monthsLeft, 7); assert.equal(b.target, 110000);
+  s = D2.pay(s, 'a', { id: 'p', amount: 50000, date: today }, { today });
+  g = P2.perDebt(s, { today });
+  const a2 = g.rows.find(r => r.id === 'a');
+  assert.equal(a2.target, 80000, 'paying inside the month does not move the month target');
+  assert.equal(a2.done, 50000); assert.equal(a2.left, 30000);
+  assert.equal(g.total, 190000); assert.equal(g.left, 140000);
+  assert.throws(() => D2.saveSettings(s, { goals: { b: '2027-13' } }), /هدف/);
+  s = D2.removeDebt(s, 'b');
+  assert.equal(D2.settings(s).goals.b, undefined, 'goal removed with its debt');
+});

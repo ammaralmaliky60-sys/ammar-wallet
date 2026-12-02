@@ -43,7 +43,7 @@ const ASSETS = [
   './section-shortcuts.css?v=1.5.13',
   './reports.css?v=1.7.5',
   './entry-hybrid.css?v=1.0.4',
-  './debts.css?v=1.22.0',
+  './debts.css?v=1.23.0',
   './touch.css?v=1.0.0',
   './fonts/dabburha/marhey-400-arabic.woff2',
   './fonts/dabburha/marhey-400-latin.woff2',
@@ -66,8 +66,8 @@ const ASSETS = [
   './src/core/format.js?v=3.0.0',
   './src/core/ledger.js?v=1.22.0',
   './src/core/migrate.js?v=3.0.0',
-  './src/core/debts.js?v=1.21.0',
-  './src/core/debt-planner.js?v=1.21.0',
+  './src/core/debts.js?v=1.22.0',
+  './src/core/debt-planner.js?v=1.22.0',
   './report-pdf.js?v=1.21.0',
 
   // App
@@ -82,7 +82,7 @@ const ASSETS = [
   './src/app/views/transactions.js?v=3.2.4',
   './src/app/section-shortcuts.js?v=1.5.13',
   './src/app/views/budget.js?v=1.20.0',
-  './src/app/views/debts.js?v=1.21.0',
+  './src/app/views/debts.js?v=1.22.0',
   './src/app/views/reports.js?v=1.22.0',
   './src/app/views/settings.js?v=1.21.0',
   './src/app/views/onboarding.js?v=3.3.0',

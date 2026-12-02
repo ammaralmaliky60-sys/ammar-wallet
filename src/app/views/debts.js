@@ -250,55 +250,38 @@
     </div>`;
   }
 
-  // ------------------------------------------------------------------ «كم لازم أوفّر شهرياً؟»
-  const GOALS = [3, 6, 9, 12, 18, 24];
-  let goal = null;
-  const goalMonths = app => goal ?? D.settings(app.state).goalMonths ?? 12;
+  // ------------------------------------------------------------------ «كم لازم أوفّر شهرياً؟» لكل دين
   function goalCard(app) {
-    const months = goalMonths(app), s = simState(app), cap = D.capacity(app.state, { today: app.today() });
-    const need = P.requiredMonthly(app.state, { months, today: app.today(), strategy: s.strategy, order: s.order, custom: s.custom });
-    const prefs = D.settings(app.state);
-    const chips = `<fieldset class="chips chips-row debt-goal-chips"><legend>أريد أخلص ديوني خلال</legend>${GOALS.map(m =>
-      `<label class="chip"><input type="radio" name="debtGoal" value="${m}" ${m === months ? 'checked' : ''}><span><b>${WR.safe(monthsWord(m))}</b></span></label>`).join('')}</fieldset>`;
-    if (!need || need.monthly === null) return `<section class="card debt-goal" aria-labelledby="debt-goal-title" data-goal>
-      <header class="card-head"><h2 id="debt-goal-title">كم لازم أوفّر شهرياً؟</h2></header>${chips}
-      <p class="debt-warning" data-tone="over">${WR.icon('alert')}<span>ما يكفي أي مبلغ شهري: التزامات هذا الشهر أكبر من المتبقي. راجع الدفعات والمواعيد.</span></p></section>`;
-    const r = need.result, first = r.months[0], persons = new Map(r.debts.map(d => [d.id, d.person]));
-    const within = cap.incomeSource === 'none' ? null : need.monthly <= cap.capacity;
-    const capLine = within === null ? '<p class="muted small-note">حدد دخلك ومصروفك الأساسي من «قدرتك على السداد» حتى أقارن المبلغ بقدرتك.</p>'
-      : within ? `<p class="debt-goal-fit" data-tone="ok">${WR.icon('check')}<span>ضمن قدرتك التقديرية (${WR.money(cap.capacity)} شهرياً).</span></p>`
-      : `<p class="debt-goal-fit" data-tone="warn">${WR.icon('alert')}<span>أعلى من قدرتك التقديرية بـ ${WR.money(need.monthly - cap.capacity)}. اختار مدة أطول أو قلل المصروف.</span></p>`;
-    const thisMonth = first ? Object.entries(first.allocations).filter(([, a]) => a.amount) : [];
-    const isSaved = prefs.monthlyBudget === need.monthly && prefs.goalMonths === months;
+    const g = P.perDebt(app.state, { today: app.today() });
+    if (!g.rows.length) return '';
+    const current = app.currentKey();
+    const pct = g.total ? Math.min(100, Math.round(g.done / g.total * 100)) : 0;
+    const SOURCE = { due: 'حسب تاريخ السداد المتفق عليه', goal: 'حسب الموعد اللي اخترته', default: 'افتراضياً 12 شهر من تسجيل الدين — غيّره إذا تريد' };
+    const options = (row) => Array.from({ length: 36 }, (_, i) => F.shiftKey(current, i))
+      .map(k => `<option value="${k}" ${k === row.endKey ? 'selected' : ''}>${WR.safe(monthText(k))}</option>`).join('');
     return `<section class="card debt-goal" aria-labelledby="debt-goal-title" data-goal>
-      <header class="card-head"><h2 id="debt-goal-title">كم لازم أوفّر شهرياً؟</h2><small class="muted">يراعي المواعيد والوعود</small></header>
-      ${chips}
-      <div class="debt-goal-answer"><small>وفّر كل شهر</small><strong>${WR.money(need.monthly)}</strong>
-        <span>وتخلص من كل ديونك (${WR.money(need.total)}) بـ <b>${WR.safe(monthText(need.payoffKey))}</b> · ${WR.safe(monthsWord(need.monthsToFree))}</span></div>
-      ${capLine}
-      ${thisMonth.length ? `<h3 class="debt-sub">هالشهر ادفع أو اعزل</h3><ul class="debt-goal-list">${thisMonth.map(([id, a]) =>
-        `<li><span>${WR.safe(persons.get(id) || '')}${a.required ? ' <small class="muted">(موعد مستحق)</small>' : ''}</span><b>${WR.money(a.amount)}</b></li>`).join('')}</ul>` : ''}
-      ${r.usedThisMonth > 0 ? `<p class="muted small-note">سددت أو عزلت هالشهر ${WR.money(r.usedThisMonth)}، وهذا محسوب من مبلغ هالشهر.</p>` : ''}
-      <h3 class="debt-sub">الأشهر الجاية</h3><div class="debt-schedule debt-schedule-3" role="table" aria-label="مبالغ التوفير الشهرية">
-        <div role="row" class="head"><span role="columnheader">الشهر</span><span role="columnheader">وفّر</span><span role="columnheader">يبقى من الديون</span></div>
-        ${r.months.slice(0, 12).map((m, i) => {
-          const parts = Object.entries(m.allocations).filter(([, a]) => a.amount).map(([id, a]) => `${WR.safe(persons.get(id) || '')} ${WR.safe(WR.fmt(a.amount))}`).join('، ');
-          return `<div role="row"><span role="cell">${WR.safe(monthText(m.key))}</span><span role="cell">${WR.money(m.cash - m.unallocated)}</span><span role="cell">${WR.money(r.timeline[i]?.remaining || 0)}</span><small role="cell" class="debt-schedule-detail">${parts || '—'}</small></div>`;
-        }).join('')}</div>
-      <div class="btn-row">${isSaved ? `<span class="pill" data-tone="ok">${WR.icon('check')}معتمد: ${WR.money(need.monthly)} شهرياً</span>`
-        : `<button type="button" class="btn primary" data-action="debt-goal-approve" data-amount="${need.monthly}" data-months="${months}">${WR.icon('check')}اعتمد ${WR.money(need.monthly)} شهرياً</button>`}</div>
-      <p class="muted small-note">الاعتماد يحفظ المبلغ الشهري فقط، ويظهر بالرئيسية كم باقي عليك هالشهر. ما يحرك أي فلوس.</p>
+      <header class="card-head"><h2 id="debt-goal-title">كم لازم أوفّر لكل دين؟</h2><small class="muted">${WR.safe(monthText(g.key))}</small></header>
+      <div class="debt-goal-answer"><small>مجموع التوفير هالشهر لكل الديون</small><strong>${WR.money(g.total)}</strong>
+        ${bar(pct, 'ok', 'ما أنجزته من توفير هالشهر')}
+        <span>${g.left ? `أنجزت ${WR.money(g.done)} · باقي <b>${WR.money(g.left)}</b>` : 'أنجزت توفير هالشهر لكل الديون'}</span></div>
+      <div class="debt-goal-rows">${g.rows.map(r => {
+        const p = r.target ? Math.min(100, Math.round(r.done / r.target * 100)) : 100;
+        return `<article class="debt-goal-row" data-tone="${r.left ? 'open' : 'done'}">
+          <header><span class="debt-goal-person"><span class="debt-avatar" aria-hidden="true">${initial(r.person)}</span><b>${WR.safe(r.person)}</b></span>
+            <small>المتبقي ${WR.money(r.remaining)}${r.held ? ` · معزول ${WR.money(r.held)}` : ''}</small></header>
+          <label class="field debt-goal-end"><span>أخلّصه بحلول</span>
+            ${r.source === 'due' ? `<b>${WR.safe(monthText(r.endKey))}</b>` : `<select data-goal-end="${WR.safe(r.id)}" aria-label="${WR.safe('موعد إنهاء دين ' + r.person)}">${options(r)}</select>`}
+            <small class="muted">${SOURCE[r.source]} · ${WR.safe(monthsWord(r.monthsLeft))}</small></label>
+          <div class="debt-goal-amount"><div><small>وفّر هالشهر</small><strong>${WR.money(r.target)}</strong></div>
+            ${r.monthsLeft > 1 && r.next ? `<div><small>وبعدها شهرياً</small><b>${WR.money(r.next)}</b></div>` : r.monthsLeft === 1 ? '<div><small>آخر شهر</small><b>كامل المتبقي</b></div>' : ''}</div>
+          ${bar(p, 'ok', 'توفير هالشهر لـ ' + r.person)}
+          <p class="debt-goal-status">${r.left ? `أنجزت ${WR.money(r.done)} · باقي <b>${WR.money(r.left)}</b>` : `${WR.icon('check')} أنجزت توفير هالشهر لهذا الدين`}</p>
+          ${r.left ? `<div class="debt-actions"><button type="button" class="btn small primary" data-action="debt-isolate" data-id="${WR.safe(r.id)}">${WR.icon('shield')}اعزل</button>
+            <button type="button" class="btn small ghost" data-action="debt-pay" data-id="${WR.safe(r.id)}">${WR.icon('check')}سدّد</button></div>` : ''}
+        </article>`;
+      }).join('')}</div>
+      <p class="muted small-note">«اعزل» يحجز المبلغ للدين من فلوسك حتى ما تصرفه، و«سدّد» تسجل دفعة. إذا تأخرت شهر، المبلغ يتوزع تلقائياً على الأشهر الباقية.</p>
     </section>`;
-  }
-  async function approveGoal(d) {
-    const app = WR.app, amount = Number(d.amount), months = Number(d.months), s = simState(app);
-    if (!await WR.confirm({ title: `اعتماد ${WR.moneyText(amount)} شهرياً؟`, text: `تلتزم توفّر ${WR.moneyText(amount)} كل شهر للديون حتى تخلصها خلال ${monthsWord(months)}. الاعتماد ما يعزل أو يسدد أي مبلغ.`, confirmLabel: 'اعتمد' })) return;
-    try {
-      const result = P.plan(app.state, { today: app.today(), strategy: s.strategy, order: s.order, custom: s.custom, monthlyBudget: amount });
-      sim = { ...s, monthlyBudget: amount };
-      goal = months;
-      app.commit(D.saveSettings(app.state, { strategy: s.strategy, goalMonths: months, monthlyBudget: amount, order: s.order, payday: s.payday, approved: P.snapshot(result, app.today()) }), 'اعتُمد مبلغ التوفير الشهري. ما تحركت أي أموال.');
-    } catch (e) { WR.toast(e.message, { tone: 'error' }); }
   }
 
   function planPanel(app) {
@@ -351,7 +334,12 @@
   }
 
   function bindSim(root, app) {
-    root.querySelector('[data-goal]')?.addEventListener('change', e => { if (e.target.name === 'debtGoal') { goal = Number(e.target.value); rerenderPanel(app); } });
+    root.querySelector('[data-goal]')?.addEventListener('change', e => {
+      const id = e.target.dataset.goalEnd;
+      if (!id) return;
+      try { app.commit(D.saveSettings(app.state, { goals: { ...D.settings(app.state).goals, [id]: e.target.value } }), ''); }
+      catch (ex) { WR.toast(ex.message, { tone: 'error' }); }
+    });
     const box = root.querySelector('[data-sim]');
     if (!box) return;
     const results = box.querySelector('[data-sim-results]'), output = box.querySelector('.debt-range output');
@@ -797,12 +785,13 @@
 
   // ------------------------------------------------------------------ home card and integration
   function monthLine(app) {
-    const m = P.thisMonth(app.state, { today: app.today() });
-    if (!m || !m.target) return '';
-    const pct = Math.min(100, Math.round(m.done / m.target * 100));
-    return `<div class="debt-month-goal"><div><small>هالشهر وفّر للديون</small><b>${WR.money(m.target)}</b></div>
-      <span class="meter debt-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="ما أنجزته من توفير هالشهر"><i style="width:${Math.max(pct ? 2 : 0, pct)}%" data-level="${m.left ? 'ok' : 'ok'}"></i></span>
-      <small class="muted">${m.left ? `أنجزت ${WR.safe(WR.moneyText(m.done))} · باقي ${WR.safe(WR.moneyText(m.left))}` : 'أنجزت مبلغ هالشهر كامل'}</small></div>`;
+    const g = P.perDebt(app.state, { today: app.today() });
+    if (!g.total) return '';
+    const pct = Math.min(100, Math.round(g.done / g.total * 100));
+    return `<div class="debt-month-goal"><div><small>هالشهر وفّر للديون</small><b>${WR.money(g.total)}</b></div>
+      ${bar(pct, 'ok', 'ما أنجزته من توفير هالشهر')}
+      <small class="muted">${g.left ? `أنجزت ${WR.safe(WR.moneyText(g.done))} · باقي ${WR.safe(WR.moneyText(g.left))}` : 'أنجزت مبلغ هالشهر كامل'}</small>
+      <ul class="debt-month-people">${g.rows.filter(r => r.left).slice(0, 4).map(r => `<li><span>${WR.safe(r.person)}</span><b>${WR.money(r.left)}</b></li>`).join('')}</ul></div>`;
   }
   WR.debtsHomeCard = app => {
     if (!window.WRDebts || !D.list(app.state).length) return '';
@@ -830,7 +819,6 @@
     'debt-payment': d => paymentSheet(d.id, d.payment),
     'debt-capacity': capacitySheet,
     'debt-approve': approve,
-    'debt-goal-approve': approveGoal,
     'debt-sim-reset': () => { sim = null; rerenderPanel(WR.app); },
     'debt-tab': d => { WR.app.debtTab = d.tab; WR.render(); document.querySelector(`[data-action="debt-tab"][data-tab="${d.tab}"]`)?.focus({ preventScroll: true }); },
     'go-debts': openDebts,

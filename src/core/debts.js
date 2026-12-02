@@ -37,7 +37,7 @@
     avalanche: 'الدين الأكبر أولاً', proportional: 'توزيع نسبي', custom: 'مبالغ أحددها بنفسي'
   };
   const CATEGORY = { id: 'debt-repay', name: 'سداد ديون', icon: 'receipt', color: '#4F9D69' };
-  const DEFAULT_SETTINGS = { strategy: 'hybrid', goalMonths: null, monthlyBudget: null, income: null, essentials: null, fixed: 0, emergency: 0, payday: null, custom: {}, order: [], approved: null };
+  const DEFAULT_SETTINGS = { strategy: 'hybrid', goalMonths: null, monthlyBudget: null, income: null, essentials: null, fixed: 0, emergency: 0, payday: null, custom: {}, goals: {}, order: [], approved: null };
 
   const fail = message => { throw new Error(message); };
   const record = v => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -54,7 +54,7 @@
   const find = (state, id) => list(state).find(d => d.id === id);
   function settings(state) {
     const saved = record(state.debtSettings) ? state.debtSettings : {};
-    return { ...DEFAULT_SETTINGS, ...clone(saved), custom: { ...(saved.custom || {}) }, order: [...(saved.order || [])] };
+    return { ...DEFAULT_SETTINGS, ...clone(saved), custom: { ...(saved.custom || {}) }, goals: { ...(saved.goals || {}) }, order: [...(saved.order || [])] };
   }
   /** Rounding unit for suggested savings: the smallest Iraqi banknote (250), otherwise one minor unit. */
   const savingStep = state => state.settings.currency === 'IQD' && F.currency('IQD').dec === 0 ? 250 : 1;
@@ -138,6 +138,8 @@
       !(s.payday === null || (Number.isInteger(s.payday) && s.payday >= 1 && s.payday <= 31)) || !record(s.custom) || !Array.isArray(s.order)) fail('إعدادات خطة السداد غير صالحة.');
     if (s.goalMonths !== undefined && s.goalMonths !== null && !(Number.isInteger(s.goalMonths) && s.goalMonths >= 1 && s.goalMonths <= 120)) fail('مدة هدف السداد غير صالحة.');
     for (const [id, v] of Object.entries(s.custom)) if (!ids.has(id) || !money(v, true)) fail('مبالغ الخطة المخصصة غير صالحة.');
+    if (s.goals !== undefined && !record(s.goals)) fail('أهداف السداد غير صالحة.');
+    for (const [id, v] of Object.entries(s.goals || {})) if (!ids.has(id) || typeof v !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(v)) fail('هدف سداد دين غير صالح.');
     if (s.order.some(id => !ids.has(id)) || new Set(s.order).size !== s.order.length) fail('ترتيب أولويات الخطة غير صالح.');
     if (s.approved !== null && (!record(s.approved) || !F.isDate(s.approved.at) || !Object.hasOwn(STRATEGIES, s.approved.strategy) ||
       !money(s.approved.monthlyBudget, true) || !Array.isArray(s.approved.months))) fail('الخطة المعتمدة غير صالحة.');
@@ -425,7 +427,7 @@
       }
       s.debts = s.debts.filter(d => d.id !== id);
       const prefs = s.debtSettings;
-      if (prefs) { delete prefs.custom[id]; prefs.order = prefs.order.filter(x => x !== id); }
+      if (prefs) { delete prefs.custom[id]; if (prefs.goals) delete prefs.goals[id]; prefs.order = prefs.order.filter(x => x !== id); }
     });
   }
 

@@ -306,5 +306,47 @@
     return { budget: prefs.monthlyBudget, target: done + left, done, left, people, key: first?.key || L.currentKey(state, today), result: r };
   }
 
-  return { plan, snapshot, compare, insights, committedIn, proportional, obligation, requiredMonthly, thisMonth, HORIZON };
+  /** Money put toward one debt inside a financial month: payments from available money plus net isolation into its reserve. */
+  function committedFor(state, debt, key) {
+    const p = F.periodByKey(key, state.settings.monthStartDay);
+    let total = 0;
+    for (const pay of debt.payments) if (pay.date >= p.start && pay.date <= p.end) total += pay.amount - pay.fromReserve;
+    if (debt.reserveId) for (const t of state.transactions) {
+      if (t.type !== 'transfer' || t.date < p.start || t.date > p.end) continue;
+      if (t.toAccountId === debt.reserveId) total += t.amount;
+      if (t.accountId === debt.reserveId) total -= t.amount;
+    }
+    return Math.max(0, total);
+  }
+
+  /**
+   * A separate monthly saving target for each open debt. Each debt has an end month: its agreed due date,
+   * else the month the user chose, else twelve months. This month's target spreads what is still needed
+   * (counting what was already put toward it this month) evenly over the months left, rounded up to a
+   * practical step, never below the agreed monthly installment and never above what is owed.
+   */
+  function perDebt(state, { today = F.today() } = {}) {
+    const goals = D.settings(state).goals || {}, current = L.currentKey(state, today);
+    const IQD = state.settings.currency === 'IQD' && F.currency('IQD').dec === 0;
+    const step = IQD ? 5000 : 10 ** F.currency(state.settings.currency).dec;
+    const rows = D.summaries(state, { today }).filter(s => s.remaining > 0).map(s => {
+      const d = s.debt, done = committedFor(state, d, current);
+      const dueKey = d.dueDate ? F.periodFor(d.dueDate, state.settings.monthStartDay).key : null;
+      // Without a date, twelve months from when the debt was recorded (a fixed month, so it never slides forward).
+      let endKey = dueKey || goals[d.id] || F.shiftKey(F.periodFor(d.createdAt, state.settings.monthStartDay).key, 11), source = dueKey ? 'due' : goals[d.id] ? 'goal' : 'default';
+      if (endKey < current) endKey = current;
+      const monthsLeft = monthsBetween(current, endKey) + 1;
+      const owed = Math.max(0, s.remaining - Math.min(s.reserve, s.remaining)); // isolated money is already set aside
+      const base = owed + done; // what had to be found from the start of this month
+      let target = Math.ceil(base / monthsLeft / step) * step;
+      if (d.minPayment) target = Math.max(target, d.minPayment);
+      target = Math.min(target, base);
+      const left = Math.max(0, target - done);
+      const monthly = monthsLeft > 1 ? Math.min(owed - left, Math.ceil(Math.max(0, owed - left) / (monthsLeft - 1) / step) * step) : 0;
+      return { id: d.id, person: s.person, remaining: s.remaining, held: Math.min(s.reserve, s.remaining), owed, endKey, dueKey, source, monthsLeft, target, done, left, next: Math.max(0, monthly) };
+    });
+    return { rows, total: sum(rows, r => r.target), done: sum(rows, r => Math.min(r.done, r.target)), left: sum(rows, r => r.left), key: current };
+  }
+
+  return { plan, snapshot, compare, insights, committedIn, committedFor, perDebt, proportional, obligation, requiredMonthly, thisMonth, HORIZON };
 });
