@@ -71,6 +71,10 @@
         <button type="button" class="btn ghost" id="scheduleTest" disabled>اختبار إشعار بعد دقيقة</button>
         <p id="scheduleStatus" class="muted" role="status" aria-live="polite"></p>
       </section>
+      <section class="card"><header class="card-head"><h2>التحديثات</h2></header>
+        <p class="muted">إصدارك الحالي <b dir="ltr">${WR.safe(WR.version || '')}</b>. التطبيق يفحص التحديثات تلقائياً كلما رجعت له، وتگدر تفحص الآن بنفسك.</p>
+        <div class="btn-row"><button type="button" class="btn primary" data-action="check-update">${WR.icon('download')}تحقق من التحديث</button></div>
+        <p class="muted small-note">على آيفون بعد الإضافة للشاشة الرئيسية ما في زر تحديث للصفحة؛ هذا الزر يعوّض عنه.</p></section>
       <section class="card"><header class="card-head"><h2>الميزات التجريبية</h2></header>
         <label class="motion-beta-setting"><span><b>الانتقالات الحركية الجديدة — Beta</b><small>DABBIRHA — Motion Identity Beta 1.0</small></span>
           <input type="checkbox" role="switch" id="motionBetaToggle" ${WR.motionBeta?.enabled() ? 'checked' : ''}></label>
@@ -207,6 +211,7 @@
   WR.actions = Object.assign(WR.actions || {}, {
     'edit-account': d => editAccount(d.id), 'edit-source': d => editSource(d.id),
     'set-theme': d => { WR.store.setTheme(d.id === 'auto' ? null : d.id); WR.applyTheme(); },
+    'check-update': () => WR.updates?.check({ manual: true }),
     backup: () => { WR.download(`dabburha-backup-${F.today()}.json`, WR.store.backupText(WR.app.state)); WR.toast('تم تنزيل النسخة الاحتياطية. احفظها في مكان آمن.'); },
     restore, wipe,
     'legacy-download': () => { const raw = WR.store.legacyRaw(); if (raw) WR.download(`dabburha-previous-version-${F.today()}.json`, raw); }

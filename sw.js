@@ -84,7 +84,7 @@ const ASSETS = [
   './src/app/views/budget.js?v=1.20.0',
   './src/app/views/debts.js?v=1.20.2',
   './src/app/views/reports.js?v=1.22.0',
-  './src/app/views/settings.js?v=1.20.0',
+  './src/app/views/settings.js?v=1.21.0',
   './src/app/views/onboarding.js?v=3.3.0',
   './src/app/effects.js?v=1.4.2',
   './src/app/motion.js?v=1.16.0',
@@ -94,7 +94,8 @@ const ASSETS = [
   './src/app/broadcast.js?v=1.17.2',
   './src/core/schedule.js?v=1.10.11',
   './src/app/scheduled.js?v=1.10.11',
-  './src/app/guide.js?v=1.0.0',
+  './src/app/guide.js?v=1.1.0',
+  './src/app/updates.js?v=1.0.0',
   './src/app/start.js?v=3.0.0'
 ];
 
