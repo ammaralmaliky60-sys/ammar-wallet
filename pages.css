@@ -1,0 +1,123 @@
+/* =====================================================================
+   دبّرها — Design C, batch 3: the remaining pages
+   Transactions, budget, debts, reports, settings and sheets follow the
+   home standard: borderless surfaces, one icon shape, ink meters, gold
+   only for debt meaning and primary actions, 12px minimum text.
+   Uses --ds-* tokens from design-system.css. Markup is unchanged except
+   the settings «إعدادات متقدمة» group.
+   ===================================================================== */
+
+/* ---- Page heads ---- */
+.page-head h1 { font-size: clamp(24px, 6vw, 30px) !important; font-weight: 700 !important; line-height: 1.25; color: var(--ds-text) !important; }
+.page-head p { font-size: var(--ds-fs-small) !important; color: var(--ds-muted) !important; }
+
+/* ---- Cards: one borderless surface; content provides the hierarchy ---- */
+#main .card:not(.hero):not(.debt-hero):not(.rp-summary) {
+  background: var(--ds-surface) !important;
+  border: 0 !important;
+  border-radius: var(--ds-r-card) !important;
+}
+.card-head h2, .rp-card-head h2 { font-size: var(--ds-fs-title) !important; font-weight: 700 !important; color: var(--ds-text) !important; }
+.card-head .link { min-height: var(--ds-target); display: inline-flex; align-items: center; font-weight: 600; color: var(--ds-gold-ink) !important; }
+
+/* ---- Month bar on every page: one surface, symmetric arrows ---- */
+#main .monthbar { background: var(--ds-surface) !important; border: 0 !important; border-radius: var(--ds-r-inner) !important; min-height: 56px; }
+#main .monthbar .icon-btn { border: 0 !important; background: transparent !important; color: var(--ds-text) !important; min-width: var(--ds-target); min-height: var(--ds-target); }
+#main .monthbar .icon-btn:disabled { opacity: .3; }
+#main .monthbar-label > .ic { display: none; }
+#main .monthbar-label small { font-size: var(--ds-fs-min) !important; }
+
+/* ---- Lists: one icon shape (40px circle), hairline separators ---- */
+#main .tx-ic, dialog#sheet .tx-ic { width: 40px !important; height: 40px !important; border-radius: 50% !important; border: 0 !important;
+  background: color-mix(in srgb, var(--ds-text) 6%, var(--ds-surface)) !important; color: var(--ds-text) !important; }
+#main .tx-ic .ic { width: 18px; height: 18px; }
+#main .tx-list > .tx, #main .list > .list-row { border-radius: 0 !important; background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--ds-line) !important; }
+#main .tx-list > .tx:last-child, #main .list > .list-row:last-child { border-bottom: 0 !important; }
+#main .tx { min-height: 60px; }
+.tx-amount { font-weight: 600; }
+
+/* ---- Meters: ink by default, coral when over, amber only when close ---- */
+#main .meter:not(.ds-meter), #main .bar-track { background: color-mix(in srgb, var(--ds-text) 9%, transparent) !important; border-radius: var(--ds-r-pill) !important; }
+#main .meter:not(.ds-meter) > i, #main .bar-fill { background: var(--ds-text) !important; border-radius: var(--ds-r-pill) !important; }
+#main .meter > i[data-level="warning"], #main .meter > i[data-level="fast"], #main .budget-row[data-level="warning"] .meter > i { background: #D9822B !important; }
+#main .meter > i[data-level="over"], #main .budget-row[data-level="over"] .meter > i { background: var(--ds-out) !important; }
+
+/* ---- Selected chips and segments: ink, not violet ---- */
+#main .seg > [aria-pressed="true"], #main .seg input:checked + span, #main .chip input:checked + span, #main .fchip[aria-pressed="true"],
+dialog#sheet .seg input:checked + span, dialog#sheet .chip input:checked + span {
+  background: var(--ds-ink) !important; color: #fff !important; border-color: var(--ds-ink) !important;
+}
+:root[data-theme="dark"] #main .seg > [aria-pressed="true"], body[data-theme="dark"] #main .seg > [aria-pressed="true"],
+body[data-theme="dark"] #main .chip input:checked + span, body[data-theme="dark"] #main .fchip[aria-pressed="true"],
+body[data-theme="dark"] dialog#sheet .chip input:checked + span, body[data-theme="dark"] #main .seg input:checked + span {
+  background: var(--ds-gold) !important; color: var(--ds-ink) !important; border-color: var(--ds-gold) !important;
+}
+
+/* ---- Budget: the «صرفك مضبوط» badge only when it says something ---- */
+#main .budget-row .pill[data-tone="ok"] { display: none; }
+#main .budget-row { border-radius: 0 !important; background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--ds-line) !important; }
+#main .budget-row:last-child { border-bottom: 0 !important; }
+
+/* ---- Debts: the hero becomes a statement; inner boxes become plain figures ---- */
+#main .debt-hero { background: var(--ds-ink) !important; border: 1px solid transparent !important; border-radius: var(--ds-r-card) !important; }
+body[data-theme="dark"] #main .debt-hero { background: var(--ds-ink-raised) !important; border-color: var(--ds-on-ink-line) !important; }
+#main .debt-hero-head h2 { color: var(--ds-on-ink-muted) !important; font-size: var(--ds-fs-small) !important; font-weight: 500 !important; }
+#main .debt-hero .hero-icon { display: none; }
+#main .debt-hero-amount { color: #fff !important; font-size: clamp(32px, 9vw, 44px) !important; font-weight: 600; letter-spacing: -.02em; }
+#main .debt-hero-amount small { color: var(--ds-gold) !important; }
+#main .debt-hero .meter { background: rgba(255,255,255,.14) !important; height: 8px !important; }
+#main .debt-hero .meter > i { background: var(--ds-on-ink-in) !important; }
+#main .debt-hero-grid > div { background: transparent !important; border: 0 !important; border-inline-start: 2px solid var(--ds-on-ink-line) !important; border-radius: 0 !important; padding: 2px 10px !important; }
+#main .debt-hero-grid dt { font-size: var(--ds-fs-min) !important; color: var(--ds-on-ink-muted) !important; }
+#main .debt-hero-free .ic { color: var(--ds-on-ink-muted) !important; }
+#main .debt-mini > div { background: transparent !important; border: 0 !important; border-inline-start: 2px solid var(--ds-line) !important; border-radius: 0 !important; padding: 2px 10px !important; }
+#main .debt-mini dt, #main .debt-mini dd small { font-size: var(--ds-fs-min) !important; }
+#main .debt-avatar { width: 40px; height: 40px; border-radius: 50% !important; display: grid; place-items: center; font-weight: 700;
+  background: color-mix(in srgb, var(--ds-gold) 20%, var(--ds-surface)) !important; color: var(--ds-gold-ink) !important; border: 0 !important; }
+#main .debt-actions .btn, #main .debt-goal-row .btn { min-height: var(--ds-target); border-radius: var(--ds-r-pill) !important; }
+#main .debt-goal-row, #main .debt-goal-answer { background: color-mix(in srgb, var(--ds-text) 4%, var(--ds-surface)) !important; border: 0 !important; }
+#main .debt-goal-answer strong { color: var(--ds-debt) !important; }
+#main .debt-tabs [aria-pressed="true"] { background: var(--ds-ink) !important; color: #fff !important; }
+body[data-theme="dark"] #main .debt-tabs [aria-pressed="true"] { background: var(--ds-gold) !important; color: var(--ds-ink) !important; }
+#main .debt-insights li, #main .debt-warning { border-radius: var(--ds-r-inner) !important; }
+
+/* ---- Reports: the summary is the page's one statement ---- */
+#main .rp-summary { border-radius: var(--ds-r-card) !important; background: var(--ds-ink) !important; border: 1px solid transparent !important; }
+body[data-theme="dark"] #main .rp-summary { background: var(--ds-ink-raised) !important; border-color: var(--ds-on-ink-line) !important; }
+#main .rp-stat, #main .rp-badge { border-radius: var(--ds-r-inner) !important; }
+
+/* ---- Settings: the technical groups fold under «إعدادات متقدمة» ---- */
+.settings-advanced { grid-column: 1 / -1; display: grid; gap: var(--ds-s3); }
+.settings-advanced > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-s3); min-height: 56px; padding: 0 var(--ds-s4);
+  border-radius: var(--ds-r-card); background: var(--ds-surface); cursor: pointer; list-style: none; font-weight: 700; color: var(--ds-text); }
+.settings-advanced > summary::-webkit-details-marker { display: none; }
+.settings-advanced > summary small { display: block; font-weight: 400; font-size: var(--ds-fs-min); color: var(--ds-muted); }
+.settings-advanced > summary::after { content: "⌄"; font-size: 18px; color: var(--ds-muted); transition: transform var(--ds-dur-2) var(--ds-ease); }
+.settings-advanced[open] > summary::after { transform: rotate(180deg); }
+.settings-advanced-body { display: grid; gap: var(--ds-s3); }
+@media (prefers-reduced-motion: reduce) { .settings-advanced > summary::after { transition: none; } }
+
+/* ---- Sheets ---- */
+dialog#sheet { border-radius: var(--ds-r-card) var(--ds-r-card) 0 0 !important; background: var(--ds-surface) !important; }
+@media (min-width: 900px) { dialog#sheet { border-radius: var(--ds-r-card) !important; } }
+dialog#sheet .sheet-head h2 { font-size: var(--ds-fs-title) !important; font-weight: 700 !important; }
+.guide-item { background: color-mix(in srgb, var(--ds-text) 4%, var(--ds-surface)) !important; border: 0 !important; border-radius: var(--ds-r-inner) !important; }
+.guide-item summary .ic { color: var(--ds-text) !important; }
+
+/* ---- Minimum readable size for secondary text on these pages ---- */
+#main .debt-mini dt, #main .rp-note, #main .bar-value small, #main .debt-schedule .head, #main .debt-schedule-detail { font-size: var(--ds-fs-min) !important; }
+
+/* ---- 12px floor for secondary text (measured offenders, batch 3) ---- */
+#main .debt-goal-end small, #main .debt-mini dt, #main dt small, #main .debt-bars b, #main .debt-bars small,
+#main .debt-compare small, #main .debt-compare span, #main .debt-assistant .card-head small, #main .bar-name small,
+#main .debt-mini .num, #main .debt-hero-grid .num, #main .debt-compare .num,
+dialog#sheet .entry-category-combo b, dialog#sheet .chip > span > b, dialog#sheet .chip > span > small,
+#main .chip > span > b, #main .chip > span > small, dialog#sheet dt, dialog#sheet dt small, dialog#sheet .debt-mini .num { font-size: var(--ds-fs-min) !important; }
+
+/* ---- 44px floor for touch targets (measured offenders, batch 3) ---- */
+#main .seg > button, #main .seg > label > span, #main .fchip, #main .chip > span, #main .scroll-chips > *, #main .rp-tabs button,
+#main .btn.small, #main .debt-flow-line a, #main .debt-goal-end select, #main select, #main .optional-field > summary, #main .rp-summary .btn, #main .rp-tabs a, #main .report-tabs > *,
+dialog#sheet .quick-amounts button, dialog#sheet .chip > span { min-height: var(--ds-target) !important; }
+#main [data-sim-move] { min-width: var(--ds-target) !important; min-height: var(--ds-target) !important; }
+#main .fchip { display: inline-flex; align-items: center; }
+#main .rp-compare { min-height: var(--ds-target) !important; }

@@ -51,6 +51,20 @@
         <div class="seg appearance-options" role="group" aria-label="المظهر">${[['auto', 'phone', 'حسب الجهاز'], ['classic', 'sun', 'فاتح'], ['night', 'moon', 'داكن']].map(([v, icon, label]) =>
           `<button type="button" data-action="set-theme" data-id="${v}" aria-pressed="${theme === v}">${WR.icon(icon)}${label}</button>`).join('')}</div></section>
 
+      <section class="card"><header class="card-head"><h2>التحديثات</h2></header>
+        <p class="muted">إصدارك الحالي <b dir="ltr">${WR.safe(WR.version || '')}</b>. التطبيق يفحص التحديثات تلقائياً كلما رجعت له، وتگدر تفحص الآن بنفسك.</p>
+        <div class="btn-row"><button type="button" class="btn primary" data-action="check-update">${WR.icon('download')}تحقق من التحديث</button></div>
+        <p class="muted small-note">على آيفون بعد الإضافة للشاشة الرئيسية ما في زر تحديث للصفحة؛ هذا الزر يعوّض عنه.</p></section>
+      <section class="card"><header class="card-head"><h2>بياناتك</h2></header>
+        <p class="muted">نزّل نسخة احتياطية كل أسبوع واحفظها خارج الجوال. الاستعادة تستبدل كل البيانات الحالية.</p>
+        <div class="btn-row"><button type="button" class="btn primary" data-action="backup">${WR.icon('download')}نسخة احتياطية</button>
+          <button type="button" class="btn ghost" data-action="restore">${WR.icon('upload')}استعادة نسخة</button></div>
+        ${legacy ? `<div class="note"><b>بيانات الإصدار السابق</b><p>محفوظة كما هي على هذا الجهاز${s.meta.migratedFrom ? '، ونُقلت منها حركاتك' : ''}. يمكنك تنزيلها للاحتفاظ بها.</p>
+          <button type="button" class="btn small ghost" data-action="legacy-download">${WR.icon('download')}تنزيل بيانات الإصدار السابق</button></div>` : ''}
+        <div class="danger-zone"><button type="button" class="btn danger" data-action="wipe">${WR.icon('trash')}حذف كل البيانات والبدء من جديد</button></div>
+      </section>
+      <details class="settings-advanced"><summary><span>إعدادات متقدمة<small>إشعارات الهاتف، التذكيرات المجدولة، الميزات التجريبية</small></span></summary>
+      <div class="settings-advanced-body">
       <section class="card"><header class="card-head"><h2>إشعارات الهاتف</h2></header>
         <p class="muted">تفعيل إشعارات الهاتف اختياري بالكامل، ويمكنك استخدام التطبيق دون تفعيلها. استقبل إعلانات وتحديثات دبّرها حتى عند إغلاق التطبيق إذا اخترت الاشتراك؛ لا تُرسل أي بيانات مالية إلى خدمة الإشعارات، وقد تعالج الخدمة معرّف الاشتراك وبيانات الجهاز اللازمة للتوصيل.</p>
         <p id="broadcastStatus" class="muted" role="status">جارٍ التحقق من الخدمة…</p>
@@ -71,10 +85,6 @@
         <button type="button" class="btn ghost" id="scheduleTest" disabled>اختبار إشعار بعد دقيقة</button>
         <p id="scheduleStatus" class="muted" role="status" aria-live="polite"></p>
       </section>
-      <section class="card"><header class="card-head"><h2>التحديثات</h2></header>
-        <p class="muted">إصدارك الحالي <b dir="ltr">${WR.safe(WR.version || '')}</b>. التطبيق يفحص التحديثات تلقائياً كلما رجعت له، وتگدر تفحص الآن بنفسك.</p>
-        <div class="btn-row"><button type="button" class="btn primary" data-action="check-update">${WR.icon('download')}تحقق من التحديث</button></div>
-        <p class="muted small-note">على آيفون بعد الإضافة للشاشة الرئيسية ما في زر تحديث للصفحة؛ هذا الزر يعوّض عنه.</p></section>
       <section class="card"><header class="card-head"><h2>الميزات التجريبية</h2></header>
         <label class="motion-beta-setting"><span><b>الانتقالات الحركية الجديدة — Beta</b><small>DABBIRHA — Motion Identity Beta 1.0</small></span>
           <input type="checkbox" role="switch" id="motionBetaToggle" ${WR.motionBeta?.enabled() ? 'checked' : ''}></label>
@@ -82,14 +92,7 @@
         <label class="motion-beta-setting"><span><b>صوت واهتزاز شاشة البداية</b><small>نغمة قصيرة واهتزاز خفيف عند ظهور الشعار</small></span>
           <input type="checkbox" role="switch" id="splashFeedbackToggle" ${splashFeedback() ? 'checked' : ''}></label>
         <p class="muted">معطّل افتراضياً. قد يمنع المتصفح الصوت أو الاهتزاز عند فتح التطبيق قبل أي لمسة، والاهتزاز غير مدعوم في آيفون.</p></section>
-      <section class="card"><header class="card-head"><h2>بياناتك</h2></header>
-        <p class="muted">نزّل نسخة احتياطية كل أسبوع واحفظها خارج الجوال. الاستعادة تستبدل كل البيانات الحالية.</p>
-        <div class="btn-row"><button type="button" class="btn primary" data-action="backup">${WR.icon('download')}نسخة احتياطية</button>
-          <button type="button" class="btn ghost" data-action="restore">${WR.icon('upload')}استعادة نسخة</button></div>
-        ${legacy ? `<div class="note"><b>بيانات الإصدار السابق</b><p>محفوظة كما هي على هذا الجهاز${s.meta.migratedFrom ? '، ونُقلت منها حركاتك' : ''}. يمكنك تنزيلها للاحتفاظ بها.</p>
-          <button type="button" class="btn small ghost" data-action="legacy-download">${WR.icon('download')}تنزيل بيانات الإصدار السابق</button></div>` : ''}
-        <div class="danger-zone"><button type="button" class="btn danger" data-action="wipe">${WR.icon('trash')}حذف كل البيانات والبدء من جديد</button></div>
-      </section></div>`;
+      </div></details></div>`;
   }
 
   function bind(root) {
