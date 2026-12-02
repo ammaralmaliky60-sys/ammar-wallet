@@ -21,7 +21,7 @@ body{font-size:15px;line-height:1.65}
 .hero .hero-heading h2,.hero .hero-hint,.hero .hero-budget p,.hero .hero-split small,.hero .hero-amount small{color:#E4D9F2}
 .hero .hero-split,.hero .hero-icon,.hero .hero-split>span{background:#211A30;border-color:#59476F}
 .hero .hero-split b{color:#F5EFFF}.hero .hero-split .neg{color:#F28B82}
-.hero .hero-hint a{color:#FFC04D}
+
 .hero .meter{background:#655080}.hero .meter i{background:#FFC04D}
 .btn,.icon-btn,.tab-add,.fchip,.chip>span,.seg>button,.seg>label>span,.quick-amounts button,.toast-action{border:1px solid var(--border);border-radius:12px;box-shadow:none!important}
 .btn.primary,.btn.spend,.tab-add{background:#FFC04D!important;color:#100E18!important;border-color:#FFC04D!important;box-shadow:none!important}
@@ -45,16 +45,16 @@ dialog#sheet::backdrop{background:#100E18B3}
 .cinematic-preview{background:#100E18;border:1px solid #59476F}
 .cinematic-screen{border:1px solid var(--border)}
 .cinematic-mini-row i,.cinematic-bars i,.cinematic-progress i{background-color:#FFC04D}
-.month-countdown-icon{background:#FFC04D;color:#100E18}
+
 .brand-name{font-weight:700;letter-spacing:0}
 .brand-mark{filter:none!important}
 :focus-visible{outline:2px solid var(--focus)!important;outline-offset:3px}
 .splash{background:linear-gradient(135deg,#100E18,#493461)!important;color:#F5EFFF}
-.splash::before{display:none!important}.splash-mark{filter:none!important}
-.splash-fc-mark{transform-origin:center;transform-box:fill-box;animation:fc-mark-in .42s cubic-bezier(.22,1,.36,1) both}
-.splash-name{color:#F5EFFF;animation:splash-write .32s .12s cubic-bezier(.22,1,.36,1) both}
-.splash-name b,.splash-tag{color:#FFC04D}
-.splash-tag{animation:splash-rise .28s .20s ease-out both}
+.splash::before{display:none!important}
+
+
+
+
 .splash.is-leaving,.splash.is-leaving .splash-mark{animation-duration:.20s}
 @keyframes fc-mark-in{from{transform:scale(.87);opacity:0}to{transform:scale(1);opacity:1}}
 @media(max-width:520px){.hero .hero-amount{font-size:clamp(26px,7vw,36px)}.card{border-radius:16px}}

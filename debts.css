@@ -275,22 +275,22 @@ body[data-theme="dark"] .debt-flow [data-side="to"] { border-color: #FFC04D; bac
 .bar-row.debt-bar .bar-value { color: var(--pace-ok); }
 
 /* «كم لازم أوفّر شهرياً؟» */
-.debt-goal .debt-goal-chips{margin-bottom:12px}
+
 .debt-goal-answer{display:grid;gap:4px;padding:14px 16px;border-radius:16px;background:var(--selected);margin-bottom:10px}
 .debt-goal-answer small{color:var(--text-muted);font-size:13px}
 .debt-goal-answer strong{font-size:clamp(24px,6vw,32px);color:var(--gold-text);line-height:1.2}
 .debt-goal-answer span{font-size:13px;color:var(--text-muted);line-height:1.7}
 .debt-goal-answer b{color:var(--text)}
-.debt-goal-fit{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.6;margin:0 0 6px}
-.debt-goal-fit .ic{flex:none;width:18px;height:18px}
-.debt-goal-fit[data-tone="ok"]{color:var(--green-text)}
-.debt-goal-fit[data-tone="warn"]{color:var(--coral-text)}
-.debt-goal-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-.debt-goal-list li{display:flex;justify-content:space-between;gap:10px;padding:9px 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2)}
+
+
+
+
+
+
 .debt-month-goal{display:grid;gap:6px;margin:10px 0 4px;padding:10px 12px;border-radius:14px;background:var(--selected)}
 .debt-month-goal > div{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .debt-month-goal b{color:var(--gold-text)}
-.debt-schedule-3 [role="row"]{grid-template-columns:1.3fr repeat(2,minmax(0,1fr))}
+
 .debt-goal-answer strong .money,.debt-goal-answer strong .money *{font-size:inherit!important;color:inherit!important}
 .debt-goal-answer strong .money small,.debt-goal-answer strong .money .unit{font-size:.5em!important}
 .debt-goal-rows{display:grid;gap:10px;margin:12px 0 8px}

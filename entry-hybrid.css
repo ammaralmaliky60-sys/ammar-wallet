@@ -45,9 +45,9 @@ body[data-theme="dark"] .entry-hybrid .field-amount .amount-box input { color: v
 }
 .entry-hybrid .entry-category-grid .chip > span .ic { width: 21px; height: 21px; }
 .entry-hybrid .entry-category-grid .chip input:checked + span { background: #ffc65a24; border: 1px solid #d69c36; color: var(--text); }
-.entry-hybrid .entry-category-grid:not(.expanded):has(.entry-more-categories) > .chip:nth-of-type(n+6) { display: none; }
-.entry-more-categories { display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--surface); color: var(--text); border: 1px solid var(--border); font: inherit; font-size: 11px; }
-.entry-more-categories > span { font-size: 19px; line-height: 1; color: var(--text-muted); }
+
+
+
 .entry-keypad { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }
 .entry-keypad button {
   min-height: 45px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text);
@@ -65,7 +65,7 @@ body[data-theme="dark"] .entry-keypad button[data-entry-key="000"] { color: var(
 .entry-extra summary::after { content: "⌄"; font-size: 19px; color: var(--text-muted); }
 .entry-extra[open] summary::after { transform: rotate(180deg); }
 .entry-extra summary small, .entry-date-label { color: var(--text-muted); font-size: 11px; }
-.entry-date-label { margin-inline-start: auto; }
+
 .entry-extra-body { display: grid; gap: 12px; padding: 8px 10px 12px; }
 .entry-extra-amounts { grid-template-columns: repeat(3,minmax(0,1fr)); }
 .entry-hybrid[data-type="transfer"] .entry-extra .when-money { display: none; }

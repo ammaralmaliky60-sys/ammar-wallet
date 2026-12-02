@@ -110,7 +110,7 @@ h1, h2, h3, .brand-name, .cinematic-welcome-copy h1 { font-family: "Marhey", "Ru
 .card { border-radius: var(--r-card); }
 .topbar { box-shadow: none; }
 .brand-mark { filter: none; animation: none; }
-.brand-q { color: var(--brand-coral); }
+
 .brand small { color: var(--text-muted); }
 .page-title, .muted, .hint, .privacy { color: var(--text-muted); }
 a, .link { color: var(--green-text); }
@@ -169,9 +169,9 @@ body[data-theme="dark"] .meter i:is([data-level="fast"], [data-level="warn"]) { 
 body[data-theme="dark"] .meter i[data-level="over"] { background: var(--pace-over); }
 body[data-theme="dark"] .hero .motion-progress-track { stroke: var(--track); }
 body[data-theme="dark"] .hero .motion-progress-value { stroke: currentColor; }
-body[data-theme="dark"] .hero-budget:has([data-level="ok"]) .motion-progress-value { stroke: var(--pace-ok); }
-body[data-theme="dark"] .hero-budget:has([data-level="fast"]) .motion-progress-value { stroke: var(--pace-warning); }
-body[data-theme="dark"] .hero-budget:has([data-level="over"]) .motion-progress-value { stroke: var(--pace-over); }
+
+
+
 
 .btn, .icon-btn, .tab-add, .fchip, .chip > span, .seg > button,
 .seg > label > span, .quick-amounts button, .toast-action {
@@ -311,40 +311,19 @@ body[data-theme="dark"] :is(.cinematic-bars i, .cinematic-progress i) { backgrou
   .report-tabs button { padding-inline: 5px; font-size: .82rem; }
 }
 
-.month-countdown {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  min-width: 0;
-  margin: 0;
-  padding: 2px 6px;
-  border: 2px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface);
-  color: var(--text);
-}
-.month-countdown-icon {
-  display: grid;
-  flex: 0 0 24px;
-  width: 24px;
-  height: 24px;
-  place-items: center;
-  border-radius: 7px;
-  background: var(--brand-gold);
-  color: #17112e;
-}
-.month-countdown-icon .ic { width: 15px; height: 15px; }
-.month-countdown-copy { min-width: 0; text-align: center; line-height: 1.2; }
-.month-countdown strong, .month-countdown small { display: block; }
-.month-countdown strong { font-size: 10px; white-space: nowrap; }
-.month-countdown small { margin-top: 2px; font-size: 9px; color: var(--text-muted); }
 
-.home-wallet { padding: 12px 14px !important; }
-.home-wallet .card-head { margin-bottom: 8px; }
-.home-wallet .balances { gap: 5px; }
-.home-wallet .balance.total { padding: 8px 10px; }
-.home-wallet .balance.total > b { font-size: clamp(18px, 2.4vw, 25px); }
+
+
+
+
+
+
+
+
+
+
+
+
 
 body[data-page="home"] .page-head { align-items: center; gap: 8px; }
 body[data-page="home"] .page-head .page-actions { width: auto; flex: 0 0 auto; }
@@ -369,24 +348,9 @@ body[data-page="home"] .page-head .monthbar-label small { display: none; }
 }
 
 /* Keep the financial countdown next to the month selector on the home page. */
-body[data-page="home"] .page-head .page-actions:has(.month-countdown) {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: stretch;
-  gap: 6px;
-  width: 302px;
-  max-width: 100%;
-}
-body[data-page="home"] .page-head .page-actions:has(.month-countdown) .monthbar {
-  width: 100%;
-}
-@media (max-width: 600px) {
-  body[data-page="home"] .page-head:has(.month-countdown) { flex-wrap: wrap; }
-  body[data-page="home"] .page-head .page-actions:has(.month-countdown) {
-    width: 100%;
-    flex: 1 1 100%;
-  }
-}
+
+
+
 
 /* Transaction confirmations: top center, including safe areas on phones. */
 #toast[data-position="top-center"] {
