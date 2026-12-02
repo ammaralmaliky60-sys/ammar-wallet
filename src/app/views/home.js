@@ -200,6 +200,18 @@
       ${m.loans ? `<p class="ds-metric-sub">وقروض استلمتها <span class="nowrap">${WR.safe(WR.moneyText(m.loans))}</span></p>` : ''}
       ${m.debtPaid ? `<p class="ds-metric-sub">سددت ديون <span class="nowrap">${WR.safe(WR.moneyText(m.debtPaid))}</span> خارج المعيشة</p>` : ''}</section>`;
 
+    // 3b. Income this month, by source, with the extra income visible next to salary and incentive.
+    const ownIn = L.transactionsIn(s, key).filter(t => t.type === 'income' && t.debtId === undefined);
+    const extraNow = L.additionalIncome(s, key, ownIn);
+    const extraNames = new Set(extraNow.groups.map(x => x.name));
+    const payroll = L.incomeBySource(s, key, ownIn).filter(x => !extraNames.has(x.name));
+    const incomeStrip = ownIn.length ? `<section class="ds-income" aria-labelledby="income-now-title">
+      <div class="ds-income-head"><h2 id="income-now-title">دخلك ${isCurrent ? 'هالشهر' : 'بهذا الشهر'}</h2><strong class="ds-fit" style="--len:${fitLen(m.ownIncome)}">${WR.money(m.ownIncome)}</strong></div>
+      <ul class="ds-income-parts">${payroll.map(x => `<li><span>${WR.safe(x.name)}</span><b>${WR.safe(WR.fmt(x.amount))}</b></li>`).join('')}
+        ${extraNow.total ? `<li class="is-extra"><button type="button" data-action="scroll-extra"><span>دخل إضافي</span><b>${WR.safe(WR.fmt(extraNow.total))}</b></button></li>` : ''}</ul>
+      ${m.loans ? `<p class="ds-metric-sub">وقروض استلمتها ${WR.safe(WR.moneyText(m.loans))} (ما تنحسب دخل)</p>` : ''}
+    </section>` : '';
+
     // 4. Calm lists.
     const incomeCard = income.length || missingSchedules.length ? `<section class="ds-section" aria-labelledby="home-income-title">
       <header class="ds-section-head"><h2 id="home-income-title">دخلك المتوقع</h2></header>
@@ -238,6 +250,7 @@
       ${statement}
       ${monthHead}
       <div class="ds-metrics">${spent}${second}</div>
+      ${incomeStrip}
       ${closingNotice}
       <div class="ds-columns">
         <div class="col">${isCurrent ? obligations(app) : ''}${latest}${additionalIncome}</div>
@@ -256,6 +269,7 @@
       if (!src || src.archived || !L.incomeStatus(app.state, app.currentKey(), { today: app.today() }).some(x => x.source.id === src.id && x.status !== 'received')) return;
       WR.entry.open({ type: 'income', preset: { sourceId: src.id, accountId: src.accountId, amount: src.amount || undefined } });
     },
+    'scroll-extra': () => { const el = document.getElementById('extra-income-title'); el?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); el?.closest('section')?.querySelector('summary')?.focus({ preventScroll: true }); },
     'show-category': d => { WR.app.go('transactions', { filter: { type: 'expense', categoryId: d.id, q: '' } }); }
   });
 })(window.WR = window.WR || {});

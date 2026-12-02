@@ -174,3 +174,18 @@
   .ds-metric.is-link, .ds-metric.is-link:active { transition: none; transform: none; }
 }
 .ds-metric-sub.is-ok { color: var(--ds-in); font-weight: 600; }
+
+/* Income this month: total, then each source; the extra income is a tappable part */
+.ds-income { display: grid; gap: var(--ds-s3); padding: var(--ds-s4); border-radius: var(--ds-r-card); background: var(--ds-surface); container-type: inline-size; }
+.ds-income-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--ds-s3); }
+.ds-income-head h2 { font-size: var(--ds-fs-small) !important; font-weight: 500 !important; color: var(--ds-muted) !important; }
+.ds-income-head strong { --fit-max: 22px; font-weight: 600; color: var(--ds-in); white-space: nowrap; }
+.ds-income-head strong .money { display: inline-flex; align-items: baseline; gap: .2em; }
+.ds-income-head strong .money > small { margin: 0 !important; }
+.ds-income-parts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5em, 1fr)); gap: var(--ds-s2); }
+.ds-income-parts li, .ds-income-parts button { display: grid; gap: 2px; min-width: 0; padding: 8px 10px; border-radius: var(--ds-r-inner); background: color-mix(in srgb, var(--ds-text) 5%, var(--ds-surface)); }
+.ds-income-parts li.is-extra { padding: 0; background: none; }
+.ds-income-parts button { width: 100%; min-height: var(--ds-target); border: 1px solid color-mix(in srgb, var(--ds-in) 35%, transparent); background: color-mix(in srgb, var(--ds-in) 10%, var(--ds-surface)); color: var(--ds-text); font: inherit; text-align: start; cursor: pointer; }
+.ds-income-parts span { font-size: var(--ds-fs-min); color: var(--ds-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ds-income-parts b { font-size: var(--ds-fs-body); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ds-income-parts .is-extra b { color: var(--ds-in); }
