@@ -1,0 +1,122 @@
+/* =====================================================================
+   دبّرها — Design System, Direction C «Signature Hybrid» (batch 1: foundation)
+   Loaded last. It adds one token set (--ds-*) and a few global rules:
+   one font for words and numbers, readable currency units, four radii,
+   one visible focus ring, 44px touch targets and one floating elevation.
+   Page-specific restyling belongs to later batches; nothing here changes
+   behaviour, data or calculations.
+   ===================================================================== */
+
+:root {
+  /* Brand */
+  --ds-ink: #17112E;            /* statement surfaces, primary text in light */
+  --ds-ink-raised: #221B36;     /* surfaces placed on ink */
+  --ds-gold: #FFC04D;           /* identity + one emphasis per view, never decoration */
+  --ds-gold-ink: #8A5A00;       /* gold meaning as text on light surfaces (AA) */
+  /* Neutrals: light */
+  --ds-bg: #F4F2F8;
+  --ds-surface: #FFFFFF;
+  --ds-line: #E9E5F2;
+  --ds-text: #17112E;
+  --ds-muted: #5B556E;
+  /* Semantic money colours: light */
+  --ds-in: #1F7A4F;             /* income, remaining, done */
+  --ds-out: #B3402F;            /* spending, overrun */
+  --ds-debt: #8A5A00;           /* debt repayment / saving */
+  /* On ink (same in both themes) */
+  --ds-on-ink: #F3EEFB;
+  --ds-on-ink-muted: #BFB7D3;
+  --ds-on-ink-in: #5FD39A;
+  --ds-on-ink-out: #FF8F7A;
+  --ds-on-ink-line: rgba(255, 255, 255, .12);
+
+  /* Type: one family, words and numbers */
+  --ds-font: "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --ds-fs-display: clamp(38px, 11vw, 52px);
+  --ds-fs-metric: 24px;
+  --ds-fs-title: 17px;
+  --ds-fs-body: 15px;
+  --ds-fs-small: 13px;
+  --ds-fs-min: 12px;
+
+  /* Space (4-based) and radii (four values) */
+  --ds-s1: 4px; --ds-s2: 8px; --ds-s3: 12px; --ds-s4: 16px; --ds-s5: 24px; --ds-s6: 32px;
+  --ds-r-control: 12px;
+  --ds-r-inner: 14px;
+  --ds-r-card: 20px;
+  --ds-r-pill: 999px;
+
+  /* Elevation: only things that float above the page */
+  --ds-shadow-float: 0 10px 28px rgba(23, 17, 46, .16);
+
+  /* Motion */
+  --ds-dur-1: 120ms; --ds-dur-2: 200ms; --ds-dur-3: 320ms;
+  --ds-ease: cubic-bezier(.2, .7, .2, 1);
+
+  --ds-target: 44px;
+}
+:root[data-theme="dark"],
+body[data-theme="dark"] {
+  --ds-bg: #100E18;
+  --ds-surface: #1A1724;
+  --ds-line: #2C2640;
+  --ds-text: #F3EEFB;
+  --ds-muted: #B9B2CC;
+  --ds-in: #5FD39A;
+  --ds-out: #FF8F7A;
+  --ds-debt: #FFC04D;
+  --ds-gold-ink: #FFC04D;
+  --ds-ink-raised: #261E3D;
+  --ds-shadow-float: 0 10px 28px rgba(0, 0, 0, .45);
+}
+
+/* ---- Typography: numbers use the text face with fixed-width digits (no monospace) ---- */
+.money, .num, .hero-amount, .tx-amount, .bar-value, .balance > b, .amount-display, .amount-value, .extra-total strong {
+  font-family: var(--ds-font) !important;
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -.01em;
+}
+/* Currency unit: readable, tied to its number */
+.money > small {
+  font-size: max(var(--ds-fs-min), .55em) !important;
+  font-weight: 500;
+  letter-spacing: 0;
+  opacity: 1 !important; /* never dim: the unit must keep the number's contrast */
+  margin-inline-start: .2em;
+}
+
+/* ---- Radii: four values ---- */
+.card { border-radius: var(--ds-r-card); }
+.btn, .icon-btn, input, select, textarea { border-radius: var(--ds-r-control); }
+.pill { border-radius: var(--ds-r-pill); }
+
+/* ---- One visible focus ring, on every theme and surface ---- */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--ds-gold) !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--ds-ink) 55%, transparent) !important;
+}
+
+/* ---- Touch targets: 44px minimum for primary controls ---- */
+.monthbar .icon-btn { min-width: var(--ds-target); min-height: var(--ds-target); }
+#notificationBell, .top-actions .icon-btn { min-width: var(--ds-target) !important; min-height: var(--ds-target) !important; }
+@media (max-width: 430px) {
+  #notificationBell { width: var(--ds-target) !important; height: var(--ds-target) !important; }
+}
+/* Checkboxes: a 22px box inside a 44px tappable label (fixes the 13px consent box) */
+input[type="checkbox"]:not([role="switch"]) { width: 22px; height: 22px; flex: none; accent-color: var(--ds-ink); }
+label:has(> input[type="checkbox"]:not([role="switch"])) { display: flex; align-items: center; gap: var(--ds-s2); min-height: var(--ds-target); cursor: pointer; }
+
+/* ---- Elevation: floating layers only (the theme flattens everything else) ---- */
+#toast, #tabbar.tabbar, dialog#sheet { box-shadow: var(--ds-shadow-float) !important; }
+
+/* ---- Motion: press feedback on interactive surfaces ---- */
+.btn, .icon-btn, .tx, .bar-row, .list-row { transition: transform var(--ds-dur-1) var(--ds-ease), background-color var(--ds-dur-2) var(--ds-ease), border-color var(--ds-dur-2) var(--ds-ease); }
+.btn:active, .icon-btn:active, .tx:active, .bar-row:active, .list-row:active { transform: scale(.98); }
+@media (prefers-reduced-motion: reduce) {
+  .btn, .icon-btn, .tx, .bar-row, .list-row { transition: none; }
+  .btn:active, .icon-btn:active, .tx:active, .bar-row:active, .list-row:active { transform: none; }
+}
+
+/* ---- Minimum text size: 12px for secondary text that ships on every page ---- */
+.app-signature small { font-size: var(--ds-fs-min) !important; }

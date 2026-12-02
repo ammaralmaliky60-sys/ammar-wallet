@@ -58,14 +58,17 @@ test('light and night spending badges pair each status ink with a readable backg
  }
 });
 
-test('local font files are referenced by the token stylesheet',()=>{
- for(const font of ['marhey-400-arabic','marhey-400-latin','rubik-400-arabic','rubik-400-latin','rubik-600-arabic','rubik-600-latin','rubik-800-arabic','rubik-800-latin']){
-  assert.ok(tokens.includes(`./fonts/dabburha/${font}.woff2`),font);
-  assert.ok(fs.existsSync(path.join(root,'fonts/dabburha',font+'.woff2')),font);
+test('one self-hosted font family: IBM Plex Sans Arabic as subset woff2, no monospace numbers',()=>{
+ const fc=read('financial-control.css'),sw=read('sw.js');
+ for(const w of ['Regular','Medium','SemiBold','Bold']){
+  const f='fonts/plex/IBMPlexSansArabic-'+w+'.woff2';
+  assert.ok(fs.existsSync(path.join(root,f)),f);
+  assert.ok(fc.includes('./'+f),f+' declared');
+  assert.ok(sw.includes('./'+f),f+' cached offline');
  }
- assert.ok(fs.existsSync(path.join(root,'fonts/dabburha/MARHEY-OFL.txt')));
- assert.ok(fs.existsSync(path.join(root,'fonts/dabburha/RUBIK-OFL.txt')));
- assert.doesNotMatch(tokens,/https?:\/\//,'fonts must not require network access');
+ assert.ok(fs.existsSync(path.join(root,'fonts/plex/OFL.txt')));
+ assert.doesNotMatch(fc+sw+read('splash.css'),/\.ttf|IBM Plex Mono|marhey|rubik-/i,'retired fonts are gone');
+ assert.doesNotMatch(tokens+fc,/url\(["']?https?:/,'fonts must not require network access');
 });
 
 test('icon PNGs match expected dimensions and maskable PWA entries exist',()=>{

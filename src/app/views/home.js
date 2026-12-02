@@ -5,12 +5,6 @@
   const PACE = { ok: ['check', 'صرفك مضبوط'], fast: ['clock', 'صرفك سريع!'], over: ['alert', 'تعدّيت الميزانية!'] };
   const INCOME = { received: ['check', 'تم الاستلام'], due: ['clock', 'موعده اليوم'], late: ['alert', 'تأخر'], upcoming: ['calendar', 'متوقع'] };
 
-  function greeting(name) {
-    const hour = new Date().getHours();
-    const isMorning = hour < 12;
-    return `<span class="home-greeting">${WR.icon(isMorning ? 'sun' : 'moon')}<span class="home-greeting-copy"><span>${isMorning ? 'صباح الخير' : 'مساء الخير'}</span>${name ? `<strong>${WR.safe(name)}</strong>` : ''}</span></span>`;
-  }
-
   /** A transaction row, reused by the transactions page. */
   WR.txRow = (t, { showDate = true } = {}) => {
     const s = WR.app.state, digits = s.settings.digits, today = WR.app.today();
@@ -93,85 +87,144 @@
       <div class="total"><dt>المتاح الآن</dt><dd>${WR.money(f.end)}</dd></div></dl></details>`;
   }
 
+  /**
+   * Where this month's money went, as one bar. Built only from walletFlow, whose parts are additive by
+   * construction: money in (start of month when positive, income, loans, money returned from isolation)
+   * = available now + living + debt repayments + money isolated (+ the deficit carried from last month).
+   * When the balance is negative the parts no longer describe a share of anything, so no bar is drawn.
+   */
+  function flowBar(s, key, b) {
+    const f = L.walletFlow(s, key, b);
+    if (f.end < 0) return '';
+    const parts = [
+      { k: 'left', label: 'باقي معك', v: f.end },
+      { k: 'living', label: 'مصروف', v: f.living },
+      { k: 'debt', label: 'سداد ديون', v: f.debt },
+      { k: 'iso', label: 'عزلته جانباً', v: Math.max(0, f.isolated) },
+      { k: 'deficit', label: 'غطّى عجز الشهر السابق', v: Math.max(0, -f.start) }
+    ].filter(x => x.v > 0);
+    const inflow = parts.reduce((n, x) => n + x.v, 0);
+    if (parts.length < 2 || inflow <= 0) return '';
+    const sources = [f.start > 0 ? ['بداية الشهر', f.start] : null, f.income ? ['الدخل', f.income] : null, f.loans ? ['قروض', f.loans] : null,
+      f.isolated < 0 ? ['من المعزول', -f.isolated] : null].filter(Boolean);
+    const label = parts.map(x => `${x.label} ${WR.moneyText(x.v)}`).join('، ');
+    return `<div class="st-flow">
+      <p class="st-flow-title">وين راحت فلوس هالشهر <small>من ${WR.safe(sources.map(([n, v]) => n + ' ' + WR.moneyText(v)).join(' + '))}</small></p>
+      <div class="st-bar" role="img" aria-label="${WR.safe(label)}">${parts.map(x => `<i data-k="${x.k}" style="flex-grow:${x.v}"></i>`).join('')}</div>
+      <ul class="st-legend">${parts.map(x => `<li data-k="${x.k}"><span>${x.label}</span><b>${WR.money(x.v)}</b></li>`).join('')}</ul>
+    </div>`;
+  }
+
+  /** This month's debt savings per person, as a calm list (the plan itself lives in «ديوني»). */
+  function debtsSection(app) {
+    const D = window.WRDebts, P = window.WRDebtPlanner;
+    if (!D || !P || !D.list(app.state).length) return '';
+    const g = P.perDebt(app.state, { today: app.today() });
+    if (!g.rows.length) return '';
+    const sums = D.summaries(app.state, { today: app.today() });
+    return `<section class="ds-section" aria-labelledby="home-debts-title">
+      <header class="ds-section-head"><h2 id="home-debts-title">ديوني</h2><a href="#debts" class="link">الخطة${WR.icon('next')}</a></header>
+      <div class="ds-list">${g.rows.map(r => {
+        const next = sums.find(x => x.id === r.id)?.commitments[0];
+        const due = next ? (next.days < 0 ? `<span class="ds-tag" data-tone="over">متأخر ${F.formatAmount(-next.days, 0, app.state.settings.digits)} يوم</span>`
+          : `<span class="ds-tag">بعد ${F.formatAmount(next.days, 0, app.state.settings.digits)} يوم</span>`) : '';
+        return `<button type="button" class="ds-row" data-action="debt-details" data-id="${WR.safe(r.id)}">
+          <span class="ds-avatar" aria-hidden="true">${WR.safe(r.person.trim()[0] || '؟')}</span>
+          <span class="ds-row-text"><b>${WR.safe(r.person)}</b><small>${r.left ? `وفّر ${WR.safe(WR.moneyText(r.left))} هالشهر` : 'أنجزت توفير هالشهر'}</small></span>
+          <span class="ds-row-end"><span class="money-strong">${WR.money(r.remaining)}</span>${due}</span></button>`;
+      }).join('')}</div>
+    </section>`;
+  }
+
   function render(app) {
-    const s = app.state, today = app.today(), key = app.monthKey, isCurrent = key === app.currentKey();
+    const s = app.state, today = app.today(), key = app.monthKey, current = app.currentKey(), isCurrent = key === current;
     const m = L.monthSummary(s, key, { today }), b = L.balances(s);
     const unified = L.unifiedWallet(s), { available, reserved } = L.walletTotals(s, b);
     const recent = L.sortNewest(L.transactionsIn(s, key)).slice(0, 5);
     const income = isCurrent ? L.incomeStatus(s, key, { today }) : [];
     const missingSchedules = isCurrent ? L.monthlyIncomeSources(s).filter(x => x.day === null) : [];
     const usedPct = m.budgetTotal ? Math.min(100, Math.round(m.budgetedSpent / m.budgetTotal * 100)) : 0;
-
-    const hero = `<section class="card hero">
-      <header class="hero-heading">
-        <h2>صرفت ${isCurrent ? 'هذا الشهر' : 'في هذا الشهر'}</h2>
-        <span class="hero-icon" aria-hidden="true">${WR.icon('wallet')}</span>
-      </header>
-      <strong class="hero-amount">${WR.money(m.living)}</strong>
-      <div class="hero-split">
-        <span><small>الدخل</small><b>${WR.money(m.ownIncome)}</b></span>
-        ${m.income ? `<span><small>${!m.overBy ? 'المتاح بعد المصروف' : m.overByDebt ? 'تجاوزت دخلك بسبب سداد الديون' : (isCurrent ? 'صرفك زايد هالشهر!' : 'صرفك زايد بهالشهر!')}</small><b class="${m.overBy ? 'neg' : ''}">${WR.money(!m.overBy ? (unified ? available : m.net) : m.overBy)}</b></span>`
-          : `<span><small>رصيدك الكلي الآن</small><b>${WR.money(b.total)}</b></span>`}
-      </div>
-      ${WR.debtFlowLine(m)}
-      ${m.budgetTotal ? `<div class="hero-budget">
-        ${WR.progressRing(usedPct)}\n        <div class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${usedPct}" aria-label="نسبة المصروف من الميزانية"><i style="width:${usedPct}%" data-level="${m.pace.status}"></i></div>
-        <p>استخدمت <b>${m.pace.used}%</b> من ميزانية ${WR.money(m.budgetTotal)}${isCurrent && m.pace.status !== 'over' ? ` · تقدر تصرف <b>${WR.money(m.pace.daily)}</b> يومياً` : ''}</p>
-        ${isCurrent ? `<span class="pill" data-tone="${m.pace.status}">${WR.icon(PACE[m.pace.status][0])}${PACE[m.pace.status][1]}</span>` : ''}
-      </div>` : `<p class="hero-hint">ما حددت ميزانية بعد. <a href="#budget">حدد سقفاً لكل فئة</a> حتى تعرف وين وصلت.</p>`}
-    </section>`;
-
-    const incomeCard = income.length || missingSchedules.length ? `<section class="card">
-      <header class="card-head"><h2>دخلك المتوقع</h2></header>
-      ${income.map(x => `<div class="income-row" data-status="${x.status}">
-        <span class="tx-ic" style="--c:var(--brand-gold)">${WR.icon('income')}</span>
-        <span class="tx-text"><b>${WR.safe(L.incomeSourceName(s, { sourceId: x.source.id }))}</b><small><span class="status-text" data-tone="${x.status}">${INCOME[x.status][1]}</span> · ${WR.safe(F.dateLabel(x.expected, { digits: s.settings.digits, relativeTo: today }))}${x.status === 'received' ? ' · ' + WR.safe(WR.moneyText(x.amount)) : x.source.amount ? ' · ' + WR.safe(WR.moneyText(x.source.amount)) : ''}</small></span>
-        ${x.status === 'received' ? `<span class="pill" data-tone="ok">${WR.icon('check')}تم الاستلام</span>` : `<button type="button" class="btn small ghost" data-action="receive" data-id="${WR.safe(x.source.id)}">${WR.icon('check')}استلمت</button>`}</div>`).join('')}
-      ${missingSchedules.map(x => `<div class="income-row"><span class="tx-ic">${WR.icon('calendar')}</span><span class="tx-text"><b>${WR.safe(x.virtual ? x.name : L.incomeSourceName(s, { sourceId: x.id }))}</b><small>لم تحدد موعد الاستلام الشهري</small></span><button type="button" class="btn small ghost" data-action="edit-source" data-id="${WR.safe(x.id)}">تحديد الموعد</button></div>`).join('')}
-    </section>` : '';
-
-    const additionalIncome = `<section class="card" aria-labelledby="extra-income-title">
-      <header class="card-head"><h2 id="extra-income-title">الدخل الإضافي</h2>
-        <button type="button" class="btn small ghost" data-action="income-history" aria-haspopup="dialog">كل الأشهر</button></header>
-      ${additionalIncomeRows(s, key)}
-    </section>`;
-    const pendingClose = L.pendingClosing(s,today);
-    const closingNotice = pendingClose ? `<section class="card"><header class="card-head"><h2>شهر بانتظار الإغلاق</h2></header><p class="muted">راجع حركاتك ثم أغلق الشهر يدوياً.</p><button type="button" class="btn ghost" data-action="open-closing">إغلاق وأرشفة</button></section>` : '';
     const hasReserve = s.accounts.some(a => !a.archived && a.reserveTarget !== undefined && a.debtId === undefined);
     const shown = unified ? available : b.total;
-    const accounts = `<section class="card ${unified ? 'home-wallet' : ''}">
-      <header class="card-head"><div class="wallet-heading"><h2>${unified ? 'فلوسي' : 'أرصدتك الآن'}</h2></div>
-        ${!unified ? `<a href="#settings" class="link">الحسابات${WR.icon('next')}</a>` : (hasReserve ? WR.reserveButton() : '')}</header>
-      <div class="balances">
-        <div class="balance total ${(unified ? available : b.total) < 0 ? 'neg' : ''}">
-          <span class="balance-label">${WR.icon(shown < 0 ? 'alert' : 'wallet')}${shown < 0 ? 'رصيدك بالسالب' : unified ? 'المتاح للصرف' : 'المجموع'}</span>
-          <b>${WR.money(shown)}</b>
-          ${reserved ? `<small class="balance-after-reserve">${unified ? 'المجموع ' + WR.money(b.total) : 'المتاح للصرف ' + WR.money(available)}</small>` : ''}
-          ${shown < 0 ? `<p class="balance-negative-note">صرفت أكثر من فلوسك المسجلة بـ ${WR.safe(WR.moneyText(-shown))}. سجّل دخلاً ما سجلته بعد، أو صحّح حركة غلط.</p>` : ''}
-          ${unified ? walletFlowLines(s, app.currentKey(), b) : ''}
-        </div>
-        ${unified ? '' : s.accounts.filter(a => !a.archived).map(a => `<div class="balance ${b.accounts[a.id] < 0 ? 'neg' : ''}">
-            <span class="balance-label">${WR.icon(a.id === 'card' ? 'card' : a.id === 'cash' ? 'cash' : 'wallet')}${WR.safe(a.name)}</span><b>${WR.money(b.accounts[a.id])}</b></div>`).join('')}
+    const hour = new Date().getHours(), name = s.settings.name?.trim();
+
+    // 1. Statement: the money you have now. Always the current balance, whatever month is browsed below.
+    const statement = `<section class="ds-statement ${shown < 0 ? 'is-negative' : ''}" aria-labelledby="st-label">
+      <p class="st-hello">${WR.icon(hour < 12 ? 'sun' : 'moon')}<span>${hour < 12 ? 'صباح الخير' : 'مساء الخير'}${name ? '، ' + WR.safe(name) : ''}</span><time datetime="${WR.safe(today)}">${WR.safe(F.dateLabel(today, { long: true, digits: s.settings.digits }))}</time></p>
+      <h1 class="st-label" id="st-label">${shown < 0 ? 'رصيدك بالسالب' : unified ? 'فلوسك المتاحة الآن' : 'مجموع أرصدتك'}</h1>
+      <strong class="st-amount">${WR.money(shown)}</strong>
+      ${reserved || hasReserve ? `<p class="st-meta">${reserved ? `${unified ? 'المجموع ' + WR.money(b.total) + ' · ' : ''}معزول ${WR.money(reserved)}` : ''}${hasReserve ? WR.reserveButton() : ''}</p>` : ''}
+      ${shown < 0 ? `<p class="st-negative">صرفت أكثر من فلوسك المسجلة بـ ${WR.safe(WR.moneyText(-shown))}. سجّل دخلاً ما سجلته بعد، أو صحّح حركة غلط.</p>` : ''}
+      ${unified ? '' : `<ul class="st-accounts">${s.accounts.filter(a => !a.archived).map(a => `<li class="${b.accounts[a.id] < 0 ? 'neg' : ''}"><span>${WR.icon(a.id === 'card' ? 'card' : a.id === 'cash' ? 'cash' : 'wallet')}${WR.safe(a.name)}</span><b>${WR.money(b.accounts[a.id])}</b></li>`).join('')}</ul><a href="#settings" class="st-link">الحسابات${WR.icon('next')}</a>`}
+      ${unified ? flowBar(s, current, b) : ''}
+      ${unified ? walletFlowLines(s, current, b) : ''}
+    </section>`;
+
+    // 2. Month in view: navigation, then two metrics.
+    const monthHead = `<div class="ds-month">${WR.monthBar()}${isCurrent ? monthCountdown(app) : ''}</div>`;
+    const spent = `<section class="ds-metric" aria-labelledby="metric-spent">
+      <h2 id="metric-spent">صرفت ${isCurrent ? 'هالشهر' : 'بهذا الشهر'}</h2>
+      <strong class="ds-metric-value">${WR.money(m.living)}</strong>
+      ${m.budgetTotal ? `<div class="meter ds-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${usedPct}" aria-label="نسبة المصروف من الميزانية"><i style="width:${usedPct}%" data-level="${m.pace.status}"></i></div>
+        <p class="ds-metric-sub"><span class="nowrap">${m.pace.used}% من ${WR.safe(WR.moneyText(m.budgetTotal))}</span>${isCurrent && m.pace.status !== 'over' ? `<br><span class="nowrap">${WR.safe(WR.moneyText(m.pace.daily))} يومياً</span>` : ''}</p>
+        ${isCurrent && m.pace.status !== 'ok' ? `<span class="pill" data-tone="${m.pace.status}">${WR.icon(PACE[m.pace.status][0])}${PACE[m.pace.status][1]}</span>` : ''}`
+        : `<p class="ds-metric-sub">ما حددت ميزانية بعد. <a href="#budget">حدد سقفاً لكل فئة</a></p>`}
+      ${m.income ? `<p class="ds-metric-sub ${m.overBy ? 'is-over' : ''}">${!m.overBy ? `من دخل <span class="nowrap">${WR.safe(WR.moneyText(m.ownIncome))}</span>` : `${m.overByDebt ? 'تجاوزت دخلك بسبب سداد الديون' : (isCurrent ? 'صرفك زايد هالشهر!' : 'صرفك زايد بهالشهر!')} <span class="nowrap">${WR.safe(WR.moneyText(m.overBy))}</span>`}</p>`
+        : `<p class="ds-metric-sub">بعدك ما سجّلت دخل ${isCurrent ? 'هالشهر' : 'بهذا الشهر'}</p>`}
+    </section>`;
+    const D = window.WRDebts, P = window.WRDebtPlanner;
+    const g = isCurrent && D && P && D.list(s).length ? P.perDebt(s, { today }) : null;
+    const second = g && g.total ? `<a href="#debts" class="ds-metric is-link" aria-labelledby="metric-debts">
+      <h2 id="metric-debts">وفّر للديون هالشهر</h2>
+      <strong class="ds-metric-value is-debt">${WR.money(g.total)}</strong>
+      <div class="meter ds-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100, Math.round(g.done / g.total * 100))}" aria-label="ما أنجزته من توفير الديون"><i style="width:${Math.min(100, Math.round(g.done / g.total * 100))}%" data-level="debt"></i></div>
+      <p class="ds-metric-sub">${g.left ? `أنجزت <span class="nowrap">${WR.safe(WR.moneyText(g.done))}</span><br>باقي <span class="nowrap">${WR.safe(WR.moneyText(g.left))}</span>` : 'أنجزت مبلغ هالشهر كامل'}</p></a>`
+      : `<section class="ds-metric" aria-labelledby="metric-income"><h2 id="metric-income">دخلك ${isCurrent ? 'هالشهر' : 'بهذا الشهر'}</h2>
+      <strong class="ds-metric-value is-in">${WR.money(m.ownIncome)}</strong>
+      ${m.loans ? `<p class="ds-metric-sub">وقروض استلمتها <span class="nowrap">${WR.safe(WR.moneyText(m.loans))}</span></p>` : ''}
+      ${m.debtPaid ? `<p class="ds-metric-sub">سددت ديون <span class="nowrap">${WR.safe(WR.moneyText(m.debtPaid))}</span> خارج المعيشة</p>` : ''}</section>`;
+
+    // 3. Calm lists.
+    const incomeCard = income.length || missingSchedules.length ? `<section class="ds-section" aria-labelledby="home-income-title">
+      <header class="ds-section-head"><h2 id="home-income-title">دخلك المتوقع</h2></header>
+      <div class="ds-list">
+      ${income.map(x => `<div class="income-row ds-row" data-status="${x.status}">
+        <span class="ds-avatar is-in" aria-hidden="true">${WR.icon('income')}</span>
+        <span class="ds-row-text"><b>${WR.safe(L.incomeSourceName(s, { sourceId: x.source.id }))}</b><small><span class="status-text" data-tone="${x.status}">${INCOME[x.status][1]}</span> · ${WR.safe(F.dateLabel(x.expected, { digits: s.settings.digits, relativeTo: today }))}${x.status === 'received' ? ' · ' + WR.safe(WR.moneyText(x.amount)) : x.source.amount ? ' · ' + WR.safe(WR.moneyText(x.source.amount)) : ''}</small></span>
+        ${x.status === 'received' ? `<span class="pill" data-tone="ok">${WR.icon('check')}تم الاستلام</span>` : `<button type="button" class="btn small ghost" data-action="receive" data-id="${WR.safe(x.source.id)}">${WR.icon('check')}استلمت</button>`}</div>`).join('')}
+      ${missingSchedules.map(x => `<div class="income-row ds-row"><span class="ds-avatar" aria-hidden="true">${WR.icon('calendar')}</span><span class="ds-row-text"><b>${WR.safe(x.virtual ? x.name : L.incomeSourceName(s, { sourceId: x.id }))}</b><small>لم تحدد موعد الاستلام الشهري</small></span><button type="button" class="btn small ghost" data-action="edit-source" data-id="${WR.safe(x.id)}">تحديد الموعد</button></div>`).join('')}
+      </div></section>` : '';
+
+    const extra = L.additionalIncome(s, key);
+    const additionalIncome = `<section class="ds-section" aria-labelledby="extra-income-title">
+      <header class="ds-section-head"><h2 id="extra-income-title">الدخل الإضافي</h2>
+        <button type="button" class="btn small ghost" data-action="income-history" aria-haspopup="dialog">كل الأشهر</button></header>
+      ${extra.total ? `<div class="ds-list ds-pad">${additionalIncomeRows(s, key)}</div>` : `<p class="ds-quiet">ما عندك دخل إضافي مسجّل ${isCurrent ? 'بهالشهر' : 'بهذا الشهر'}.</p>`}
+    </section>`;
+    const pendingClose = L.pendingClosing(s, today);
+    const closingNotice = pendingClose ? `<section class="card ds-notice"><header class="card-head"><h2>شهر بانتظار الإغلاق</h2></header><p class="muted">راجع حركاتك ثم أغلق الشهر يدوياً.</p><button type="button" class="btn ghost" data-action="open-closing">إغلاق وأرشفة</button></section>` : '';
+
+    const where = `<section class="ds-section" aria-labelledby="home-where-title">
+      <header class="ds-section-head"><h2 id="home-where-title">وين راحت فلوسك؟</h2>${m.ranked.length > 5 ? '<a href="#reports" class="link">التقرير الكامل</a>' : ''}</header>
+      <div class="ds-list ds-pad">${m.ranked.length ? WR.categoryBars(m.ranked, m.living, { limit: 5 }) : m.debtPaid ? '' : WR.empty('pie', 'ما في مصروف بعد', 'كل مصروف تسجله يظهر هنا حسب فئته.')}
+      ${WR.debtBar(m.debtPaid)}</div>
+    </section>`;
+
+    const latest = `<section class="ds-section" aria-labelledby="home-latest-title">
+      <header class="ds-section-head"><h2 id="home-latest-title">آخر الحركات</h2>${recent.length ? `<a href="#transactions" class="link">كل الحركات${WR.icon('next')}</a>` : ''}</header>
+      ${recent.length ? `<div class="ds-list tx-list">${recent.map(t => WR.txRow(t)).join('')}</div>` :
+        `<div class="ds-list ds-pad">${WR.empty('list', 'ما سجلت شي هذا الشهر', 'ابدأ بأول مصروف، يكفي المبلغ والفئة.', '<button type="button" class="btn primary" data-action="add">' + WR.icon('plus') + 'سجّل مصروف</button>')}</div>`}
+    </section>`;
+
+    return `<div class="ds-home">
+      ${statement}
+      ${monthHead}
+      <div class="ds-metrics">${spent}${second}</div>
+      <div class="ds-columns">
+        <div class="col">${closingNotice}${incomeCard}${latest}${additionalIncome}</div>
+        <div class="col">${isCurrent ? debtsSection(app) : ''}${where}</div>
       </div>
-    </section>`;
-
-    const where = `<section class="card">
-      <header class="card-head"><h2>وين راحت فلوسك؟</h2>${m.ranked.length > 5 ? '<a href="#reports" class="link">التقرير الكامل</a>' : ''}</header>
-      ${m.ranked.length ? WR.categoryBars(m.ranked, m.living, { limit: 5 }) : m.debtPaid ? '' : WR.empty('pie', 'ما في مصروف بعد', 'كل مصروف تسجله يظهر هنا حسب فئته.')}
-      ${WR.debtBar(m.debtPaid)}
-    </section>`;
-
-    const latest = `<section class="card">
-      <header class="card-head"><h2>آخر الحركات</h2>${recent.length ? `<a href="#transactions" class="link">كل الحركات${WR.icon('next')}</a>` : ''}</header>
-      ${recent.length ? `<div class="tx-list">${recent.map(t => WR.txRow(t)).join('')}</div>` :
-        WR.empty('list', 'ما سجلت شي هذا الشهر', 'ابدأ بأول مصروف، يكفي المبلغ والفئة.', '<button type="button" class="btn primary" data-action="add">' + WR.icon('plus') + 'سجّل مصروف</button>')}
-    </section>`;
-
-    return WR.pageHead(greeting(s.settings.name), WR.safe(F.dateLabel(today, { long: true, digits: s.settings.digits })),
-      WR.monthBar() + (unified ? monthCountdown(app) : '')) + `<div class="home-grid">
-        <div class="col">${hero}${incomeCard}${additionalIncome}${latest}</div>
-        <div class="col">${accounts}${WR.debtsHomeCard ? WR.debtsHomeCard(app) : ''}${closingNotice}${where}</div>
-      </div>`;
+    </div>`;
   }
 
   WR.views = WR.views || {};

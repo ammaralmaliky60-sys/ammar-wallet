@@ -7,7 +7,7 @@
 }
 html[data-theme="dark"],html:has(>body[data-theme="dark"]){background:#100E18;color-scheme:dark}
 html[data-theme="light"],html:has(>body[data-theme="light"]){background:#F5EFFF;color-scheme:light}
-:root{--font-ui:"IBM Plex Sans Arabic","Rubik",system-ui,sans-serif;--font-money:"IBM Plex Mono",monospace}
+:root{--font-ui:"IBM Plex Sans Arabic","Rubik",system-ui,sans-serif;--font-money:"IBM Plex Sans Arabic",system-ui,sans-serif}
 body,button,input,select,textarea,h1,h2,h3,.brand-name,.cinematic-welcome-copy h1,.splash-name,.splash-tag{font-family:var(--font-ui)!important}
 body{font-size:15px;line-height:1.65}
 .money,.num,.hero-amount,.tx-amount,.bar-value,.balance>b,.amount-display,.amount-value,.extra-total strong{font-family:var(--font-money)!important;font-variant-numeric:tabular-nums;letter-spacing:0}
@@ -60,12 +60,10 @@ dialog#sheet::backdrop{background:#100E18B3}
 @media(max-width:520px){.hero .hero-amount{font-size:clamp(26px,7vw,36px)}.card{border-radius:16px}}
 @media(prefers-reduced-motion:reduce){.splash *{animation:none!important;transform:none!important;opacity:1!important;clip-path:none!important}}
 
-@font-face{font-family:"IBM Plex Sans Arabic";src:url("./fonts/financial-control/IBMPlexSansArabic-Regular.ttf") format("truetype");font-weight:400;font-display:swap}
-@font-face{font-family:"IBM Plex Sans Arabic";src:url("./fonts/financial-control/IBMPlexSansArabic-Medium.ttf") format("truetype");font-weight:500;font-display:swap}
-@font-face{font-family:"IBM Plex Sans Arabic";src:url("./fonts/financial-control/IBMPlexSansArabic-SemiBold.ttf") format("truetype");font-weight:600;font-display:swap}
-@font-face{font-family:"IBM Plex Sans Arabic";src:url("./fonts/financial-control/IBMPlexSansArabic-Bold.ttf") format("truetype");font-weight:700;font-display:swap}
-@font-face{font-family:"IBM Plex Mono";src:url("./fonts/financial-control/IBMPlexMono-Regular.ttf") format("truetype");font-weight:400;font-display:swap}
-@font-face{font-family:"IBM Plex Mono";src:url("./fonts/financial-control/IBMPlexMono-SemiBold.ttf") format("truetype");font-weight:600;font-display:swap}
+@font-face{font-family:"IBM Plex Sans Arabic";src:url("./fonts/plex/IBMPlexSansArabic-Regular.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"IBM Plex Sans Arabic";src:url("./fonts/plex/IBMPlexSansArabic-Medium.woff2") format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"IBM Plex Sans Arabic";src:url("./fonts/plex/IBMPlexSansArabic-SemiBold.woff2") format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"IBM Plex Sans Arabic";src:url("./fonts/plex/IBMPlexSansArabic-Bold.woff2") format("woff2");font-weight:700;font-display:swap}
 
 /* Dynamic Financial Dock — mobile only. Existing routes and add action are unchanged. */
 @media (max-width:899px) {

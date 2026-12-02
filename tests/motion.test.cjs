@@ -38,8 +38,8 @@ test('all eight motion styles are present and reduced motion is respected', () =
   assert.match(motion, /prefers-reduced-motion: reduce/);
 });
 
-test('budget progress keeps the original accessible meter', () => {
-  assert.match(home, /WR\.progressRing\(usedPct\)/);
+test('budget progress keeps one accessible meter (the ring duplicate was removed in Design C)', () => {
+  assert.doesNotMatch(home, /WR\.progressRing\(usedPct\)/);
   assert.match(home, /role="progressbar"/);
   assert.match(motion, /aria-hidden="true"/);
 });
