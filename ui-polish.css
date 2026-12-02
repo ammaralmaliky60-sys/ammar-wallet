@@ -212,8 +212,9 @@ main:focus-visible { box-shadow: none; }
 .wallet-flow[open] summary::after { transform: rotate(-90deg); }
 .wallet-flow[open] summary { animation: none; }
 .wallet-flow summary:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
-.wallet-flow-q { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #17112E; color: #FFC04D; flex: none; }
-.wallet-flow-q svg { width: 16px; height: 16px; }
+/* «.balance span» is a flex row; this badge must stay a centred circle. */
+.balance .wallet-flow-q, .wallet-flow-q { display: grid; place-items: center; justify-content: center; align-content: center; gap: 0; width: 26px; height: 26px; padding: 0; border-radius: 50%; background: #17112E; color: #FFC04D; flex: none; }
+.wallet-flow-q svg { display: block; width: 16px; height: 16px; margin: 0; }
 #guideBtn { background: #FFC04D !important; color: #17112E !important; border-color: #FFC04D !important; }
 #guideBtn .ic { stroke-width: 2.4; }
 #guideBtn:hover { background: #FFD27A !important; }
