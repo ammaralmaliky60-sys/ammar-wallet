@@ -212,7 +212,12 @@ main:focus-visible { box-shadow: none; }
 .wallet-flow[open] summary::after { transform: rotate(-90deg); }
 .wallet-flow[open] summary { animation: none; }
 .wallet-flow summary:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
-.wallet-flow-q { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #17112E; color: #FFC04D; font-size: 13px; }
+.wallet-flow-q { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #17112E; color: #FFC04D; flex: none; }
+.wallet-flow-q svg { width: 16px; height: 16px; }
+#guideBtn { background: #FFC04D !important; color: #17112E !important; border-color: #FFC04D !important; }
+#guideBtn .ic { stroke-width: 2.4; }
+#guideBtn:hover { background: #FFD27A !important; }
+#guideBtn:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 @keyframes walletFlowPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
 @media (prefers-reduced-motion: reduce) { .wallet-flow summary { animation: none; } }
 .guide { display: grid; gap: 8px; }
