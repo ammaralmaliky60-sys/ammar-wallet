@@ -24,7 +24,7 @@ test('no recorded income is not mislabeled as overspending income', () => {
 });
 
 test('budget-limit language stays distinct from income overrun', () => {
-  assert.match(budget, /قربت توصل للسقف!/);
+  assert.match(budget, /ماشي بالحدود/);
   assert.match(budget, /فاتك السقف!/);
   assert.doesNotMatch(budget, /صرفك زايد هالشهر!/);
 });

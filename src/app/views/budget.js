@@ -2,7 +2,7 @@
 (function (WR) {
   'use strict';
   const L = window.WRLedger, F = window.WRFormat;
-  const LEVEL = { ok: ['check', 'صرفك مضبوط'], warn: ['clock', 'قربت توصل للسقف!'], over: ['alert', 'فاتك السقف!'] };
+  const LEVEL = { ok: ['check', 'صرفك مضبوط'], warn: ['clock', 'ماشي بالحدود'], over: ['alert', 'فاتك السقف!'] };
 
   function row(c) {
     const pct = c.budget ? Math.min(100, Math.round(c.spent / c.budget * 100)) : 0;
