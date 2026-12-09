@@ -189,3 +189,35 @@
 .ds-income-parts span { font-size: var(--ds-fs-min); color: var(--ds-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ds-income-parts b { font-size: var(--ds-fs-body); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ds-income-parts .is-extra b { color: var(--ds-in); }
+
+/* ---- «محاسبك»: the built-in accountant (card on home + questions sheet) ---- */
+.adv-list, .adv-answer-list { list-style: none; margin: 0; padding: 0 var(--ds-s4); display: grid; border-radius: var(--ds-r-card); background: var(--ds-surface); }
+dialog#sheet .adv-list, dialog#sheet .adv-answer-list { padding: 0; background: transparent; }
+.adv-item { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: var(--ds-s3); padding: 14px 0; border-bottom: 1px solid var(--ds-line); }
+.adv-item:last-child, .adv-answer-list li:last-child { border-bottom: 0; }
+.adv-ic { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: color-mix(in srgb, var(--ds-text) 6%, var(--ds-surface)); color: var(--ds-text); }
+.adv-ic .ic { width: 18px; height: 18px; }
+.adv-item[data-tone="over"] .adv-ic { background: color-mix(in srgb, var(--ds-out) 14%, var(--ds-surface)); color: var(--ds-out); }
+.adv-item[data-tone="warn"] .adv-ic { background: color-mix(in srgb, #D9822B 16%, var(--ds-surface)); color: #9A5310; }
+body[data-theme="dark"] .adv-item[data-tone="warn"] .adv-ic { color: #F2B266; }
+.adv-item[data-tone="ok"] .adv-ic { background: color-mix(in srgb, var(--ds-in) 14%, var(--ds-surface)); color: var(--ds-in); }
+.adv-text { display: grid; gap: 4px; min-width: 0; justify-items: start; }
+.adv-text b, .adv-answer-list b { font-size: var(--ds-fs-body); font-weight: 700; color: var(--ds-text); }
+.adv-text p, .adv-answer p, .adv-answer-list p { margin: 0; font-size: var(--ds-fs-small); line-height: 1.7; color: var(--ds-muted); }
+.adv-answer p { color: var(--ds-text); font-size: var(--ds-fs-body); }
+.adv-text .btn.small { margin-top: 4px; min-height: var(--ds-target); border-radius: var(--ds-r-pill) !important; }
+.adv-answer-list li { padding: 12px 0; border-bottom: 1px solid var(--ds-line); display: grid; gap: 4px; }
+.adv-sheet { display: grid; gap: var(--ds-s4); }
+.adv-questions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ds-s2); }
+.adv-q { display: flex; align-items: center; gap: var(--ds-s2); min-height: 56px; padding: 10px 12px; border: 1px solid var(--ds-line); border-radius: var(--ds-r-inner); background: var(--ds-surface); color: var(--ds-text); font: inherit; font-size: var(--ds-fs-small); font-weight: 600; text-align: start; cursor: pointer; }
+.adv-q .ic { width: 18px; height: 18px; flex: none; }
+.adv-q[aria-pressed="true"] { background: var(--ds-ink); color: #fff; border-color: var(--ds-ink); }
+body[data-theme="dark"] .adv-q[aria-pressed="true"] { background: var(--ds-gold); color: var(--ds-ink); border-color: var(--ds-gold); }
+.adv-afford { display: grid; gap: var(--ds-s2); }
+.adv-afford[hidden] { display: none; }
+.adv-answer:empty { display: none; }
+.adv-answer { display: grid; gap: var(--ds-s2); padding: 14px var(--ds-s4); border-radius: var(--ds-r-inner); background: color-mix(in srgb, var(--ds-text) 4%, var(--ds-surface)); }
+.adv-verdict b { color: var(--ds-text); }
+.adv-verdict[data-tone="ok"] b { color: var(--ds-in); }
+.adv-verdict[data-tone="over"] b { color: var(--ds-out); }
+.adv-sub { margin: 0; font-size: var(--ds-fs-title); font-weight: 700; color: var(--ds-text); }

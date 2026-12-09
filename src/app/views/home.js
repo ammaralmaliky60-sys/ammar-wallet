@@ -251,6 +251,7 @@
       ${monthHead}
       <div class="ds-metrics">${spent}${second}</div>
       ${incomeStrip}
+      ${isCurrent && WR.advisor ? WR.advisor.card(app) : ''}
       ${closingNotice}
       <div class="ds-columns">
         <div class="col">${isCurrent ? obligations(app) : ''}${latest}${additionalIncome}</div>

@@ -45,7 +45,7 @@ const ASSETS = [
   './entry-hybrid.css?v=1.0.5',
   './debts.css?v=1.24.0',
   './design-system.css?v=1.1.0',
-  './home.css?v=1.2.1',
+  './home.css?v=1.3.0',
   './pages.css?v=1.0.0',
   './touch.css?v=1.0.0',
   './fonts/plex/IBMPlexSansArabic-Regular.woff2',
@@ -60,6 +60,7 @@ const ASSETS = [
   './src/core/migrate.js?v=3.0.0',
   './src/core/debts.js?v=1.22.0',
   './src/core/debt-planner.js?v=1.23.0',
+  './src/core/advisor.js?v=1.0.0',
   './report-pdf.js?v=1.21.0',
 
   // App
@@ -70,7 +71,8 @@ const ASSETS = [
   './src/app/store.js?v=3.2.0',
   './src/app/main.js?v=1.21.0',
   './src/app/views/entry.js?v=1.7.0',
-  './src/app/views/home.js?v=2.2.1',
+  './src/app/views/advisor.js?v=1.0.0',
+  './src/app/views/home.js?v=2.3.0',
   './src/app/views/transactions.js?v=3.2.4',
   './src/app/section-shortcuts.js?v=1.5.13',
   './src/app/views/budget.js?v=1.20.1',
