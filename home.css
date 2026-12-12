@@ -221,3 +221,8 @@ body[data-theme="dark"] .adv-q[aria-pressed="true"] { background: var(--ds-gold)
 .adv-verdict[data-tone="ok"] b { color: var(--ds-in); }
 .adv-verdict[data-tone="over"] b { color: var(--ds-out); }
 .adv-sub { margin: 0; font-size: var(--ds-fs-title); font-weight: 700; color: var(--ds-text); }
+
+/* ---- Carried balance: what the month started with ---- */
+.st-carry { display: block !important; }
+.st-carry b { color: var(--ds-on-ink); font-weight: 600; }
+.st-carry[data-tone="deficit"] b { color: var(--ds-on-ink-out); }

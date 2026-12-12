@@ -142,3 +142,17 @@ test('insights are ordered by importance and the module never touches the state'
   assert.ok(list.some(x => x.code === 'duplicate'));
   for (let i = 1; i < list.length; i++) assert.ok(list[i - 1].weight >= list[i].weight);
 });
+
+test('a new month shows the balance carried from the previous one', () => {
+  const fs = require('node:fs'), path = require('node:path');
+  const home = fs.readFileSync(path.join(__dirname, '../src/app/views/home.js'), 'utf8');
+  assert.match(home, /function carryLine/);
+  assert.match(home, /عجز مرحّل/);
+  assert.match(home, /'رصيد البداية'/);
+  // The carried amount is walletFlow's start: the available money at the end of last month.
+  let s = base();
+  s = exp(s, '2026-11-10', 1400000);
+  const f = L.walletFlow(s, '2026-12');
+  assert.equal(f.start, 100000);
+  assert.equal(f.end, 100000);
+});

@@ -70,17 +70,25 @@
   const fitLen = v => String(WR.fmt(Math.abs(v))).length + (v < 0 ? 1 : 0);
 
   /** Where «المتاح للصرف» came from this financial month, line by line, so the number never looks unexplained. */
+  /** The month the opening balance was carried from, by name («تشرين الثاني 2026»). */
+  const prevTitle = (s, key) => F.periodTitle(F.shiftKey(key, -1), s.settings.monthStartDay, s.settings.digits);
+  /** «مرحّل من …» when earlier months exist; the very first month just started with the opening balance. */
+  function carryName(s, key, start) {
+    const from = F.periodByKey(key, s.settings.monthStartDay).start;
+    if (!s.transactions.some(t => t.date < from)) return start < 0 ? 'رصيد البداية بالسالب' : 'رصيد البداية';
+    return `${start < 0 ? 'عجز مرحّل' : 'مرحّل'} من ${WR.safe(prevTitle(s, key))}`;
+  }
   function walletFlowLines(s, key, b) {
     const f = L.walletFlow(s, key, b);
     const rows = [
-      ['بداية الشهر', f.start, ''],
+      [carryName(s, key, f.start), f.start, ''],
       f.income ? ['الدخل', f.income, '+'] : null,
       f.loans ? ['قروض استلمتها', f.loans, '+'] : null,
       f.living ? ['المصروف', f.living, '−'] : null,
       f.debt ? ['سداد ديون', f.debt, '−'] : null,
       f.isolated > 0 ? ['عزلته جانباً', f.isolated, '−'] : f.isolated < 0 ? ['رجّعته من المعزول', -f.isolated, '+'] : null
     ].filter(Boolean);
-    if (rows.length < 2) return '';
+    if (rows.length < 2 && !f.start) return '';
     return `<details class="wallet-flow"><summary><span class="wallet-flow-q"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 20V5 M4 9l4-4 4 4 M16 4v15 M12 15l4 4 4-4"/></svg></span>شلون صارت هيج؟</summary><dl>
       ${rows.map(([label, v, sign]) => `<div data-sign="${sign || '='}"><dt>${label}</dt><dd>${sign ? `<span aria-hidden="true">${sign}</span>` : ''}${WR.money(v)}</dd></div>`).join('')}
       <div class="total"><dt>المتاح الآن</dt><dd>${WR.money(f.end)}</dd></div></dl></details>`;
@@ -103,10 +111,16 @@
     ].filter(x => x.v > 0);
     return parts.length >= 2 ? parts : null;
   }
+  /** «مرحّل من الشهر الماضي»: what the month started with, so a new month never looks like it began from nothing. */
+  function carryLine(s, key, b) {
+    const start = L.walletFlow(s, key, b).start;
+    if (!start) return '';
+    return `<p class="st-meta st-carry" data-tone="${start < 0 ? 'deficit' : 'carry'}">${carryName(s, key, start)}: <b>${WR.safe(WR.moneyText(Math.abs(start)))}</b></p>`;
+  }
   function flowBlock(s, key, b) {
     const f = L.walletFlow(s, key, b), parts = flowParts(f);
     if (!parts) return '';
-    const sources = [f.start > 0 ? ['بداية الشهر', f.start] : null, f.income ? ['الدخل', f.income] : null, f.loans ? ['قروض', f.loans] : null,
+    const sources = [f.start > 0 ? ['المرحّل', f.start] : null, f.income ? ['الدخل', f.income] : null, f.loans ? ['قروض', f.loans] : null,
       f.isolated < 0 ? ['من المعزول', -f.isolated] : null].filter(Boolean);
     const label = parts.map(x => `${x.label} ${WR.moneyText(x.v)}`).join('، ');
     return `<div class="st-flow">
@@ -158,6 +172,7 @@
       <h1 class="st-label" id="st-label">${shown < 0 ? 'رصيدك بالسالب' : unified ? 'فلوسك المتاحة الآن' : 'مجموع أرصدتك'}</h1>
       <strong class="st-amount ds-fit" style="--len:${fitLen(shown)}">${WR.money(shown)}</strong>
       ${reserved || hasReserve ? `<p class="st-meta">${reserved ? `${unified ? 'المجموع ' + WR.safe(WR.moneyText(b.total)) + ' · ' : ''}معزول ${WR.safe(WR.moneyText(reserved))}` : ''}${hasReserve ? WR.reserveButton() : ''}</p>` : ''}
+      ${unified ? carryLine(s, current, b) : ''}
       ${shown < 0 ? `<p class="st-negative">صرفت أكثر من فلوسك المسجلة بـ ${WR.safe(WR.moneyText(-shown))}. سجّل دخلاً ما سجلته بعد، أو صحّح حركة غلط.</p>` : ''}
       ${unified ? '' : `<ul class="st-accounts">${s.accounts.filter(a => !a.archived).map(a => `<li class="${b.accounts[a.id] < 0 ? 'neg' : ''}"><span>${WR.icon(a.id === 'card' ? 'card' : a.id === 'cash' ? 'cash' : 'wallet')}${WR.safe(a.name)}</span><b>${WR.money(b.accounts[a.id])}</b></li>`).join('')}</ul><a href="#settings" class="st-link">الحسابات${WR.icon('next')}</a>`}
       ${unified ? flowBlock(s, current, b) : ''}
