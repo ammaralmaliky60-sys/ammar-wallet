@@ -3,9 +3,18 @@
    Loaded last. It adds one token set (--ds-*) and a few global rules:
    one font for words and numbers, readable currency units, four radii,
    one visible focus ring, 44px touch targets and one floating elevation.
-   Page-specific restyling belongs to later batches; nothing here changes
-   behaviour, data or calculations.
+   Page-specific restyling belongs to home.css and pages.css; nothing here
+   changes behaviour, data or calculations.
    ===================================================================== */
+
+/* Digits in one shape. IBM Plex Sans Arabic swaps 0–9 for a lower, wider set whenever a number shares
+   a line with Arabic text, so the same amount looked different from card to card. These four 1 KB files
+   hold only its normal digits (OFL 1.1, see fonts/plex/OFL.txt; renamed as the licence asks) and come
+   first in every font stack. */
+@font-face { font-family: "Dabburha Digits"; src: url("./fonts/plex/DabburhaDigits-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; unicode-range: U+30-39; }
+@font-face { font-family: "Dabburha Digits"; src: url("./fonts/plex/DabburhaDigits-Medium.woff2") format("woff2"); font-weight: 500; font-display: swap; unicode-range: U+30-39; }
+@font-face { font-family: "Dabburha Digits"; src: url("./fonts/plex/DabburhaDigits-SemiBold.woff2") format("woff2"); font-weight: 600; font-display: swap; unicode-range: U+30-39; }
+@font-face { font-family: "Dabburha Digits"; src: url("./fonts/plex/DabburhaDigits-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+30-39; }
 
 :root {
   /* Brand */
@@ -16,13 +25,21 @@
   /* Neutrals: light */
   --ds-bg: #F4F2F8;
   --ds-surface: #FFFFFF;
-  --ds-line: #E9E5F2;
+  --ds-soft: #F3F3F5;           /* boxes inside a card */
+  --ds-line: #E9E5F2;           /* hairlines */
+  --ds-outline: #D3CFDD;        /* outlines of buttons and chips */
+  --ds-field: #8A849B;          /* outlines of typed fields (3:1 on every surface) */
   --ds-text: #17112E;
   --ds-muted: #5B556E;
+  --ds-selected: #17112E;       /* the chosen chip, segment or tab */
+  --ds-on-selected: #FFFFFF;
   /* Semantic money colours: light */
   --ds-in: #1F7A4F;             /* income, remaining, done */
   --ds-out: #B3402F;            /* spending, overrun */
   --ds-debt: #8A5A00;           /* debt repayment / saving */
+  --ds-warn: #8A5A00;           /* close to the limit: text */
+  --ds-warn-fill: #D9822B;      /* close to the limit: bars and dots */
+  --ds-in-soft: #E6F3EC; --ds-out-soft: #FBEAE6; --ds-warn-soft: #FFF0D0;
   /* On ink (same in both themes) */
   --ds-on-ink: #F3EEFB;
   --ds-on-ink-muted: #BFB7D3;
@@ -31,7 +48,7 @@
   --ds-on-ink-line: rgba(255, 255, 255, .12);
 
   /* Type: one family, words and numbers */
-  --ds-font: "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --ds-font: "Dabburha Digits", "IBM Plex Sans Arabic", system-ui, sans-serif;
   --ds-fs-display: clamp(38px, 11vw, 52px);
   --ds-fs-metric: 24px;
   --ds-fs-title: 17px;
@@ -45,6 +62,8 @@
   --ds-r-inner: 14px;
   --ds-r-card: 20px;
   --ds-r-pill: 999px;
+  --ds-gap: 12px;               /* between cards; 16px on wide screens */
+  --ds-bar: 6px;                /* every progress bar */
 
   /* Elevation: only things that float above the page */
   --ds-shadow-float: 0 10px 28px rgba(23, 17, 46, .16);
@@ -59,15 +78,36 @@
 body[data-theme="dark"] {
   --ds-bg: #100E18;
   --ds-surface: #1A1724;
+  --ds-soft: #272431;
   --ds-line: #2C2640;
+  --ds-outline: #433D58;
+  --ds-field: #7D7693;
   --ds-text: #F3EEFB;
   --ds-muted: #B9B2CC;
   --ds-in: #5FD39A;
   --ds-out: #FF8F7A;
   --ds-debt: #FFC04D;
   --ds-gold-ink: #FFC04D;
+  --ds-selected: #FFC04D;
+  --ds-on-selected: #17112E;
+  --ds-warn: #F2B266;
+  --ds-in-soft: #1B332C; --ds-out-soft: #3A2529; --ds-warn-soft: #372B1E;
   --ds-ink-raised: #261E3D;
   --ds-shadow-float: 0 10px 28px rgba(0, 0, 0, .45);
+}
+@media (min-width: 900px) { :root { --ds-gap: 16px; } }
+
+/* ---- One palette: the token names used by the older stylesheets point at the values above ---- */
+body[data-theme="light"], body[data-theme="dark"] {
+  --surface: var(--ds-surface); --surface-2: var(--ds-soft); --selected: var(--ds-soft);
+  --text: var(--ds-text); --text-muted: var(--ds-muted);
+  --border: var(--ds-outline); --input-border: var(--ds-field); --divider: var(--ds-line); --line: var(--ds-line); --track: var(--ds-line);
+  --brand-green: var(--ds-selected); --on-green: var(--ds-on-selected); --focus: var(--ds-selected);
+  --chip-on-bg: var(--ds-selected); --chip-on-fg: var(--ds-on-selected); --bar: var(--ds-text);
+  --green-text: var(--ds-gold-ink); --gold-text: var(--ds-gold-ink); --link: var(--ds-gold-ink); --coral-text: var(--ds-out);
+  --pace-ok: var(--ds-in); --pace-ok-bg: var(--ds-in-soft);
+  --pace-warning: var(--ds-warn); --pace-warning-bg: var(--ds-warn-soft);
+  --pace-over: var(--ds-out); --pace-over-bg: var(--ds-out-soft);
 }
 
 /* ---- Typography: numbers use the text face with fixed-width digits (no monospace) ---- */
@@ -76,19 +116,45 @@ body[data-theme="dark"] {
   font-variant-numeric: tabular-nums lining-nums;
   letter-spacing: -.01em;
 }
-/* Currency unit: readable, tied to its number */
+/* An amount is one unbroken line: the number, its sign on the left, one space, then the unit.
+   The space is the non-breaking space in the markup, so it grows with the number everywhere.
+   Number, sign and unit always take the size and colour of the text they sit in: labels styled as
+   «.tile span» or «.row small» used to shrink and grey the amount beside them. */
+.money { display: inline !important; unicode-bidi: isolate; white-space: nowrap !important; }
+.money, .money > .num, .money > .sign { font-size: inherit !important; color: inherit !important; }
+.num, .money > .sign { font-weight: 600; }
+.money > .sign { margin: 0 !important; }
 .money > small {
   font-size: max(var(--ds-fs-min), .55em) !important;
   font-weight: 500;
   letter-spacing: 0;
+  color: inherit !important;
   opacity: 1 !important; /* never dim: the unit must keep the number's contrast */
-  margin-inline-start: .2em;
+  margin: 0 !important;
 }
+/* Long numbers shrink to their box instead of overflowing. --len = characters of the longest number in
+   the row (WR.fitLen); .6em is one digit, 1.6 leaves room for the unit. The parent must be a size container. */
+.ds-fit { font-size: clamp(var(--fit-min, 12px), calc(100cqi / (var(--len, 8) * .6 + 1.6)), var(--fit-max, 1em)) !important; }
 
-/* ---- Radii: four values ---- */
+/* ---- Radii: four values; every action button is the same rounded rectangle ---- */
 .card { border-radius: var(--ds-r-card); }
-.btn, .icon-btn, input, select, textarea { border-radius: var(--ds-r-control); }
-.pill { border-radius: var(--ds-r-pill); }
+.btn, .icon-btn { border-radius: var(--ds-r-control) !important; }
+input, select, textarea { border-radius: var(--ds-r-control); }
+.pill, .fchip { border-radius: var(--ds-r-pill) !important; }
+
+/* ---- Progress bars: one thickness ---- */
+.meter, .meter.big, .bar-track { height: var(--ds-bar); }
+
+/* ---- One gap between cards; a grid's own gap replaces the cards' margins ---- */
+.card + .card, .col > .card + .card { margin-top: var(--ds-gap); }
+.home-grid, .report-grid, .settings-grid { gap: var(--ds-gap); }
+:is(.home-grid, .report-grid, .settings-grid, .settings-advanced-body, .debt-layout, .debt-top, .debt-side, .debt-panel, .debt-grid, .ds-home, .rp-body) > .card { margin-block: 0; }
+.monthbar, .filters { margin-bottom: var(--ds-gap); }
+.page-head { margin-bottom: var(--ds-s4); }
+
+/* ---- Text sizes of shared controls stay on the scale ---- */
+.btn, .btn.big { font-size: var(--ds-fs-body); }
+.btn.small, .field > span, .chips legend, .chip > span { font-size: var(--ds-fs-small); }
 
 /* ---- One visible focus ring, on every theme and surface ---- */
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
@@ -96,6 +162,8 @@ body[data-theme="dark"] {
   outline-offset: 2px !important;
   box-shadow: 0 0 0 5px color-mix(in srgb, var(--ds-ink) 55%, transparent) !important;
 }
+/* The page area only receives focus so a screen reader starts there; it is not a control, so no ring around it. */
+main:focus-visible { outline: 0 !important; box-shadow: none !important; }
 
 /* ---- Touch targets: 44px minimum for primary controls ---- */
 .monthbar .icon-btn { min-width: var(--ds-target); min-height: var(--ds-target); }
@@ -104,7 +172,7 @@ body[data-theme="dark"] {
   #notificationBell { width: var(--ds-target) !important; height: var(--ds-target) !important; }
 }
 /* Checkboxes: a 22px box inside a 44px tappable label (fixes the 13px consent box) */
-input[type="checkbox"]:not([role="switch"]) { width: 22px; height: 22px; flex: none; accent-color: var(--ds-ink); }
+input[type="checkbox"]:not([role="switch"]) { width: 22px; height: 22px; flex: none; accent-color: var(--ds-selected); }
 label:has(> input[type="checkbox"]:not([role="switch"])) { display: flex; align-items: center; gap: var(--ds-s2); min-height: var(--ds-target); cursor: pointer; }
 
 /* ---- Elevation: floating layers only (the theme flattens everything else) ---- */
@@ -117,9 +185,6 @@ label:has(> input[type="checkbox"]:not([role="switch"])) { display: flex; align-
   .btn, .icon-btn, .tx, .bar-row, .list-row { transition: none; }
   .btn:active, .icon-btn:active, .tx:active, .bar-row:active, .list-row:active { transform: none; }
 }
-
-/* ---- Minimum text size: 12px for secondary text that ships on every page ---- */
-.app-signature small { font-size: var(--ds-fs-min) !important; }
 
 /* ---- Gold budget (C2): gold is for the brand mark, «سجّل» and debt meaning; the guide button is neutral ---- */
 #guideBtn { background: var(--surface) !important; color: var(--text) !important; border-color: var(--border) !important; }

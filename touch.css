@@ -31,6 +31,6 @@ html, *, *::before, *::after { -webkit-tap-highlight-color: transparent; }
 :where(a, button, label, summary, [role="button"], [data-action], .btn, .icon-btn, .nav-item, .tab-add,
   .fchip, .chip, .tx, .list-row, .budget-row, .bar-row, dialog):focus:not(:focus-visible) { box-shadow: none; }
 
-:root { accent-color: var(--d-violet, #5B3DF5); caret-color: var(--d-violet, #5B3DF5); }
+:root { accent-color: var(--ds-ink, #17112E); caret-color: var(--ds-ink, #17112E); }
 :root[data-theme="dark"] { accent-color: var(--highlight, #FFB020); caret-color: var(--highlight, #FFB020); }
 ::selection { background: color-mix(in srgb, var(--highlight, #FFB020) 45%, transparent); color: inherit; }

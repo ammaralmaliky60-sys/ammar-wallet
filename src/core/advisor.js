@@ -33,24 +33,61 @@
     return { key, period, elapsed, daysLeft: period.days - elapsed };
   }
 
+  /** Spent, biggest payment and number of payment days per category between two dates (living expenses only). */
+  function tally(state, from, to) {
+    const by = new Map();
+    for (const t of state.transactions) {
+      if (!living(t) || !between(t, from, to)) continue;
+      const x = by.get(t.categoryId) || { spent: 0, big: 0, dates: new Set() };
+      x.spent += t.amount; x.big = Math.max(x.big, t.amount); x.dates.add(t.date);
+      by.set(t.categoryId, x);
+    }
+    return by;
+  }
+  const BILL_DAYS = 3; // paid on fewer days than this in a month: a bill, not a daily habit
+
   /**
-   * Spending pace: at today's daily rate, will the month end over the budget, and on which day?
-   * `cut` is how much less per day keeps the rest of the month inside the budget.
+   * How each category is being spent this month.
+   * `rate` — a daily rate, only for money spent on several days. A bill paid once or twice (rent, the generator,
+   * an instalment) counts as it is, and one payment bigger than the rest of its category together (the monthly
+   * shop) stays out of the rate, so neither is ever multiplied by the days left.
+   * `pending` — what a bill-like category with room in its budget may still cost: the usual bill when earlier
+   * months show one (fading out in the last week), otherwise the unused budget in proportion to the days left.
+   */
+  function pace(state, m, today) {
+    const now = tally(state, m.period.start, today);
+    const past = [1, 2, 3].map(i => F.periodByKey(F.shiftKey(m.key, -i), startDay(state))).map(p => tally(state, p.start, p.end));
+    return new Map(state.categories.map(c => {
+      const x = now.get(c.id) || { spent: 0, big: 0, dates: new Set() };
+      if (x.dates.size >= BILL_DAYS) return [c.id, { rate: (x.spent - (x.big > x.spent / 2 ? x.big : 0)) / m.elapsed, pending: 0 }];
+      const open = Math.max(0, c.budget - x.spent);
+      const before = past.map(p => p.get(c.id)).filter(Boolean);
+      const bill = before.length && before.every(p => p.dates.size < BILL_DAYS) ? sum(before, p => p.spent) / before.length : 0;
+      const pending = !bill ? open * m.daysLeft / m.period.days
+        : x.spent >= bill / 2 ? 0 : Math.min(open, bill - x.spent) * Math.min(1, m.daysLeft / 7);
+      return [c.id, { rate: 0, pending: Math.round(pending) }];
+    }));
+  }
+
+  /**
+   * Spending pace: at today's daily rate, plus the bills still to come, will the month end over the budget,
+   * and on which day? `cut` is how much less per day keeps the rest of the month inside the budget.
    */
   function forecast(state, { today = F.today() } = {}) {
     const m = month(state, today), s = L.monthSummary(state, m.key, { today });
     const spent = s.budgetedSpent, budget = s.budgetTotal;
-    const rate = Math.round(spent / m.elapsed);
-    const projected = spent + rate * m.daysLeft;
-    const out = { key: m.key, spent, budget, rate, projected, elapsed: m.elapsed, days: m.period.days, daysLeft: m.daysLeft };
+    const each = pace(state, m, today), mine = s.categories.filter(c => c.budget).map(c => each.get(c.id));
+    const rate = Math.round(sum(mine, x => x.rate)), pending = sum(mine, x => x.pending);
+    const projected = spent + rate * m.daysLeft + pending;
+    const out = { key: m.key, spent, budget, rate, pending, projected, elapsed: m.elapsed, days: m.period.days, daysLeft: m.daysLeft };
     if (!budget) return { ...out, status: 'no-budget' };
     if (spent > budget) return { ...out, status: 'over', overBy: spent - budget };
     // Too early in the month to judge a pace (one big shopping trip on day one is normal).
     if (m.elapsed < 5) return { ...out, status: 'early' };
     if (projected <= budget) return { ...out, status: 'ok', spare: budget - projected };
-    const crossIn = rate ? Math.floor((budget - spent) / rate) : m.daysLeft;
-    const crossDate = F.addDays(today, Math.max(1, crossIn + 1));
-    const allowed = m.daysLeft ? Math.floor((budget - spent) / m.daysLeft) : 0;
+    const free = Math.max(0, budget - spent - pending); // what daily spending can still use
+    const crossDate = F.addDays(today, rate ? Math.min(m.daysLeft, Math.floor(free / rate) + 1) : m.daysLeft);
+    const allowed = m.daysLeft ? Math.floor(free / m.daysLeft) : 0;
     return { ...out, status: 'fast', overBy: projected - budget, crossDate, allowed, cut: Math.max(0, rate - allowed) };
   }
 
@@ -103,32 +140,32 @@
   }
 
   /**
-   * Where money leaks: categories heading above their usual month (average of the last three
-   * closed months) or above their budget, projected to the end of this month at today's pace.
+   * Where money leaks: categories above, or heading above, their usual month (average of the last three
+   * closed months) or their budget. Only daily spending is projected to the end of the month (`growing`);
+   * a bill is compared as it was paid.
    */
   function leaks(state, { today = F.today() } = {}) {
     const m = month(state, today), s = L.monthSummary(state, m.key, { today });
     const history = [1, 2, 3].map(i => L.monthSummary(state, F.shiftKey(m.key, -i), { today }));
-    const months = history.filter(h => h.living > 0).length;
+    const months = history.filter(h => h.living > 0).length, each = pace(state, m, today);
     return s.categories.filter(c => c.spent > 0).map(c => {
       const usual = months ? Math.round(sum(history, h => h.categories.find(x => x.id === c.id)?.spent || 0) / months) : 0;
-      const projected = m.elapsed >= 5 ? Math.round(c.spent / m.elapsed * m.period.days) : c.spent;
+      const projected = c.spent + (m.elapsed >= 5 ? Math.round(each.get(c.id).rate * m.daysLeft) : 0);
       const ref = c.budget && usual ? Math.min(c.budget, usual) : c.budget || usual;
-      return { id: c.id, name: c.name, icon: c.icon, spent: c.spent, budget: c.budget, usual, projected, extra: ref ? projected - ref : 0,
+      return { id: c.id, name: c.name, icon: c.icon, spent: c.spent, budget: c.budget, usual, projected, extra: ref ? projected - ref : 0, growing: projected > c.spent,
         reason: c.budget && projected > c.budget ? 'budget' : 'usual' };
     }).filter(x => x.extra >= 5000 && (x.usual || x.budget)).sort((a, b) => b.extra - a.extra).slice(0, 3);
   }
 
   /**
-   * What this month still has to pay from the available money: the debt saving left, and the
-   * spending still expected — the open budgets, but never more than the usual daily spending for
-   * the days left (on the last day of the month an unspent budget is not a need).
+   * What this month still has to pay from the available money: the debt saving left, and the spending still
+   * expected in each budget — its daily rate for the days left or its bill to come, never more than what is
+   * left of that budget (on the last day of the month an unspent budget is not a need).
    */
   function commitments(state, today) {
     const m = month(state, today), s = L.monthSummary(state, m.key, { today });
-    const open = sum(s.categories, c => Math.max(0, c.budget - c.spent));
-    const daily = Math.round(s.living / m.elapsed);
-    const budgets = Math.min(open, daily * m.daysLeft);
+    const each = pace(state, m, today);
+    const budgets = sum(s.categories, c => Math.min(Math.max(0, c.budget - c.spent), Math.round(each.get(c.id).rate * m.daysLeft) + each.get(c.id).pending));
     const debts = D.list(state).length ? P.perDebt(state, { today }).left || 0 : 0;
     const expected = sum(L.incomeStatus(state, m.key, { today }).filter(x => x.status !== 'received'), x => x.source.amount || 0);
     return { budgets, debts, expected };
@@ -149,20 +186,14 @@
     return { ...base, verdict: 'no', short: -(after + c.expected) };
   }
 
-  /**
-   * «متى أخلص ديوني؟» — from the per-debt saving plan the debts page uses: each debt's end month
-   * (its due date, the user's goal, or twelve months from when it was recorded) and its monthly amount.
-   */
+  /** «متى أخلص ديوني؟» — the same date and monthly amount the debts page shows (WRDebtPlanner.freeDate). */
   function debtFree(state, { today = F.today() } = {}) {
-    if (!D.list(state).length) return { status: 'none', remaining: 0, count: 0, rows: [] };
-    const g = P.perDebt(state, { today });
-    if (!g.rows.length) return { status: 'none', remaining: 0, count: 0, rows: [] };
-    const rows = g.rows.map(r => ({ id: r.id, person: r.person, remaining: r.remaining, endKey: r.endKey, months: r.monthsLeft, monthly: r.target, source: r.source }))
-      .sort((a, b) => a.endKey.localeCompare(b.endKey) || b.remaining - a.remaining);
-    const last = rows[rows.length - 1];
+    const free = P.freeDate(state, { today });
+    if (!free) return { status: 'none', remaining: 0, count: 0, rows: [] };
+    const rows = [...free.rows].sort((a, b) => a.endKey.localeCompare(b.endKey) || b.remaining - a.remaining);
     const fit = P.incomeFit(state, { today });
-    return { status: 'date', payoffKey: last.endKey, months: last.months, remaining: sum(rows, r => r.remaining), count: rows.length,
-      monthly: g.total, fits: fit.income ? fit.fits : null, rows };
+    return { status: 'date', source: free.source, payoffKey: free.key, months: free.months, remaining: sum(rows, r => r.remaining), count: rows.length,
+      monthly: free.monthly, fits: fit.income ? free.monthly <= Math.max(0, fit.room) : null, rows };
   }
 
   /** The last seven days against the seven before, and where most of it went. */

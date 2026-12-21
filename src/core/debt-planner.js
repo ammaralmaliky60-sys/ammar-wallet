@@ -262,9 +262,36 @@
     if (cap.overBy > 0 && cap.incomeSource !== 'none') out.push({ code: 'over-capacity', tone: 'warn', weight: 85, amount: cap.overBy });
     if (result.firstDeficit > 0) out.push({ code: 'deficit', tone: 'over', weight: 95, amount: result.firstDeficit });
     if (result.customOver > 0) out.push({ code: 'custom-over', tone: 'warn', weight: 80, amount: result.customOver });
-    if (all.length && result.status === 'no-capacity') out.push({ code: 'no-capacity', tone: 'warn', weight: 75 });
-    if (all.length && result.monthsToFree) out.push({ code: 'payoff', tone: 'ok', weight: 30, months: result.monthsToFree, key: result.payoffKey });
+    // The debt-free date is one answer for the whole app (freeDate); here it is said with what it costs a month.
+    const free = freeDate(state, { today });
+    if (free) {
+      const fit = incomeFit(state, { today }), room = fit.income ? Math.max(0, fit.room) : cap.capacity;
+      const when = { key: free.key, months: free.months, monthly: free.monthly, source: free.source };
+      if (!fit.income && cap.incomeSource === 'none') out.push({ code: 'no-capacity', tone: 'warn', weight: 75, ...when });
+      else if (free.monthly > room) out.push({ code: 'no-fit', tone: 'warn', weight: 75, ...when, room, shortBy: free.monthly - room });
+      else out.push({ code: 'payoff', tone: 'ok', weight: 30, ...when });
+    }
     return out.sort((a, b) => b.weight - a.weight);
+  }
+
+  /**
+   * «متى أخلص ديوني؟» — one answer, shown the same way on the debts page, in a debt's details and by «محاسبك».
+   * With an approved plan it is that plan's date and monthly amount. Otherwise it follows the saving goals:
+   * each debt's own end month, and this month's saving for all of them together.
+   */
+  function freeDate(state, { today = F.today() } = {}) {
+    const g = perDebt(state, { today });
+    if (!g.rows.length) return null;
+    const answer = (source, monthly, rows) => {
+      const key = rows.reduce((k, r) => r.endKey > k ? r.endKey : k, g.key);
+      return { source, key, months: monthsBetween(g.key, key) + 1, monthly, rows };
+    };
+    const approved = D.settings(state).approved;
+    if (approved) {
+      const r = plan(state, { today, strategy: approved.strategy, monthlyBudget: approved.monthlyBudget });
+      if (r.payoffKey) return answer('approved', approved.monthlyBudget, r.debts.map(d => ({ id: d.id, person: d.person, remaining: d.remaining, endKey: d.payoffKey, monthly: d.first })));
+    }
+    return answer('goals', g.total, g.rows.map(r => ({ id: r.id, person: r.person, remaining: r.remaining, endKey: r.endKey, monthly: r.target })));
   }
 
   /**
@@ -392,5 +419,5 @@
       shortBy: Math.max(0, target - Math.max(0, room)), cut, affordable, available, suggest, perPerson, paydays };
   }
 
-  return { plan, snapshot, compare, insights, committedIn, committedFor, perDebt, incomeFit, proportional, obligation, requiredMonthly, thisMonth, HORIZON };
+  return { plan, snapshot, compare, insights, freeDate, committedIn, committedFor, perDebt, incomeFit, proportional, obligation, requiredMonthly, thisMonth, HORIZON };
 });

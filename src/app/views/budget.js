@@ -12,7 +12,7 @@
       <span class="budget-main"><span class="budget-top"><b>${WR.safe(c.name)}</b>
         ${LEVEL[c.level] ? `<span class="pill" data-tone="${c.level}">${WR.icon(LEVEL[c.level][0])}${LEVEL[c.level][1]}</span>` : ''}</span>
         ${c.budget ? `<span class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="${WR.safe(c.name)}"><i style="width:${pct}%" data-level="${c.level}"></i></span>` : ''}
-        <span class="budget-numbers"><small>صرفت ${WR.money(c.spent)}${c.budget ? ` من ${WR.money(c.budget)}` : ''}</small><small class="budget-left">${status}</small></span></span></button>`;
+        <span class="budget-numbers"><small>صرفت ${c.budget ? `${WR.money(c.spent, { unit: false })} من ${WR.money(c.budget, { unit: false })}` : WR.money(c.spent)}</small><small class="budget-left">${status}</small></span></span></button>`;
   }
 
   WR.reserveButton = () => `<button type="button" class="reserve-shortcut" data-action="show-reserves" aria-haspopup="dialog">المبالغ المعزولة${WR.icon('next')}</button>`;
@@ -35,7 +35,7 @@
           ${[['fund', 'plus', 'اعزل', 'primary'], ['withdraw', 'transfer', 'رجّع', 'ghost'], ['pay', 'check', 'سدّد', 'ghost']].map(([mode, icon, label, style]) =>
             `<button type="button" class="btn small ${style}" data-action="reserve-move" data-mode="${mode}" data-id="${WR.safe(account.id)}" ${mode !== 'fund' && !balance ? 'disabled' : ''}>${WR.icon(icon)}${label}</button>`).join('')}
         </div>
-      </article>`).join('') : '<p class="muted">اعزل مبلغ من رصيدك لدفعة مثل سلفة الدوام. تقدر تزيده أو ترجع منه لحسابك عند الحاجة.</p>'}
+      </article>`).join('') : '<p class="muted">اعزل مبلغ من رصيدك لدفعة مثل سلفة الدوام. تكدر تزيده أو ترجع منه لحسابك عند الحاجة.</p>'}
     </div>`;
   }
 
@@ -113,11 +113,11 @@
         ['alert','الفئات المتجاوزة','budget-exceeded']
       ]) +
       `<section class="card budget-summary">
-        <div class="kpis"><div><span>مجموع السقوف</span><b>${WR.money(m.budgetTotal)}</b></div>
-          <div><span>صرفت منها</span><b>${WR.money(m.budgetedSpent)}</b></div>
-          <div><span>${m.budgetedSpent > m.budgetTotal ? 'الزايد' : 'الباقي'}</span><b>${WR.money(m.remainingBudget || Math.max(0, m.budgetedSpent - m.budgetTotal))}</b></div></div>
+        <div class="kpis" style="--len:${WR.fitLen(m.budgetTotal, m.budgetedSpent)}"><div><span>مجموع السقوف</span><b class="ds-fit">${WR.money(m.budgetTotal)}</b></div>
+          <div><span>صرفت منها</span><b class="ds-fit">${WR.money(m.budgetedSpent)}</b></div>
+          <div><span>${m.budgetedSpent > m.budgetTotal ? 'الزايد' : 'الباقي'}</span><b class="ds-fit">${WR.money(m.remainingBudget || Math.max(0, m.budgetedSpent - m.budgetTotal))}</b></div></div>
         ${m.budgetTotal ? `<span class="meter big" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${usedPct}" aria-label="نسبة المصروف من الميزانية"><i style="width:${usedPct}%" data-level="${m.pace.status}"></i></span>
-          <p class="muted">مضى ${m.pace.elapsed}% من الشهر واستخدمت ${m.pace.used}% من الميزانية.${m.income ? ` الميزانية تساوي ${Math.round(m.budgetTotal / m.income * 100)}% من دخل الشهر.` : ''}</p>` :
+          <p class="muted">مضى ${WR.pct(m.pace.elapsed)} من الشهر واستخدمت ${WR.pct(m.pace.used)} من الميزانية.${m.income ? ` الميزانية تساوي ${WR.pct(m.budgetTotal / m.income * 100)} من دخل الشهر.` : ''}</p>` :
           '<p class="muted">اضغط على أي فئة لتحدد سقفها الشهري.</p>'}
       </section>
       ${planned.length ? `<section class="card"><header class="card-head"><h2>فئات لها سقف</h2></header><div class="budget-list">${planned.map(row).join('')}</div></section>` : ''}

@@ -8,10 +8,32 @@
   WR.cur = () => F.currency(WR.app.state?.settings.currency || WR.app.pendingCurrency);
   WR.fmt = minor => F.formatAmount(minor, WR.cur().dec, WR.app.state?.settings.digits);
   /** Amount with its unit kept on one line. The sign follows the number in source order so it renders
-   *  on the number's left in right-to-left text ("+150,000"). */
-  WR.money = (minor, { sign = '' } = {}) => `<span class="money"><span class="num">${WR.fmt(Math.abs(minor))}</span>` +
-    `${sign ? `<span class="sign">${sign}</span>` : minor < 0 ? '<span class="sign">−</span>' : ''} <small>${WR.safe(WR.cur().unit)}</small></span>`;
-  WR.moneyText = minor => `${WR.fmt(minor)} ${WR.cur().unit}`;
+   *  on the number's left in right-to-left text ("+150,000"); zero never takes one. unit: false is for
+   *  the cells of a table whose heading already names the unit. */
+  WR.money = (minor, { sign = '', unit = true } = {}) => {
+    const mark = minor ? sign || (minor < 0 ? '−' : '') : '';
+    return `<span class="money"><span class="num">${WR.fmt(Math.abs(minor))}</span>${mark ? `<span class="sign">${mark}</span>` : ''}${unit ? `&nbsp;<small>${WR.safe(WR.cur().unit)}</small>` : ''}</span>`;
+  };
+  /** A percentage that looks the same everywhere: beside Arabic words the sign used to jump to the other side of the number. */
+  WR.pct = n => {
+    const ar = WR.app.state?.settings.digits === 'ar', text = F.formatAmount(Math.round(n), 0, ar ? 'ar' : 'en');
+    return ar ? `<bdi dir="rtl">${text}٪</bdi>` : `<bdi dir="ltr">${text}%</bdi>`;
+  };
+  /** Plain-text amount for sentences: the number and its unit never split over two lines (non-breaking space),
+   *  and a minus stays on the number's left (LRI…PDI isolates) as in WR.money. */
+  WR.moneyText = minor => `${minor < 0 ? `\u2066${WR.fmt(minor)}\u2069` : WR.fmt(minor)}\u00a0${WR.cur().unit}`;
+  /** Characters of the longest of these amounts: «.ds-fit» shrinks a row of figures together instead of clipping one. */
+  WR.fitLen = (...amounts) => Math.max(...amounts.map(v => WR.fmt(Math.abs(v)).length + (v < 0 ? 1 : 0)));
+  /** A counted noun in correct Arabic: «حركة وحدة», «حركتين», «5 حركات», «16 حركة». forms: [1, 2, 3–10, 11+]. */
+  WR.count = (n, forms) => n === 1 ? forms[0] : n === 2 ? forms[1]
+    : `${F.formatAmount(n, 0, WR.app.state?.settings.digits)} ${n % 100 >= 3 && n % 100 <= 10 ? forms[2] : forms[3]}`;
+  WR.NOUN = {
+    tx: ['حركة وحدة', 'حركتين', 'حركات', 'حركة'], category: ['فئة وحدة', 'فئتين', 'فئات', 'فئة'],
+    day: ['يوم واحد', 'يومين', 'أيام', 'يوم'], month: ['شهر واحد', 'شهرين', 'أشهر', 'شهر'],
+    debt: ['دين واحد', 'دينين', 'ديون', 'دين'], payment: ['دفعة وحدة', 'دفعتين', 'دفعات', 'دفعة'],
+    source: ['مصدر دخل واحد', 'مصدرين للدخل', 'مصادر دخل', 'مصدر دخل'],
+    payday: ['راتب واحد', 'راتبين', 'رواتب', 'راتب'], note: ['ملاحظة وحدة', 'ملاحظتين', 'ملاحظات', 'ملاحظة']
+  };
   WR.parseAmount = (text, opts) => F.parseAmount(text, WR.cur().dec, opts);
 
   // ---- toast with an optional action (e.g. undo) ----
@@ -136,6 +158,8 @@
   WR.wireAmounts = root => root.querySelectorAll('input[data-amount]').forEach(input => {
     if (input.dataset.wired) return;
     input.dataset.wired = '1';
+    // A saved amount opens grouped (850,000), the same as while typing it.
+    if (input.value) input.value = groupTyping(input.value);
     input.addEventListener('input', () => {
       const before = input.value, caret = input.selectionStart ?? before.length;
       const digitsBefore = before.slice(0, caret).replace(/[^\d٠-٩.]/g, '').length;

@@ -36,10 +36,10 @@
           <label class="field"><span>يبدأ شهرك المالي يوم</span><select name="monthStartDay">${days.map(d => `<option value="${d}">${d === 1 ? '1 (الشهر الميلادي)' : d}</option>`).join('')}</select></label>
         </div>
         <h2>2. فلوسك الموجودة الآن</h2>
-        <p class="muted">المبلغ الموجود فعلاً اليوم. إذا ما تعرفه بالضبط اكتب تقديراً وتقدر تعدله لاحقاً.</p>
+        <p class="muted">المبلغ الموجود فعلاً اليوم. إذا ما تعرفه بالضبط اكتب تقديراً وتكدر تعدله لاحقاً.</p>
         ${WR.amountField({ label: 'مجموع فلوسك', name: 'opening', attrs: '' })}
         <h2>3. راتبك (اختياري)</h2>
-        <p class="muted">حتى يذكّرك البرنامج بموعده. تقدر تضيف الحوافز أو أي دخل آخر من الإعدادات.</p>
+        <p class="muted">حتى يذكّرك البرنامج بموعده. تكدر تضيف الحوافز أو أي دخل آخر من الإعدادات.</p>
         <div class="form-row">${WR.field({ label: 'يوم وصول الراتب', name: 'salaryDay', type: 'number', attrs: 'min="1" max="31" inputmode="numeric" placeholder="مثلاً: 23"' })}
           ${WR.amountField({ label: 'مبلغ الراتب التقريبي', name: 'salary', attrs: '' })}</div>
         <p class="form-error" role="alert" hidden></p>

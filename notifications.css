@@ -1,7 +1,7 @@
 /* Local notification centre and compact unread reminder. */
 #notificationBell[hidden],#notificationCount[hidden],#notificationBanner[hidden]{display:none!important}
 #notificationBell{position:relative;flex:none;min-width:38px;min-height:38px;overflow:visible}
-#notificationCount{position:absolute;inset-block-start:-5px;inset-inline-end:-5px;display:grid;place-items:center;min-width:18px;height:18px;padding:0 4px;border-radius:99px;background:#FFC04D;color:#100E18;font:700 11px/1 system-ui;border:1px solid var(--surface);pointer-events:none}
+#notificationCount{position:absolute;inset-block-start:-5px;inset-inline-end:-5px;display:grid;place-items:center;min-width:18px;height:18px;padding:0 4px;border-radius:99px;background:#FFC04D;color:#100E18;font:700 12px/1 var(--ds-font);border:1px solid var(--surface);pointer-events:none}
 .notification-banner{display:flex;align-items:center;gap:8px;margin:10px auto 0;padding:9px 12px;border:1px solid var(--border);border-inline-start:3px solid #FFC04D;border-radius:12px;background:var(--surface);color:var(--text);width:calc(100% - 32px);max-width:1072px;font-size:13px}
 
 .notification-banner .icon-btn{width:32px;min-height:32px}

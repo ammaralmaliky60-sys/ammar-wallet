@@ -7,7 +7,7 @@
 }
 html[data-theme="dark"],html:has(>body[data-theme="dark"]){background:#100E18;color-scheme:dark}
 html[data-theme="light"],html:has(>body[data-theme="light"]){background:#F5EFFF;color-scheme:light}
-:root{--font-ui:"IBM Plex Sans Arabic","Rubik",system-ui,sans-serif;--font-money:"IBM Plex Sans Arabic",system-ui,sans-serif}
+:root{--font-ui:"Dabburha Digits","IBM Plex Sans Arabic",system-ui,sans-serif;--font-money:"Dabburha Digits","IBM Plex Sans Arabic",system-ui,sans-serif}
 body,button,input,select,textarea,h1,h2,h3,.brand-name,.cinematic-welcome-copy h1,.splash-name,.splash-tag{font-family:var(--font-ui)!important}
 body{font-size:15px;line-height:1.65}
 .money,.num,.hero-amount,.tx-amount,.bar-value,.balance>b,.amount-display,.amount-value,.extra-total strong{font-family:var(--font-money)!important;font-variant-numeric:tabular-nums;letter-spacing:0}
@@ -35,14 +35,13 @@ body{font-size:15px;line-height:1.65}
 .chip input:checked+span,.fchip[aria-pressed=true],.seg>button[aria-pressed=true]{background:var(--chip-on-bg);color:var(--chip-on-fg);border-color:var(--focus)}
 .bar-fill,.chart .bar{background:var(--bar);fill:var(--bar)}
 .empty-art,.tx-ic{background:var(--surface-2);color:var(--green-text);border:1px solid var(--border)}
-body[data-theme="dark"] .tx[data-type="income"] .tx-amount{color:#56C596}
-body[data-theme="dark"] .tx[data-type="expense"] .tx-amount,.neg{color:var(--coral-text)}
-body[data-theme="light"] .tx[data-type="income"] .tx-amount{color:#15583D}
+.tx[data-type="income"] .tx-amount{color:var(--ds-in)}
+.tx[data-type="expense"] .tx-amount,.neg{color:var(--coral-text)}
 #toast{background:#1D1929;color:#F5EFFF;border:1px solid #FFC04D;box-shadow:none!important}
 .toast-action{background:#FFC04D;color:#100E18;border-color:#FFC04D}
 dialog#sheet::backdrop{background:#100E18B3}
-.cinematic-hero{background:#493461!important;border:1px solid #59476F}
-.cinematic-preview{background:#100E18;border:1px solid #59476F}
+.cinematic-hero{background:var(--ds-ink)!important;border:1px solid var(--ds-on-ink-line)}
+.cinematic-preview{background:#100E18;border:1px solid var(--ds-on-ink-line)}
 .cinematic-screen{border:1px solid var(--border)}
 .cinematic-mini-row i,.cinematic-bars i,.cinematic-progress i{background-color:#FFC04D}
 
@@ -69,16 +68,16 @@ dialog#sheet::backdrop{background:#100E18B3}
 @media (max-width:899px) {
   #tabbar {
     --dock-pill:42px;
-    --dock-gold:#FFC04D;
-    --dock-muted:#B9ADCE;
-    --dock-active:#382C4A;
+    --dock-gold:var(--ds-gold);
+    --dock-muted:var(--ds-on-ink-muted);
+    --dock-active:rgba(255,255,255,.12);
     grid-template-columns:repeat(5,minmax(0,1fr));
     align-items:center;
     gap:2px;
     padding:5px 6px;
     border-radius:28px;
-    background:#1D1929;
-    border:1px solid #493461;
+    background:var(--ds-ink);
+    border:1px solid var(--ds-on-ink-line);
     box-shadow:0 8px 24px #100E1833!important;
     isolation:isolate;
   }

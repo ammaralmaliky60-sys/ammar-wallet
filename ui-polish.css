@@ -226,15 +226,13 @@ main:focus-visible { box-shadow: none; }
 .guide-item summary { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; cursor: pointer; font-weight: 700; color: var(--text); list-style: none; }
 .guide-item summary::-webkit-details-marker { display: none; }
 .guide-item summary .ic { width: 20px; height: 20px; color: var(--gold-text); flex: none; }
-.guide-item summary::after { content: "‹"; margin-inline-start: auto; color: var(--text-muted); transition: transform .2s; }
-.guide-item[open] summary::after { transform: rotate(-90deg); }
+.guide-item summary::after { content: "⌄"; margin-inline-start: auto; font-size: 18px; line-height: 1; color: var(--text-muted); transition: transform .2s; }
+.guide-item[open] summary::after { transform: rotate(180deg); }
 .guide-item ul { margin: 0; padding: 0 34px 14px 16px; display: grid; gap: 6px; color: var(--text-muted); font-size: 14px; line-height: 1.7; }
 .wallet-flow dl { display: grid; gap: 4px; margin: 4px 0 0; padding-top: 8px; border-top: 1px dashed var(--border); }
 .wallet-flow dl > div { display: flex; justify-content: space-between; gap: 10px; }
 .wallet-flow dt { margin: 0; }
-.wallet-flow dd { margin: 0; color: var(--text); display: flex; align-items: center; gap: 5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.wallet-flow dd > span[aria-hidden] { font-weight: 700; }
-.wallet-flow dd .money, .wallet-flow dd .money * { color: inherit !important; font-size: inherit !important; }
+.wallet-flow dd { margin: 0; color: var(--text); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .wallet-flow [data-sign="−"] dd { color: var(--coral-text); }
 .wallet-flow [data-sign="+"] dd { color: var(--green-text); }
 .wallet-flow .total { padding-top: 6px; border-top: 1px solid var(--border); font-weight: 700; }
@@ -264,7 +262,6 @@ main:focus-visible { box-shadow: none; }
   color: var(--green-text);
 }
 .extra-total > span { font-size: 13px; }
-.extra-total strong { font-size: 19px; }
 .extra-source + .extra-source { border-top: 1px solid var(--border); }
 .extra-source summary {
   display: flex;
@@ -348,8 +345,7 @@ main:focus-visible { box-shadow: none; }
 .reserve-status + .reserve-status { margin-block-start: 3px; }
 .reserve-item .btn-row { gap: 8px; }
 .reserve-item .btn .ic { width: 16px; height: 16px; }
-.optional-field { padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--r-btn); }
-.optional-field summary { padding: 4px 0; cursor: pointer; color: var(--green-text); font-size: 13px; }
+.optional-field summary { cursor: pointer; }
 .optional-field > .field { margin-top: 8px; }
 #toast { width: max-content; }
 #toast > span { min-width: 0; overflow-wrap: anywhere; }
@@ -364,7 +360,7 @@ main:focus-visible { box-shadow: none; }
 }
 .app-signature > span { font-size: 12px; }
 .app-signature strong { color: var(--green-text); font-size: 17px; }
-.app-signature small { font-size: 11px; opacity: .8; }
+.app-signature small { font-size: 12px; }
 .tabbar .nav-item, .tabbar .tab-add {
   -webkit-tap-highlight-color: transparent;
   -webkit-user-select: none;
@@ -574,6 +570,7 @@ dialog#sheet::backdrop { background: #080F2082; }
 .cinematic-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.cinematic-actions .btn{min-width:0}
 .cinematic-actions[hidden],#welcomeForm[hidden]{display:none!important}
 #welcomeForm:not([hidden]){animation:cinematic-form-in .32s ease-out both}
+#welcomeForm{scroll-margin-top:calc(72px + env(safe-area-inset-top))}
 @keyframes cinematic-glow{0%,14%{opacity:0;transform:scale(.45)}38%{opacity:1;transform:scale(1.15)}100%{opacity:.75;transform:scale(1)}}
 @keyframes cinematic-mark{0%{opacity:0;transform:translate(-50%,-58%) translateZ(-180px) rotateY(-22deg) scale(.45)}12%{opacity:1}34%{opacity:1;transform:translate(-50%,-58%) translateZ(0) rotateY(8deg) rotateZ(-5deg) scale(1.08)}50%,100%{opacity:.12;transform:translate(-50%,-78%) translateZ(100px) scale(.68)}}
 @keyframes cinematic-orbit{0%,16%{opacity:0;transform:translate(-50%,-50%) rotateX(65deg) scale(.55)}38%{opacity:.85;transform:translate(-50%,-50%) rotateX(65deg) scale(1)}65%,100%{opacity:.3;transform:translate(-50%,-50%) rotateX(65deg) scale(1.18)}}

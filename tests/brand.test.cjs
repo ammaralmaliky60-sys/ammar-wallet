@@ -66,6 +66,15 @@ test('one self-hosted font family: IBM Plex Sans Arabic as subset woff2, no mono
   assert.ok(fc.includes('./'+f),f+' declared');
   assert.ok(sw.includes('./'+f),f+' cached offline');
  }
+ const ds=read('design-system.css');
+ for(const w of ['Regular','Medium','SemiBold','Bold']){
+  const f='fonts/plex/DabburhaDigits-'+w+'.woff2';
+  assert.ok(fs.existsSync(path.join(root,f)),f);
+  assert.ok(ds.includes('./'+f),f+' declared');
+  assert.ok(sw.includes('./'+f),f+' cached offline');
+ }
+ assert.ok(!/@font-face \{ font-family: "Dabburha Digits"(?![^}]*unicode-range: U\+30-39;)/.test(ds),'the digits file only ever draws digits');
+ for(const [css,key] of [[ds,'--ds-font: '],[fc,'--font-ui:'],[fc,'--font-money:']])assert.ok(css.includes(key+'"Dabburha Digits"'),key+' draws digits first');
  assert.ok(fs.existsSync(path.join(root,'fonts/plex/OFL.txt')));
  assert.doesNotMatch(fc+sw+read('splash.css'),/\.ttf|IBM Plex Mono|marhey|rubik-/i,'retired fonts are gone');
  const sheets=['dabburha-tokens.css','financial-control.css','design-system.css','home.css','splash.css','styles.css'].map(read).join('\n');

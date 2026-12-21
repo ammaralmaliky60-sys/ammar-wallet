@@ -6,14 +6,12 @@
    Gold budget: the unit, the debt meaning, and one quiet link per view.
    ===================================================================== */
 
-.ds-home { display: grid; gap: var(--ds-s3); padding-top: var(--ds-s1); }
+.ds-home { display: grid; gap: var(--ds-gap); padding-top: var(--ds-s1); }
 .ds-home h1, .ds-home h2, .ds-home p { margin: 0; }
 .ds-home .nowrap { white-space: nowrap; }
 
-/* Long numbers shrink to fit their box instead of overflowing (P0 fix).
-   --len = characters in the formatted number; 0.6em ≈ one tabular digit in IBM Plex Sans Arabic. */
+/* Boxes whose amount shrinks to fit (.ds-fit, design-system.css) */
 .ds-statement, .ds-metric, .st-stats li { container-type: inline-size; }
-.ds-fit { font-size: clamp(var(--fit-min, 12px), calc(100cqi / (var(--len, 8) * .6 + 1.6)), var(--fit-max, 1em)) !important; }
 
 /* ---------- Greeting ---------- */
 .ds-greet { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; padding: 0 var(--ds-s1); }
@@ -33,11 +31,10 @@
 :root[data-theme="dark"] .ds-statement, body[data-theme="dark"] .ds-statement { background-color: var(--ds-ink-raised) !important; border-color: var(--ds-on-ink-line); }
 .st-label { font-size: var(--ds-fs-small) !important; font-weight: 500 !important; line-height: 1.4; color: var(--ds-on-ink-muted) !important; }
 .st-amount { --fit-max: var(--ds-fs-display); display: block; line-height: 1.08; font-weight: 600; letter-spacing: -.02em; color: #fff; white-space: nowrap; }
-.st-amount .money { display: inline-flex; align-items: baseline; gap: .18em; }
-.st-amount .money > small { color: var(--ds-gold); font-size: max(13px, .34em) !important; font-weight: 600; margin: 0 !important; letter-spacing: 0; }
+.st-amount .money > small { color: var(--ds-gold) !important; font-size: max(13px, .34em) !important; font-weight: 600; }
 .ds-statement.is-negative .st-amount, .ds-statement.is-negative .st-label { color: var(--ds-on-ink-out) !important; }
 .st-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: var(--ds-s1) !important; font-size: var(--ds-fs-small); color: var(--ds-on-ink-muted); }
-.st-meta .reserve-shortcut { min-height: var(--ds-target); padding: 0 12px; border-radius: var(--ds-r-pill); border: 1px solid var(--ds-on-ink-line); background: transparent; color: var(--ds-on-ink); font: inherit; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
+.st-meta .reserve-shortcut { min-height: var(--ds-target); padding: 0 12px; border-radius: var(--ds-r-control); border: 1px solid var(--ds-on-ink-line); background: transparent; color: var(--ds-on-ink); font: inherit; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
 .st-negative { margin-top: var(--ds-s2) !important; font-size: var(--ds-fs-small); line-height: 1.7; color: var(--ds-on-ink-out); }
 .st-accounts { list-style: none; margin: var(--ds-s3) 0 0; padding: 0; display: grid; gap: 6px; }
 .st-accounts li { display: flex; justify-content: space-between; gap: var(--ds-s3); padding: 10px 12px; border-radius: var(--ds-r-inner); background: rgba(255,255,255,.06); }
@@ -86,12 +83,10 @@
 .ds-month-label small { font-size: var(--ds-fs-min); color: var(--ds-muted); white-space: nowrap; }
 
 /* ---------- 3. Metrics: borderless, one structure ---------- */
-.ds-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ds-s3); }
+.ds-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ds-gap); }
 .ds-metric { display: flex; flex-direction: column; gap: 6px; padding: var(--ds-s4); border-radius: var(--ds-r-card); background: var(--ds-surface) !important; border: 0; color: var(--ds-text); text-decoration: none; min-width: 0; }
 .ds-metric h2 { font-size: var(--ds-fs-small) !important; font-weight: 500 !important; color: var(--ds-muted) !important; line-height: 1.4; }
 .ds-metric-value { --fit-max: var(--ds-fs-metric); display: block; line-height: 1.15; font-weight: 600; color: var(--ds-text); white-space: nowrap; }
-.ds-metric-value .money { display: inline-flex; align-items: baseline; gap: .2em; }
-.ds-metric-value .money > small { margin: 0 !important; }
 .ds-metric-value.is-debt { color: var(--ds-debt); }
 .ds-metric-value.is-in { color: var(--ds-in); }
 .ds-metric-sub { font-size: var(--ds-fs-min); line-height: 1.55; color: var(--ds-muted); }
@@ -99,8 +94,9 @@
 .ds-metric-action { align-self: flex-start; margin-top: 2px; min-height: var(--ds-target); }
 .ds-metric.is-link { transition: transform var(--ds-dur-1) var(--ds-ease); }
 .ds-metric.is-link:active { transform: scale(.98); }
-.ds-meter { position: relative; height: 6px !important; margin: 6px 0 2px; border-radius: var(--ds-r-pill); background: color-mix(in srgb, var(--ds-text) 9%, transparent) !important; overflow: visible !important; }
+.ds-meter { position: relative; height: var(--ds-bar) !important; margin: 6px 0 2px; border-radius: var(--ds-r-pill); background: color-mix(in srgb, var(--ds-text) 9%, transparent) !important; overflow: visible !important; }
 .ds-meter i { display: block; height: 100%; border-radius: inherit; background: var(--ds-text) !important; }
+.ds-meter i[data-level="warn"] { background: var(--ds-warn-fill) !important; }
 .ds-meter i[data-level="over"] { background: var(--ds-out) !important; }
 .ds-meter i[data-level="debt"] { background: var(--ds-gold) !important; }
 /* C3 pace marker: how much of the month has passed, on the same track as the budget used */
@@ -130,7 +126,7 @@
 .ds-row-text small { font-size: var(--ds-fs-min); color: var(--ds-muted); line-height: 1.5; }
 .ds-done { display: grid; place-items: center; width: var(--ds-target); height: var(--ds-target); color: var(--ds-in); }
 .ds-done .ic { width: 20px; height: 20px; }
-.ds-section .btn.small { min-height: var(--ds-target); border-radius: var(--ds-r-pill) !important; }
+.ds-section .btn.small { min-height: var(--ds-target); }
 .ds-quiet { padding: 14px var(--ds-s4); border-radius: var(--ds-r-card); background: var(--ds-surface); color: var(--ds-muted); font-size: var(--ds-fs-small); }
 
 /* C3 obligations: each debt with this month's progress */
@@ -144,26 +140,26 @@
 .ds-ob-amt b.is-done { color: var(--ds-in); }
 .ds-ob-amt b .ic { width: 18px; height: 18px; }
 .ds-ob-amt small { font-size: var(--ds-fs-min); color: var(--ds-muted); }
-.ds-ob-bar { grid-column: 1 / -1; height: 4px; border-radius: var(--ds-r-pill); background: color-mix(in srgb, var(--ds-text) 8%, transparent); overflow: hidden; }
+.ds-ob-bar { grid-column: 1 / -1; height: var(--ds-bar); border-radius: var(--ds-r-pill); background: color-mix(in srgb, var(--ds-text) 8%, transparent); overflow: hidden; }
 .ds-ob-bar i { display: block; height: 100%; border-radius: inherit; background: var(--ds-gold); }
 
 /* Category bars inside home sections */
 .ds-section .bar-row { border-radius: 0 !important; }
-.ds-section .bar-track { height: 6px; border-radius: var(--ds-r-pill); background: color-mix(in srgb, var(--ds-text) 9%, transparent) !important; }
+.ds-section .bar-track { height: var(--ds-bar); border-radius: var(--ds-r-pill); background: color-mix(in srgb, var(--ds-text) 9%, transparent) !important; }
 .ds-section .bar-fill { border-radius: var(--ds-r-pill); background: var(--ds-text) !important; }
 .ds-section .bar-value { color: var(--ds-text); }
-.ds-section .bar-value small { color: var(--ds-muted); font-size: var(--ds-fs-min); }
-.ds-section .bar-row.debt-bar .bar-name small, .ds-section .bar-name small { font-size: var(--ds-fs-min); }
+.ds-section .bar-value > small { color: var(--ds-muted); font-size: var(--ds-fs-min); }
+.ds-notice .btn { margin-top: var(--ds-s3); }
 
 /* ---------- Layout ---------- */
 @media (min-width: 900px) {
-  .ds-home { gap: var(--ds-s4); }
   .ds-statement { padding: var(--ds-s6); grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); column-gap: var(--ds-s6); align-items: start; }
   .ds-statement > :not(.st-flow):not(.wallet-flow) { grid-column: 1; }
   .ds-statement > .st-flow { grid-column: 2; grid-row: 1 / span 4; margin-top: 0; align-self: center; }
   .ds-statement > .wallet-flow { grid-column: 1; }
   .ds-month { max-width: 420px; }
   .ds-columns { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: start; }
+  .ds-section-head { min-height: var(--ds-target); } /* titles of the two columns line up, with or without a link */
 }
 @media (max-width: 360px) {
   .ds-statement { padding: var(--ds-s4); }
@@ -179,9 +175,7 @@
 .ds-income { display: grid; gap: var(--ds-s3); padding: var(--ds-s4); border-radius: var(--ds-r-card); background: var(--ds-surface); container-type: inline-size; }
 .ds-income-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--ds-s3); }
 .ds-income-head h2 { font-size: var(--ds-fs-small) !important; font-weight: 500 !important; color: var(--ds-muted) !important; }
-.ds-income-head strong { --fit-max: 22px; font-weight: 600; color: var(--ds-in); white-space: nowrap; }
-.ds-income-head strong .money { display: inline-flex; align-items: baseline; gap: .2em; }
-.ds-income-head strong .money > small { margin: 0 !important; }
+.ds-income-head strong { --fit-max: var(--ds-fs-metric); font-weight: 600; color: var(--ds-in); white-space: nowrap; }
 .ds-income-parts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5em, 1fr)); gap: var(--ds-s2); }
 .ds-income-parts li, .ds-income-parts button { display: grid; gap: 2px; min-width: 0; padding: 8px 10px; border-radius: var(--ds-r-inner); background: color-mix(in srgb, var(--ds-text) 5%, var(--ds-surface)); }
 .ds-income-parts li.is-extra { padding: 0; background: none; }
@@ -197,26 +191,24 @@ dialog#sheet .adv-list, dialog#sheet .adv-answer-list { padding: 0; background: 
 .adv-item:last-child, .adv-answer-list li:last-child { border-bottom: 0; }
 .adv-ic { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: color-mix(in srgb, var(--ds-text) 6%, var(--ds-surface)); color: var(--ds-text); }
 .adv-ic .ic { width: 18px; height: 18px; }
-.adv-item[data-tone="over"] .adv-ic { background: color-mix(in srgb, var(--ds-out) 14%, var(--ds-surface)); color: var(--ds-out); }
-.adv-item[data-tone="warn"] .adv-ic { background: color-mix(in srgb, #D9822B 16%, var(--ds-surface)); color: #9A5310; }
-body[data-theme="dark"] .adv-item[data-tone="warn"] .adv-ic { color: #F2B266; }
-.adv-item[data-tone="ok"] .adv-ic { background: color-mix(in srgb, var(--ds-in) 14%, var(--ds-surface)); color: var(--ds-in); }
+.adv-item[data-tone="over"] .adv-ic { background: var(--ds-out-soft); color: var(--ds-out); }
+.adv-item[data-tone="warn"] .adv-ic { background: var(--ds-warn-soft); color: var(--ds-warn); }
+.adv-item[data-tone="ok"] .adv-ic { background: var(--ds-in-soft); color: var(--ds-in); }
 .adv-text { display: grid; gap: 4px; min-width: 0; justify-items: start; }
 .adv-text b, .adv-answer-list b { font-size: var(--ds-fs-body); font-weight: 700; color: var(--ds-text); }
 .adv-text p, .adv-answer p, .adv-answer-list p { margin: 0; font-size: var(--ds-fs-small); line-height: 1.7; color: var(--ds-muted); }
 .adv-answer p { color: var(--ds-text); font-size: var(--ds-fs-body); }
-.adv-text .btn.small { margin-top: 4px; min-height: var(--ds-target); border-radius: var(--ds-r-pill) !important; }
+.adv-text .btn.small { margin-top: 4px; min-height: var(--ds-target); }
 .adv-answer-list li { padding: 12px 0; border-bottom: 1px solid var(--ds-line); display: grid; gap: 4px; }
 .adv-sheet { display: grid; gap: var(--ds-s4); }
 .adv-questions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ds-s2); }
 .adv-q { display: flex; align-items: center; gap: var(--ds-s2); min-height: 56px; padding: 10px 12px; border: 1px solid var(--ds-line); border-radius: var(--ds-r-inner); background: var(--ds-surface); color: var(--ds-text); font: inherit; font-size: var(--ds-fs-small); font-weight: 600; text-align: start; cursor: pointer; }
 .adv-q .ic { width: 18px; height: 18px; flex: none; }
-.adv-q[aria-pressed="true"] { background: var(--ds-ink); color: #fff; border-color: var(--ds-ink); }
-body[data-theme="dark"] .adv-q[aria-pressed="true"] { background: var(--ds-gold); color: var(--ds-ink); border-color: var(--ds-gold); }
+.adv-q[aria-pressed="true"] { background: var(--ds-selected); color: var(--ds-on-selected); border-color: var(--ds-selected); }
 .adv-afford { display: grid; gap: var(--ds-s2); }
 .adv-afford[hidden] { display: none; }
 .adv-answer:empty { display: none; }
-.adv-answer { display: grid; gap: var(--ds-s2); padding: 14px var(--ds-s4); border-radius: var(--ds-r-inner); background: color-mix(in srgb, var(--ds-text) 4%, var(--ds-surface)); }
+.adv-answer { display: grid; gap: var(--ds-s2); padding: 14px var(--ds-s4); border-radius: var(--ds-r-inner); background: var(--ds-soft); }
 .adv-verdict b { color: var(--ds-text); }
 .adv-verdict[data-tone="ok"] b { color: var(--ds-in); }
 .adv-verdict[data-tone="over"] b { color: var(--ds-out); }

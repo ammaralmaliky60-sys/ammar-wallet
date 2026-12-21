@@ -45,14 +45,14 @@
           <span class="tx-amount">${x.amount ? WR.money(x.amount) : '<small class="muted">بدون مبلغ متوقع</small>'}</span></button>`).join('') || '<p class="muted">لا توجد مصادر دخل بعد.</p>'}</div></section>
 
       <section class="card"><header class="card-head"><h2>الفئات</h2><a class="link" href="#budget">إدارتها من الميزانية</a></header>
-        <p class="muted">${s.categories.filter(c => !c.archived).length} فئة نشطة. أضف فئة أو عدّل اسمها وسقفها من صفحة الميزانية.</p></section>
+        <p class="muted">عندك ${WR.count(s.categories.filter(c => !c.archived).length, WR.NOUN.category)}. أضف فئة أو عدّل اسمها وسقفها من صفحة الميزانية.</p></section>
 
       <section class="card"><header class="card-head"><h2>المظهر</h2></header>
         <div class="seg appearance-options" role="group" aria-label="المظهر">${[['auto', 'phone', 'حسب الجهاز'], ['classic', 'sun', 'فاتح'], ['night', 'moon', 'داكن']].map(([v, icon, label]) =>
           `<button type="button" data-action="set-theme" data-id="${v}" aria-pressed="${theme === v}">${WR.icon(icon)}${label}</button>`).join('')}</div></section>
 
       <section class="card"><header class="card-head"><h2>التحديثات</h2></header>
-        <p class="muted">إصدارك الحالي <b dir="ltr">${WR.safe(WR.version || '')}</b>. التطبيق يفحص التحديثات تلقائياً كلما رجعت له، وتگدر تفحص الآن بنفسك.</p>
+        <p class="muted">إصدارك الحالي <b dir="ltr">${WR.safe(WR.version || '')}</b>. التطبيق يفحص التحديثات تلقائياً كلما رجعت له، وتكدر تفحص الآن بنفسك.</p>
         <div class="btn-row"><button type="button" class="btn primary" data-action="check-update">${WR.icon('download')}تحقق من التحديث</button></div>
         <p class="muted small-note">على آيفون بعد الإضافة للشاشة الرئيسية ما في زر تحديث للصفحة؛ هذا الزر يعوّض عنه.</p></section>
       <section class="card"><header class="card-head"><h2>بياناتك</h2></header>
@@ -174,7 +174,7 @@
     WR.sheet({
       title: 'أهلاً بك في «دبّرها»', wide: true,
       body: `<p class="lead">نقلنا بياناتك إلى طريقة العمل الجديدة: تسجّل مصروفك مباشرة من حسابك، والميزانية سقف لكل فئة للمقارنة فقط.</p>
-        <ul class="facts"><li>${WR.icon('check')}<span><b>${report.transactions}</b> حركة، و<b>${report.categories}</b> فئة، و<b>${report.incomeSources}</b> مصدر دخل.</span></li>
+        <ul class="facts"><li>${WR.icon('check')}<span><b>${WR.count(report.transactions, WR.NOUN.tx)}</b>، و<b>${WR.count(report.categories, WR.NOUN.category)}</b>، و<b>${WR.count(report.incomeSources, WR.NOUN.source)}</b>.</span></li>
         <li>${WR.icon('check')}<span>أرصدتك مطابقة للإصدار السابق: النقد ${WR.money(b.cash)} والبطاقة ${WR.money(b.card)}.</span></li>
         <li>${WR.icon('check')}<span>سدادات الالتزامات صارت مصروفات في فئة «التزامات وأقساط».</span></li>
         <li>${WR.icon('clock')}<span>خطوات التوزيع القديمة (التخصيص، الحجز، الإرجاع…) لم تُنقل لأنها لم تغيّر أرصدتك.</span></li>
@@ -195,7 +195,7 @@
         if (file.size > 10_000_000) throw new Error('الملف أكبر من 10 ميغابايت.');
         const { state, migrated } = WR.store.parseBackup(await file.text());
         const ok = await WR.confirm({ title: 'استعادة النسخة؟', danger: true, confirmLabel: 'استبدال البيانات',
-          text: `ستُستبدل بياناتك الحالية بالنسخة (${state.transactions.length} حركة${migrated ? '، من الإصدار السابق' : ''}). نزّل نسخة من بياناتك الحالية أولاً إذا كنت تحتاجها.` });
+          text: `ستُستبدل بياناتك الحالية بالنسخة (${WR.count(state.transactions.length, WR.NOUN.tx)}${migrated ? '، من الإصدار السابق' : ''}). نزّل نسخة من بياناتك الحالية أولاً إذا كنت تحتاجها.` });
         if (!ok) return;
         WR.store.save(state); WR.app.state = state; WR.app.monthKey = null; WR.render(); WR.toast('تمت استعادة النسخة');
       } catch (e) { WR.toast(e.message, { tone: 'error' }); }

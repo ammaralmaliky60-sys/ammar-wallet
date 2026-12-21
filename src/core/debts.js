@@ -591,7 +591,8 @@
   }
   /**
    * Estimated monthly capacity to repay = expected income − essential spending − other fixed commitments − emergency reserve.
-   * Expected income is never treated as money available now.
+   * Expected income is never treated as money available now. Before the first closed month there is no spending
+   * history, so the monthly budgets stand for the living costs: a first month never looks like all income is free.
    */
   function capacity(state, { today = F.today() } = {}) {
     const prefs = settings(state), past = history(state, { today });
@@ -599,14 +600,15 @@
     const scheduled = sum(state.incomeSources.filter(s => !s.archived && s.day !== null), s => s.amount);
     const incomeEstimate = avg('income') || scheduled || 0;
     const income = prefs.income ?? incomeEstimate;
-    const essentials = prefs.essentials ?? (avg('expense') || 0);
+    const planned = sum(state.categories.filter(c => !c.archived && c.id !== CATEGORY.id), c => c.budget || 0);
+    const essentials = prefs.essentials ?? (past.length ? avg('expense') : planned);
     const value = Math.max(0, income - essentials - prefs.fixed - prefs.emergency);
     const budget = prefs.monthlyBudget ?? value;
     const b = L.balances(state);
     const isolated = sum(list(state), d => reserveBalance(state, d, b));
     return {
       income, incomeSource: prefs.income !== null ? 'manual' : past.length && avg('income') ? 'history' : scheduled ? 'sources' : 'none',
-      essentials, essentialsSource: prefs.essentials !== null ? 'manual' : past.length ? 'history' : 'none', months: past.length,
+      essentials, essentialsSource: prefs.essentials !== null ? 'manual' : past.length ? 'history' : planned ? 'budgets' : 'none', months: past.length,
       fixed: prefs.fixed, emergency: prefs.emergency, capacity: value, budget, budgetSource: prefs.monthlyBudget !== null ? 'manual' : 'capacity',
       overBy: Math.max(0, budget - value), availableNow: L.walletTotals(state, b).available, isolated
     };

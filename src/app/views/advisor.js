@@ -9,25 +9,34 @@
   const m = v => `<span class="nowrap">${WR.safe(WR.moneyText(v))}</span>`;
   const day = (date, app) => WR.safe(F.dateLabel(date, { digits: app.state.settings.digits, relativeTo: app.today() }));
   const n = v => WR.safe(F.formatAmount(v, 0, WR.app.state.settings.digits));
-  const months = k => k === 1 ? 'شهر' : k === 2 ? 'شهرين' : `${n(k)} ${k <= 10 ? 'أشهر' : 'شهر'}`;
+  const months = k => k === 1 ? 'شهر' : WR.count(k, WR.NOUN.month);
   const ICON = { over: 'alert', warn: 'clock', ok: 'check', info: 'trend' };
 
   /** One finding as {tone, icon, title, text (HTML), action?}. */
   function say(i, app) {
     switch (i.code) {
       case 'over': return { title: 'تجاوزت الميزانية', text: `صرفت ${m(i.spent)} من ميزانية ${m(i.budget)}، يعني زايد ${m(i.overBy)}. خفّف المصاريف غير الضرورية لحد بداية الشهر الجاي.` };
-      case 'fast': return { title: 'بهالوتيرة تتجاوز الميزانية', text: `تصرف بالمعدل ${m(i.rate)} باليوم، وبهالشكل تخلص الميزانية حوالي ${day(i.crossDate, app)}. إذا قللت ${m(i.cut)} باليوم (يعني لا تتجاوز ${m(i.allowed)} يومياً) تبقى ضمن الحدود.` };
-      case 'on-track': return { title: 'صرفك ماشي بالحدود', text: `بهالوتيرة يبقى عندك حوالي ${m(i.spare)} من الميزانية آخر الشهر.` };
+      case 'fast': {
+        // Bills paid once are not part of the daily rate; the ones still to come are named, so the numbers add up.
+        const bills = i.pending >= 5000 ? ` محسوب وياها ${m(i.pending)} لمصاريف بعدها ما مسجّلة هالشهر.` : '';
+        return { title: 'بهالوتيرة تتجاوز الميزانية', text: i.allowed > 0
+          ? `مصاريفك اليومية بمعدل ${m(i.rate)} باليوم، وبهالشكل تخلص الميزانية حوالي ${day(i.crossDate, app)}. إذا قللت ${m(i.cut)} باليوم (يعني لا تتجاوز ${m(i.allowed)} يومياً) تبقى ضمن الحدود.${bills}`
+          : `باقي من الميزانية ${m(i.budget - i.spent)}، وما تكفي لآخر الشهر: المتوقع تزيد عليها بـ${m(i.overBy)}. اصرف على الضروري بس.${bills}` };
+      }
+      case 'on-track': return { title: 'صرفك ماشي بالحدود', text: `بهالوتيرة يبقى عندك حوالي ${m(i.spare)} من الميزانية آخر الشهر${i.pending >= 5000 ? `، بعد حساب ${m(i.pending)} لمصاريف بعدها ما مسجّلة` : ''}.` };
       case 'duplicate': return { title: 'حركة مكررة؟', text: `سجّلت ${m(i.amount)} على «${WR.safe(i.name)}» مرتين بنفس اليوم (${day(i.date, app)}). إذا وحدة منهن غلط احذفها.`, action: { label: 'شوف الحركات', id: i.categoryId } };
-      case 'large': return { title: 'مبلغ أكبر من المعتاد', text: `${m(i.amount)} على «${WR.safe(i.name)}» (${day(i.date, app)})، والمعتاد حوالي ${m(i.usual)}، يعني ${n(Math.round(i.times))} أضعاف. تأكد إنه مسجّل صح.`, action: { label: 'شوف الحركات', id: i.categoryId } };
-      case 'rise': return { title: `«${WR.safe(i.name)}» زاد ${n(i.pct)}%`, text: `صرفت عليه ${m(i.now)} من بداية الشهر، وبنفس الأيام من الشهر الماضي كان ${m(i.before)}.${i.weekendHeavy ? ` و${n(i.weekendShare)}% منه بأيام الجمعة والسبت.` : ''}`, action: { label: 'شوف الحركات', id: i.id } };
+      case 'large': return { title: 'مبلغ أكبر من المعتاد', text: `${m(i.amount)} على «${WR.safe(i.name)}» (${day(i.date, app)})، والمعتاد حوالي ${m(i.usual)}${i.times <= 10 ? `، يعني ${n(Math.round(i.times))} أضعاف` : ''}. تأكد إنه مسجّل صح.`, action: { label: 'شوف الحركات', id: i.categoryId } };
+      case 'rise': return { title: `صرفك على «${WR.safe(i.name)}» زاد ${WR.pct(i.pct)}`, text: `وصل ${m(i.now)} من بداية الشهر، وبنفس الأيام من الشهر الماضي كان ${m(i.before)}.${i.weekendHeavy ? ` و${WR.pct(i.weekendShare)} منه بأيام الجمعة والسبت.` : ''}`, action: { label: 'شوف الحركات', id: i.id } };
       case 'leak': return leakText(i);
       default: return null;
     }
   }
+  /** Titles speak about the spending («صرفك»), never the category, whose name can be masculine, feminine or plural. */
   function leakText(i) {
-    const ref = i.projected - i.extra, label = ref === i.budget ? 'ميزانيته' : 'معدله المعتاد';
-    return { title: `«${WR.safe(i.name)}» يتسرب`, text: `إذا كملت هيج يوصل ${m(i.projected)} آخر الشهر، أكثر من ${label} (${m(ref)}) بـ${m(i.extra)}.`, action: { label: 'شوف الحركات', id: i.id } };
+    const ref = i.projected - i.extra, label = ref === i.budget ? 'ميزانيته' : 'المعتاد';
+    const text = i.growing ? `إذا بقيت هيج يوصل ${m(i.projected)} آخر الشهر، أكثر من ${label} (${m(ref)}) بـ${m(i.extra)}.`
+      : `وصل ${m(i.spent)} لحد هسه، أكثر من ${label} (${m(ref)}) بـ${m(i.extra)}.`;
+    return { title: `صرفك على «${WR.safe(i.name)}» عالي`, text, action: { label: 'شوف الحركات', id: i.id } };
   }
   function row(i, app) {
     const t = say(i, app);
@@ -52,9 +61,9 @@
   // ---- ready questions ----
   function weekText(app) {
     const w = A().week(app.state, { today: app.today() });
-    if (!w.count) return '<p>ما سجّلت مصاريف بآخر ٧ أيام.</p>';
-    const cmp = w.pct === null ? '' : w.delta > 0 ? `، أكثر من الأسبوع اللي قبله بـ${n(w.pct)}%` : w.delta < 0 ? `، أقل من الأسبوع اللي قبله بـ${n(-w.pct)}%` : '، نفس الأسبوع اللي قبله';
-    return `<p>بآخر ٧ أيام صرفت ${m(w.total)}${cmp}. أغلبه على «${WR.safe(w.top.name)}» (${m(w.top.amount)}).</p>`;
+    if (!w.count) return `<p>ما سجّلت مصاريف بآخر ${n(7)} أيام.</p>`;
+    const cmp = w.pct === null ? '' : w.delta > 0 ? `، أكثر من الأسبوع اللي قبله بـ${WR.pct(w.pct)}` : w.delta < 0 ? `، أقل من الأسبوع اللي قبله بـ${WR.pct(-w.pct)}` : '، نفس الأسبوع اللي قبله';
+    return `<p>بآخر ${n(7)} أيام صرفت ${m(w.total)}${cmp}. أغلبه على «${WR.safe(w.top.name)}» (${m(w.top.amount)}).</p>`;
   }
   function monthText(app) {
     const f = A().forecast(app.state, { today: app.today() });
@@ -72,10 +81,10 @@
     const r = A().debtFree(app.state, { today: app.today() }), st = app.state.settings;
     if (r.status === 'none') return '<p>ما عليك ديون مفتوحة. حافظ عليها هيج.</p>';
     const title = key => WR.safe(F.periodTitle(key, st.monthStartDay, st.digits));
-    const what = `${n(r.count)} ${r.count === 1 ? 'دين' : 'ديون'} (${m(r.remaining)})`;
-    const head = `<p>عليك ${what}. إذا وفّرت ${m(r.monthly)} هالشهر حسب خطتك تخلصها كلها بـ<b>${title(r.payoffKey)}</b>${r.months > 1 ? `، بعد ${months(r.months)}` : ''}.</p>`;
-    const rows = r.count > 1 ? `<ul class="adv-answer-list">${r.rows.map(x => `<li><b>${WR.safe(x.person)}</b><p>${m(x.remaining)}، تخلصه بـ${title(x.endKey)} إذا وفّرت ${m(x.monthly)} هالشهر.</p></li>`).join('')}</ul>` : '';
-    const fit = r.fits === false ? '<p>بس انتبه: توفير هالشهر أكبر من اللي يبقى من دخلك بعد المصاريف. شوف «هل يتوافق مع دخلك؟» بصفحة الديون.</p>' : '';
+    const what = `${WR.count(r.count, WR.NOUN.debt)} (${m(r.remaining)})`, each = r.source === 'approved' ? 'شهرياً حسب خطتك المعتمدة' : 'هالشهر حسب خطتك';
+    const head = `<p>عليك ${what}. إذا وفّرت ${m(r.monthly)} ${each} تخلص منها كلها <b>ب${title(r.payoffKey)}</b>${r.months > 1 ? `، خلال ${months(r.months)}` : ''}.</p>`;
+    const rows = r.count > 1 ? `<ul class="adv-answer-list">${r.rows.map(x => `<li><b>${WR.safe(x.person)}</b><p>${m(x.remaining)}، تخلصه ب${title(x.endKey)}${x.monthly ? ` إذا وفّرت ${m(x.monthly)} هالشهر` : ''}.</p></li>`).join('')}</ul>` : '';
+    const fit = r.fits === false ? '<p>بس انتبه: هذا أكثر من الباقي من دخلك بعد المصاريف. شوف «هل يتوافق مع دخلك؟» بصفحة الديون.</p>' : '';
     return head + rows + fit + '<p><a href="#debts" class="link" data-action="advisor-debts">غيّر موعد أي دين من صفحة الديون</a></p>';
   }
   function affordText(app, amount) {

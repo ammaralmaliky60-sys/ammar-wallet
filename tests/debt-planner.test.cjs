@@ -152,12 +152,49 @@ test('approving a plan stores a snapshot; plan vs actual compares with real paym
   assert.equal(cmp.rows[0].gap, -150000);
 });
 
-test('payoff insight is computed from the plan', () => {
-  const s = withDebts();
-  const result = P.plan(s, { today, monthlyBudget: 500000 });
-  const payoff = P.insights(s, { today, result }).find(i => i.code === 'payoff');
-  assert.equal(payoff.months, result.monthsToFree);
-  assert.equal(result.monthsToFree, 3);
+test('one debt-free date: the goals until a plan is approved, then the approved plan', () => {
+  let s = withDebts();
+  const goals = P.freeDate(s, opts), g = P.perDebt(s, opts);
+  assert.equal(goals.source, 'goals');
+  assert.equal(goals.key, '2027-10', 'undated debts: twelve months from November 2026');
+  assert.equal(goals.months, 12);
+  assert.equal(goals.monthly, g.total);
+  assert.deepEqual(goals.rows.map(r => r.endKey), g.rows.map(r => r.endKey));
+  const said = P.insights(s, opts).find(i => i.code === 'payoff');
+  assert.deepEqual([said.key, said.months, said.monthly], [goals.key, goals.months, goals.monthly]);
+  // A simulation is only a trial: it never moves the date the app shows.
+  assert.equal(P.insights(s, { today, result: P.plan(s, { today, monthlyBudget: 500000 }) }).find(i => i.code === 'payoff').key, goals.key);
+  const r = P.plan(s, { today, monthlyBudget: 500000 });
+  s = D.saveSettings(s, { strategy: r.strategy, monthlyBudget: 500000, approved: P.snapshot(r, today) });
+  const approved = P.freeDate(s, opts);
+  assert.equal(approved.source, 'approved');
+  assert.equal(approved.key, r.payoffKey);
+  assert.equal(approved.months, r.monthsToFree);
+  assert.equal(approved.monthly, 500000);
+  assert.equal(P.freeDate(L.createState(), opts), null);
+});
+
+test('the saving is compared with what income leaves: said plainly when it does not fit', () => {
+  let s = L.createState();
+  s = L.saveIncomeSource(s, { id: 'salary', name: 'الراتب', day: 1, amount: 1000000, accountId: 'card' });
+  s = L.saveCategory(s, { id: 'groceries', budget: 950000 });
+  s = D.addDebt(s, { person: 'شخص', principal: 1200000 }, { ...opts, id: 'd' }).state;
+  const note = P.insights(s, opts).find(i => i.code === 'no-fit');
+  assert.equal(note.monthly, 100000);
+  assert.equal(note.room, 50000);
+  assert.equal(note.shortBy, 50000);
+  assert.ok(!P.insights(s, opts).some(i => i.code === 'payoff'));
+});
+
+test('capacity in the first month: the budgets stand for living costs, income is never all «free»', () => {
+  let s = L.createState();
+  s = L.saveIncomeSource(s, { id: 'salary', name: 'الراتب', day: 1, amount: 1500000, accountId: 'card' });
+  s = L.saveCategory(s, { id: 'groceries', budget: 1200000 });
+  const cap = D.capacity(s, opts);
+  assert.equal(cap.essentials, 1200000);
+  assert.equal(cap.essentialsSource, 'budgets');
+  assert.equal(cap.capacity, 300000);
+  assert.equal(D.capacity(D.saveSettings(s, { essentials: 1000000 }), opts).capacity, 500000, 'the user’s own figure still wins');
 });
 
 test('requiredMonthly finds the smallest monthly amount that clears the debts on time', () => {

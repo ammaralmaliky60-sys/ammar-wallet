@@ -418,7 +418,7 @@ body[data-page="home"] .page-head .monthbar-label small { display: none; }
 #toast[data-layout="transaction"][data-tone="info"] .transaction-toast-icon { background: #3d3322; color: #ffc65a; border-color: rgba(255,198,90,.28); }
 #toast[data-layout="transaction"] .toast-action {
   min-height: 44px; padding: 0 10px; border: 1px solid rgba(255,198,90,.32);
-  border-radius: 11px; background: rgba(255,198,90,.07); color: #ffc65a;
+  border-radius: 12px; background: rgba(255,198,90,.07); color: #ffc65a;
   font: inherit; font-size: 13px; font-weight: 700; box-shadow: none; white-space: nowrap;
 }
 #toast[data-layout="transaction"] .toast-action:focus-visible { outline: 2px solid #ffc65a; outline-offset: 2px; }

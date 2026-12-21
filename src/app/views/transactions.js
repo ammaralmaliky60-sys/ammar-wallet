@@ -17,10 +17,11 @@
   function results(app) {
     const list = matching(app), digits = app.state.settings.digits, today = app.today();
     const sum = type => list.filter(t => t.type === type).reduce((n, t) => n + t.amount, 0);
-    const summary = `<div class="stat-strip">
+    const income = sum('income'), expense = sum('expense');
+    const summary = `<div class="stat-strip" style="--len:${WR.fitLen(-income, -expense)}">
       <div><span>الحركات</span><b>${new Intl.NumberFormat(digits === 'ar' ? 'ar-IQ' : 'en-US').format(list.length)}</b></div>
-      <div data-kind="income"><span>الدخل</span><b>${WR.money(sum('income'), { sign: sum('income') ? '+' : '' })}</b></div>
-      <div data-kind="expense"><span>المصروف</span><b>${WR.money(sum('expense'), { sign: sum('expense') ? '−' : '' })}</b></div></div>`;
+      <div data-kind="income"><span>الدخل</span><b class="ds-fit">${WR.money(income, { sign: '+' })}</b></div>
+      <div data-kind="expense"><span>المصروف</span><b class="ds-fit">${WR.money(expense, { sign: '−' })}</b></div></div>`;
     if (!list.length) return summary + WR.empty('search', 'لا توجد حركات مطابقة', 'غيّر البحث أو الفلتر، أو اختر شهراً آخر.');
     const days = [];
     for (const t of list) { const last = days.at(-1); if (last?.date === t.date) last.items.push(t); else days.push({ date: t.date, items: [t] }); }
@@ -34,13 +35,17 @@
 
   function render(app) {
     const f = filter(), s = app.state;
+    // One wallet has no transfers of its own: show that filter only in a month that has some.
+    const transfers = !L.unifiedWallet(s) || L.transactionsIn(s, app.monthKey).some(t => t.type === 'transfer');
+    if (!transfers && f.type === 'transfer') f.type = 'all';
+    const types = TYPES.filter(([id]) => transfers || id !== 'transfer');
     const usedCats = new Set(L.transactionsIn(s, app.monthKey).filter(t => t.type === 'expense').map(t => t.categoryId));
     const cats = s.categories.filter(c => usedCats.has(c.id) || c.id === f.categoryId);
     return WR.pageHead('الحركات', 'كل ما دخل وطلع، مرتب حسب اليوم.', '<button type="button" class="btn spend desktop-only" data-action="add">' + WR.icon('plus') + 'سجّل</button>') +
       WR.monthBar() +
       `<section class="card filters">
         <label class="search">${WR.icon('search')}<input type="search" id="txSearch" value="${WR.safe(f.q)}" placeholder="ابحث بالملاحظة أو الفئة أو المبلغ…" aria-label="بحث في الحركات" autocomplete="off"></label>
-        <div class="seg seg-small" role="group" aria-label="نوع الحركة">${TYPES.map(([id, label]) =>
+        <div class="seg seg-small" role="group" aria-label="نوع الحركة">${types.map(([id, label]) =>
           `<button type="button" data-action="tx-type" data-id="${id}" aria-pressed="${f.type === id}">${label}</button>`).join('')}</div>
         ${cats.length ? `<div class="scroll-chips" role="group" aria-label="الفئة">
           <button type="button" class="fchip" data-action="tx-cat" data-id="" aria-pressed="${!f.categoryId}">كل الفئات</button>

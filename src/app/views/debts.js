@@ -13,28 +13,22 @@
   // ------------------------------------------------------------------ wording
   const digits = () => WR.app.state.settings.digits;
   const n = v => F.formatAmount(v, 0, digits());
-  function daysWord(d) {
-    if (d === 1) return 'يوم واحد';
-    if (d === 2) return 'يومين';
-    return `${n(d)} ${d <= 10 ? 'أيام' : 'يوم'}`;
-  }
-  function monthsWord(m) {
-    if (m === 1) return 'شهر واحد';
-    if (m === 2) return 'شهرين';
-    return `${n(m)} ${m <= 10 ? 'أشهر' : 'شهر'}`;
-  }
+  const daysWord = d => WR.count(d, WR.NOUN.day), monthsWord = m => WR.count(m, WR.NOUN.month);
   const dateText = date => F.dateLabel(date, { digits: digits(), long: date.slice(0, 4) !== WR.app.today().slice(0, 4) });
-  const monthText = key => { const [y, m] = key.split('-').map(Number); return `${F.AR_MONTHS[m - 1]} ${F.formatAmount(y, 0, digits()).replace(/[,٬]/g, '')}`; };
+  // A financial month is named the same way everywhere (home, reports, «محاسبك»).
+  const monthText = key => F.periodTitle(key, WR.app.state.settings.monthStartDay, digits());
   function whenText(days) {
     if (days < 0) return `متأخر ${daysWord(-days)}`;
     if (days === 0) return 'اليوم';
     if (days === 1) return 'باچر';
     return `باقي ${daysWord(days)}`;
   }
+  const cell = (v, sign = '') => WR.money(v, { sign, unit: false });
   const pill = (tone, icon, label) => `<span class="pill" data-tone="${tone}">${WR.icon(icon)}${WR.safe(label)}</span>`;
   const statusPill = status => pill(STATUS_TONE[status], status === 'overdue' ? 'alert' : status === 'paid' || status === 'ready' ? 'check' : 'clock', D.STATUS[status]);
   const bar = (pct, tone = 'ok', label = 'نسبة السداد') => `<span class="meter debt-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="${WR.safe(label)}"><i style="width:${Math.max(pct ? 2 : 0, pct)}%" data-level="${tone}"></i></span>`;
-  const initial = name => WR.safe((name.trim()[0] || '؟'));
+  /** The avatar letter skips «ابو/ام» and «ال»: «ابو علي» → ع, «البنك» → ب. */
+  const initial = name => WR.safe(name.trim().replace(/^(?:[اأ]بو|[اأ]م)\s+/, '').replace(/^ال(?=\S)/, '')[0] || '؟');
 
   const REASON = {
     overdue: r => `متأخر ${daysWord(r.days)} عن موعد ${dateText(r.date)}`,
@@ -49,39 +43,42 @@
     largest: r => `من أكبر المتبقي (${WR.moneyText(r.amount)})`,
     'no-date': () => 'بدون موعد؛ ياخذ من الفائض حسب الترتيب'
   };
+  /** The approved plan is one amount every month; the goals say what this month needs. */
+  const savePeriod = x => x.source === 'approved' ? 'شهرياً' : 'هالشهر';
   function insightText(i) {
     const who = WR.safe(i.person || ''), label = COMMITMENT[i.type] || 'موعد';
     switch (i.code) {
       case 'overdue': return `فات ${label} <b>${who}</b> من ${daysWord(i.days)}، والمطلوب ${WR.money(i.amount)}.`;
       case 'ready': return `المبلغ المعزول لـ${label} <b>${who}</b> صار جاهز للسداد (${WR.money(i.amount)}).`;
       case 'save': return i.days === 0 ? `اليوم ${label} <b>${who}</b>، وناقصك ${WR.money(i.amount)}.`
-        : `باقيلك ${daysWord(i.days)} على ${label} <b>${who}</b>، وتحتاج توفر ${WR.money(i.daily)} يومياً.`;
+        : `باقيلك ${daysWord(i.days)} على ${label} <b>${who}</b>، وتحتاج توفّر ${WR.money(i.daily)} يومياً.`;
       case 'surplus': return `عندك ${WR.money(i.amount)} معزولة زيادة على دين <b>${who}</b>، تكدر ترجعها للمتاح.`;
       case 'over-capacity': return `خطة هذا الشهر أعلى من قدرتك المالية بـ ${WR.money(i.amount)}.`;
       case 'deficit': return `التزامات هذا الشهر أكثر من المبلغ المخصص للسداد بـ ${WR.money(i.amount)}.`;
       case 'custom-over': return `المبالغ اللي حددتها أكثر من المبلغ الشهري بـ ${WR.money(i.amount)}.`;
-      case 'no-capacity': return 'ما في مبلغ شهري مخصص للسداد حالياً، فما نكدر نحدد موعد التخلص من الديون. حدده من «خطة السداد».';
-      case 'payoff': return `إذا استمريت على نفس الخطة، تتخلص من ديونك خلال ${monthsWord(i.months)} تقريباً (${WR.safe(monthText(i.key))}).`;
+      case 'no-capacity': return `تحتاج توفّر ${WR.money(i.monthly)} ${savePeriod(i)}. حدد مبلغ الراتب والحافز من الإعدادات حتى أكلك إذا يناسب دخلك.`;
+      case 'no-fit': return `حتى تخلص ديونك <b>ب${WR.safe(monthText(i.key))}</b> تحتاج توفّر ${WR.money(i.monthly)} ${savePeriod(i)}، ${i.room ? `وهذا أكثر من الباقي من دخلك بعد المصاريف بـ ${WR.money(i.shortBy)}` : 'بس مصاريفك المخططة تاخذ دخلك كله'}. قلّل ميزانية أو مدّد موعد دين من «خطة السداد».`;
+      case 'payoff': return `إذا وفّرت ${WR.money(i.monthly)} ${savePeriod(i)} ومشيت على الخطة، تخلص ديونك كلها خلال ${monthsWord(i.months)} (${WR.safe(monthText(i.key))}).`;
       default: return '';
     }
   }
   const TONE_ICON = { over: 'alert', warn: 'clock', ok: 'check', info: 'spark' };
 
   // ------------------------------------------------------------------ dashboard
-  function hero(t, result) {
-    const free = result.payoffKey ? monthText(result.payoffKey) : result.status === 'done' ? 'ما عليك ديون مفتوحة' : 'يحتاج مبلغ شهري للسداد';
+  function hero(t, free) {
     return `<section class="card debt-hero" aria-labelledby="debt-hero-title">
       <header class="debt-hero-head"><h2 id="debt-hero-title">المتبقي عليك</h2><span class="hero-icon" aria-hidden="true">${WR.icon('debt')}</span></header>
       <strong class="debt-hero-amount" data-count="${t.remaining}">${WR.money(t.remaining)}</strong>
       ${bar(t.progress, 'ok', 'نسبة الإنجاز الكلية')}
-      <p class="debt-hero-progress"><b>${n(t.progress)}%</b> من ديونك تسددت</p>
-      <dl class="debt-hero-grid">
+      <p class="debt-hero-progress"><b>${WR.pct(t.progress)}</b> من ديونك تسددت</p>
+      <dl class="debt-hero-grid" style="--len:${WR.fitLen(t.principal, t.paid, t.isolated, t.toSave)}">
         <div><dt>الديون الأصلية</dt><dd>${WR.money(t.principal)}</dd></div>
         <div><dt>المسدد</dt><dd class="ok">${WR.money(t.paid)}</dd></div>
         <div><dt>المعزول للسداد</dt><dd>${WR.money(t.isolated)}</dd></div>
         <div><dt>باقي توفيره</dt><dd>${WR.money(t.toSave)}</dd></div>
       </dl>
-      <p class="debt-hero-free">${WR.icon('calendar')}<span>التخلص من الديون: <b>${WR.safe(free)}</b></span></p>
+      <p class="debt-hero-free">${WR.icon('calendar')}<span>${free ? `تخلص ديونك كلها: <b>${WR.safe(monthText(free.key))}</b>
+        <small>${free.source === 'approved' ? 'حسب خطتك المعتمدة' : 'إذا وفّرت'} ${WR.safe(WR.moneyText(free.monthly))} ${savePeriod(free)}</small>` : '<b>ما عليك ديون مفتوحة</b>'}</span></p>
     </section>`;
   }
 
@@ -95,7 +92,7 @@
       <div class="debt-next-main"><span class="debt-avatar" aria-hidden="true">${initial(s.person)}</span>
         <span><b>${WR.safe(s.person)}</b><small>${COMMITMENT[c.type]} · ${WR.safe(dateText(c.date))}</small></span>
         <strong>${WR.money(c.amount)}</strong></div>
-      <dl class="debt-mini">
+      <dl class="debt-mini" style="--len:${WR.fitLen(c.isolated, c.need, plan.kind === 'plan' ? plan.daily : 0)}">
         <div><dt>المعزول له</dt><dd>${WR.money(c.isolated)}</dd></div>
         <div><dt>باقي توفيره</dt><dd>${WR.money(c.need)}</dd></div>
         <div><dt>${plan.kind === 'plan' ? 'يومياً' : 'الحالة'}</dt><dd>${plan.kind === 'plan' ? WR.money(plan.daily) : plan.kind === 'ready' ? 'جاهز' : 'مطلوب الآن'}</dd></div>
@@ -114,7 +111,7 @@
     return `<section class="card debt-assistant" aria-labelledby="debt-assistant-title">
       <header class="card-head"><h2 id="debt-assistant-title">مساعد السداد</h2><small class="muted">حسابات محلية على جهازك</small></header>
       <ul class="debt-insights">${shown.map(row).join('')}</ul>
-      ${more.length ? `<details class="debt-more"><summary>${n(more.length)} ملاحظات أخرى</summary><ul class="debt-insights">${more.map(row).join('')}</ul></details>` : ''}
+      ${more.length ? `<details class="debt-more"><summary>${WR.count(more.length, WR.NOUN.note)} بعد</summary><ul class="debt-insights">${more.map(row).join('')}</ul></details>` : ''}
     </section>`;
   }
 
@@ -130,12 +127,12 @@
     const next = g.next, last = g.last;
     return `<article class="card debt-card" data-status="${g.status}">
       <header class="debt-card-head"><span class="debt-avatar" aria-hidden="true">${initial(g.person)}</span>
-        <span class="debt-card-title"><b>${WR.safe(g.person)}</b><small>${g.items.length > 1 ? `${n(g.items.length)} ديون · ` : ''}من ${WR.money(g.principal)}</small></span>
+        <span class="debt-card-title"><b>${WR.safe(g.person)}</b><small>${g.items.length > 1 ? WR.count(g.items.length, WR.NOUN.debt) + ' · ' : ''}من ${WR.money(g.principal)}</small></span>
         ${statusPill(g.status)}</header>
       <div class="debt-card-amount"><span>المتبقي</span><strong>${WR.money(g.remaining)}</strong></div>
       ${bar(g.progress, g.status === 'overdue' ? 'over' : 'ok', 'نسبة سداد ' + g.person)}
-      <dl class="debt-mini">
-        <div><dt>المسدد</dt><dd>${WR.money(g.paid)} <small>${n(g.progress)}%</small></dd></div>
+      <dl class="debt-mini" style="--len:${WR.fitLen(g.paid, g.reserve, g.toSave)}">
+        <div><dt>المسدد <b>${WR.pct(g.progress)}</b></dt><dd>${WR.money(g.paid)}</dd></div>
         <div><dt>المعزول</dt><dd>${WR.money(g.reserve)}</dd></div>
         <div><dt>باقي توفيره</dt><dd>${WR.money(g.toSave)}</dd></div>
       </dl>
@@ -176,17 +173,17 @@
     const paid = D.paidByMonth(app.state, { today: app.today(), months: 6 }), max = Math.max(1, ...paid.map(x => x.amount));
     return `<section class="card" aria-labelledby="debt-journey-title"><header class="card-head"><h2 id="debt-journey-title">رحلة التحرر من الديون</h2></header>
       <dl class="debt-mini debt-journey-kpis">
-        <div><dt>الإنجاز الكلي</dt><dd>${n(t.progress)}%</dd></div>
+        <div><dt>الإنجاز الكلي</dt><dd>${WR.pct(t.progress)}</dd></div>
         <div><dt>أشخاص تسددت ديونهم</dt><dd>${n(t.peoplePaid)}</dd></div>
         <div><dt>ديون مكتملة</dt><dd>${n(t.closed.length)}</dd></div></dl>
-      <div class="debt-bars" role="img" aria-label="المسدد شهرياً لآخر ستة أشهر">${paid.map(x => `<span><i style="height:${Math.round(x.amount / max * 100)}%"></i><small>${WR.safe(F.AR_MONTHS[Number(x.key.slice(5)) - 1])}</small><b>${x.amount ? WR.safe(WR.fmt(x.amount)) : '—'}</b></span>`).join('')}</div>
+      <div class="debt-bars" role="img" aria-label="المسدد شهرياً لآخر ستة أشهر">${paid.map(x => `<span><em><b>${x.amount ? WR.safe(WR.fmt(x.amount)) : '—'}</b><i style="--h:${Math.round(x.amount / max * 100)}"${x.amount ? '' : ' data-empty'}></i></em><small>${WR.safe(F.AR_MONTHS[Number(x.key.slice(5)) - 1])}</small></span>`).join('')}</div>
       <p class="muted">المسدد شهرياً من دفعاتك المسجلة.</p></section>`;
   }
 
   function paidPanel(app, t) {
     const closed = [...t.closed].sort((a, b) => (b.debt.paidOffAt || '').localeCompare(a.debt.paidOffAt || ''));
     const list = closed.length ? `<section class="card"><header class="card-head"><h2>ديون مسددة بالكامل</h2></header><div class="tx-list">${closed.map(s => `<button type="button" class="tx" data-action="debt-details" data-id="${WR.safe(s.id)}">
-        <span class="tx-ic" style="--c:#4F9D69">${WR.icon('check')}</span><span class="tx-text"><b>${WR.safe(s.person)}</b><small>اكتمل ${WR.safe(dateText(s.debt.paidOffAt))} · ${n(s.debt.payments.length)} دفعات${s.surplus ? ' · بقي معزول ' + WR.safe(WR.moneyText(s.surplus)) : ''}</small></span>
+        <span class="tx-ic" style="--c:#4F9D69">${WR.icon('check')}</span><span class="tx-text"><b>${WR.safe(s.person)}</b><small>اكتمل ${WR.safe(dateText(s.debt.paidOffAt))} · ${WR.count(s.debt.payments.length, WR.NOUN.payment)}${s.surplus ? ' · بقي معزول ' + WR.safe(WR.moneyText(s.surplus)) : ''}</small></span>
         <span class="tx-amount">${WR.money(s.principal)}</span></button>`).join('')}</div></section>`
       : WR.empty('check', 'بعدك ما كملت دين', 'أول ما تكمل تسديد أي دين ينتقل هنا مع سجله الكامل.');
     return journey(app, t) + list;
@@ -195,18 +192,21 @@
   // ------------------------------------------------------------------ plan & simulator
   function simState(app) {
     const prefs = D.settings(app.state), cap = D.capacity(app.state, { today: app.today() });
-    if (!sim) sim = { strategy: prefs.strategy, monthlyBudget: cap.budget, extra: 0, extraKey: app.currentKey(), payday: D.payday(app.state), order: [...prefs.order], custom: { ...prefs.custom } };
+    // The trial starts from the user's own plan (this month's saving for all debts), so it opens on a real date.
+    if (!sim) sim = { strategy: prefs.strategy, monthlyBudget: prefs.monthlyBudget ?? (P.perDebt(app.state, { today: app.today() }).total || cap.budget), extra: 0, extraKey: app.currentKey(), payday: D.payday(app.state), order: [...prefs.order], custom: { ...prefs.custom } };
     return sim;
   }
   const simOptions = (app, s) => ({ today: app.today(), strategy: s.strategy, monthlyBudget: s.monthlyBudget, extra: s.extra ? [{ key: s.extraKey, amount: s.extra }] : [], order: s.order, custom: s.custom });
 
+  /** Past points are calendar months (when each payment happened); plan points are financial months. */
+  const chartMonth = p => p.kind === 'plan' ? monthText(p.key) : F.periodTitle(p.key, 1, digits());
   function lineChart(app, result) {
     const past = D.remainingHistory(app.state, { today: app.today(), months: 6 });
     const future = result.timeline.slice(1, 13);
     const points = [...past.map(p => ({ ...p, kind: 'actual' })), ...future.map(p => ({ ...p, kind: 'plan' }))];
     if (points.length < 2) return '';
-    const max = Math.max(1, ...points.map(p => p.remaining)), w = 320, h = 120, stepX = w / (points.length - 1);
-    const xy = (p, i) => `${(w - i * stepX).toFixed(1)},${(h - 8 - p.remaining / max * (h - 24)).toFixed(1)}`;
+    const max = Math.max(1, ...points.map(p => p.remaining)), w = 320, h = 120, edge = 5, stepX = (w - 2 * edge) / (points.length - 1);
+    const xy = (p, i) => `${(w - edge - i * stepX).toFixed(1)},${(h - 8 - p.remaining / max * (h - 24)).toFixed(1)}`;
     const split = past.length - 1;
     const actual = points.slice(0, split + 1).map((p, i) => xy(p, i)).join(' ');
     const planned = points.slice(split).map((p, i) => xy(p, i + split)).join(' ');
@@ -214,7 +214,7 @@
         <line x1="0" y1="${h - 8}" x2="${w}" y2="${h - 8}" class="axis"/>
         ${actual.includes(' ') ? `<polyline points="${actual}" class="actual"/>` : ''}<polyline points="${planned}" class="plan"/>
         ${points.map((p, i) => `<circle cx="${xy(p, i).split(',')[0]}" cy="${xy(p, i).split(',')[1]}" r="3" class="${p.kind}"/>`).join('')}
-      </svg><figcaption><span class="key actual">الفعلي</span><span class="key plan">المتوقع حسب الخطة</span><span class="muted">${WR.safe(monthText(points[0].key))} ← ${WR.safe(monthText(points[points.length - 1].key))}</span></figcaption></figure>`;
+      </svg><figcaption><span class="key actual">الفعلي</span><span class="key plan">المتوقع حسب الخطة</span><span class="muted">${WR.safe(chartMonth(points[0]))} ← ${WR.safe(chartMonth(points[points.length - 1]))}</span></figcaption></figure>`;
   }
 
   function planResults(app, result, approved) {
@@ -224,8 +224,8 @@
     const actual = P.committedIn(app.state, app.currentKey());
     const persons = new Map(D.list(app.state).map(d => [d.id, d.person]));
     return `<div class="debt-sim-results" aria-live="polite">
-      <div class="debt-compare">
-        <div data-kind="proposed"><small>المقترحة الآن</small><b>${WR.safe(freeText)}</b><span>${WR.money(s.monthlyBudget)} شهرياً</span></div>
+      <div class="debt-compare" style="--len:${WR.fitLen(actual)}">
+        <div data-kind="proposed"><small>بهالتجربة</small><b>${WR.safe(freeText)}</b><span>${WR.money(s.monthlyBudget)} شهرياً</span></div>
         <div data-kind="approved"><small>المعتمدة</small><b>${approvedPlan ? WR.safe(approvedPlan.monthsToFree ? monthsWord(approvedPlan.monthsToFree) : 'ما تكتمل') : 'لم تعتمد خطة'}</b><span>${approved ? WR.money(approved.monthlyBudget) + ' شهرياً' : '—'}</span></div>
         <div data-kind="actual"><small>المنفّذ هالشهر</small><b>${WR.money(actual)}</b><span>دفعات وعزل فعلي</span></div>
       </div>
@@ -241,11 +241,11 @@
           <small>هذا الشهر: <b>${WR.money(info.first)}</b>${info.payoffKey ? ` · يكتمل ${WR.safe(monthText(info.payoffKey))}` : ' · ما يكتمل بهذه الخطة'}</small></div>
           ${['hybrid', 'humane', 'custom'].includes(s.strategy) ? `<span class="debt-move"><button type="button" class="icon-btn" data-sim-move="-1" data-id="${WR.safe(o.id)}" aria-label="${WR.safe('قدّم ' + o.person)}" ${i ? '' : 'disabled'}>▲</button><button type="button" class="icon-btn" data-sim-move="1" data-id="${WR.safe(o.id)}" aria-label="${WR.safe('أخّر ' + o.person)}" ${i < result.order.length - 1 ? '' : 'disabled'}>▼</button></span>` : ''}</li>`;
       }).join('')}</ol>
-      ${result.months.length ? `<h3 class="debt-sub">جدول الأشهر القادمة</h3><div class="debt-schedule" role="table" aria-label="جدول السداد المقترح">
+      ${result.months.length ? `<h3 class="debt-sub">جدول الأشهر القادمة <small>المبالغ بـ${WR.safe(WR.cur().unit)}</small></h3><div class="debt-schedule" role="table" aria-label="جدول السداد المقترح">
         <div role="row" class="head"><span role="columnheader">الشهر</span><span role="columnheader">للسداد</span><span role="columnheader">مستحق</span><span role="columnheader">عجز</span></div>
         ${result.months.slice(0, 6).map(m => {
           const parts = Object.entries(m.allocations).filter(([, a]) => a.amount).map(([id, a]) => `${WR.safe(persons.get(id) || '')} ${WR.safe(WR.fmt(a.amount))}`).join('، ');
-          return `<div role="row"><span role="cell">${WR.safe(monthText(m.key))}</span><span role="cell">${WR.money(m.cash - m.unallocated)}</span><span role="cell">${WR.money(m.required)}</span><span role="cell" class="${m.deficit ? 'neg' : ''}">${m.deficit ? WR.money(m.deficit) : '—'}</span><small role="cell" class="debt-schedule-detail">${parts || 'لا شيء'}</small></div>`;
+          return `<div role="row"><span role="cell">${WR.safe(monthText(m.key))}</span><span role="cell">${cell(m.cash - m.unallocated)}</span><span role="cell">${cell(m.required)}</span><span role="cell" class="${m.deficit ? 'neg' : ''}">${m.deficit ? cell(m.deficit) : '—'}</span><small role="cell" class="debt-schedule-detail">${parts || 'لا شيء'}</small></div>`;
         }).join('')}</div>` : ''}
     </div>`;
   }
@@ -268,9 +268,9 @@
       <dl class="debt-ledger-lines">
         ${f.sources.map(x => `<div><dt>${WR.safe(x.name)} <small>${day(x.day)}</small></dt><dd>${WR.money(x.amount)}</dd></div>`).join('')}
         <div class="total"><dt>دخلك الشهري</dt><dd>${WR.money(f.income)}</dd></div>
-        <div><dt>مصاريفك المخططة <small>${SPEND_SOURCE[f.spendingSource]}</small></dt><dd>− ${WR.money(f.spending)}</dd></div>
-        ${f.fixed ? `<div><dt>التزامات ثابتة أخرى</dt><dd>− ${WR.money(f.fixed)}</dd></div>` : ''}
-        ${f.emergency ? `<div><dt>احتياطي الطوارئ</dt><dd>− ${WR.money(f.emergency)}</dd></div>` : ''}
+        <div><dt>مصاريفك المخططة <small>${SPEND_SOURCE[f.spendingSource]}</small></dt><dd>${WR.money(f.spending, { sign: '−' })}</dd></div>
+        ${f.fixed ? `<div><dt>التزامات ثابتة أخرى</dt><dd>${WR.money(f.fixed, { sign: '−' })}</dd></div>` : ''}
+        ${f.emergency ? `<div><dt>احتياطي الطوارئ</dt><dd>${WR.money(f.emergency, { sign: '−' })}</dd></div>` : ''}
         <div class="total"><dt>يبقى للديون</dt><dd class="${f.room < 0 ? 'neg' : ''}">${WR.money(f.room)}</dd></div>
         <div><dt>تحتاج للديون هالشهر</dt><dd>${WR.money(f.target)}</dd></div>
       </dl>
@@ -297,7 +297,7 @@
     return `<section class="card debt-goal" aria-labelledby="debt-goal-title" data-goal>
       <header class="card-head"><h2 id="debt-goal-title">كم لازم أوفّر لكل دين؟</h2><small class="muted">${WR.safe(monthText(g.key))}</small></header>
       <div class="debt-goal-answer"><small>مجموع التوفير هالشهر لكل الديون</small><strong>${WR.money(g.total)}</strong>
-        ${bar(pct, 'ok', 'ما أنجزته من توفير هالشهر')}
+        ${bar(pct, 'debt', 'ما أنجزته من توفير هالشهر')}
         <span>${g.left ? `أنجزت ${WR.money(g.done)} · باقي <b>${WR.money(g.left)}</b>` : 'أنجزت توفير هالشهر لكل الديون'}</span></div>
       <div class="debt-goal-rows">${g.rows.map(r => {
         const p = r.target ? Math.min(100, Math.round(r.done / r.target * 100)) : 100;
@@ -309,7 +309,7 @@
             <small class="muted">${SOURCE[r.source]} · ${WR.safe(monthsWord(r.monthsLeft))}</small></label>
           <div class="debt-goal-amount"><div><small>وفّر هالشهر</small><strong>${WR.money(r.target)}</strong></div>
             ${r.monthsLeft > 1 && r.next ? `<div><small>وبعدها شهرياً</small><b>${WR.money(r.next)}</b></div>` : r.monthsLeft === 1 ? '<div><small>آخر شهر</small><b>كامل المتبقي</b></div>' : ''}</div>
-          ${bar(p, 'ok', 'توفير هالشهر لـ ' + r.person)}
+          ${bar(p, 'debt', 'توفير هالشهر لـ ' + r.person)}
           <p class="debt-goal-status">${r.left ? `أنجزت ${WR.money(r.done)} · باقي <b>${WR.money(r.left)}</b>` : `${WR.icon('check')} أنجزت توفير هالشهر لهذا الدين`}</p>
           ${r.left ? `<div class="debt-actions"><button type="button" class="btn small primary" data-action="debt-isolate" data-id="${WR.safe(r.id)}">${WR.icon('shield')}اعزل</button>
             <button type="button" class="btn small ghost" data-action="debt-pay" data-id="${WR.safe(r.id)}">${WR.icon('check')}سدّد</button></div>` : ''}
@@ -323,18 +323,18 @@
     const s = simState(app), prefs = D.settings(app.state), cap = D.capacity(app.state, { today: app.today() });
     const result = P.plan(app.state, simOptions(app, s));
     const dec = WR.cur().dec, open = D.totals(app.state, { today: app.today() }).open;
-    const sourceNote = { history: `متوسط آخر ${monthsWord(cap.months)}`, sources: 'من مصادر الدخل المجدولة', manual: 'حددته بنفسك', none: 'غير معروف' };
+    const sourceNote = { history: `متوسط آخر ${monthsWord(cap.months)}`, budgets: 'مجموع ميزانياتك الشهرية', sources: 'من مصادر الدخل المجدولة', manual: 'حددته بنفسك', none: 'غير معروف' };
     const keys = [0, 1, 2, 3].map(i => F.shiftKey(app.currentKey(), i));
     return `${open.length ? fitCard(app) + goalCard(app) : ''}<section class="card debt-capacity" aria-labelledby="debt-capacity-title">
         <header class="card-head"><h2 id="debt-capacity-title">قدرتك على السداد</h2><button type="button" class="btn small ghost" data-action="debt-capacity">${WR.icon('edit')}عدّل</button></header>
         <dl class="debt-ledger-lines">
           <div><dt>الدخل المتوقع شهرياً <small>${WR.safe(sourceNote[cap.incomeSource])}</small></dt><dd>${WR.money(cap.income)}</dd></div>
-          <div><dt>المصروف الأساسي <small>${WR.safe(sourceNote[cap.essentialsSource])}</small></dt><dd>− ${WR.money(cap.essentials)}</dd></div>
-          <div><dt>التزامات ثابتة أخرى</dt><dd>− ${WR.money(cap.fixed)}</dd></div>
-          <div><dt>احتياطي الطوارئ</dt><dd>− ${WR.money(cap.emergency)}</dd></div>
+          <div><dt>المصروف الأساسي <small>${WR.safe(sourceNote[cap.essentialsSource])}</small></dt><dd>${WR.money(cap.essentials, { sign: '−' })}</dd></div>
+          <div><dt>التزامات ثابتة أخرى</dt><dd>${WR.money(cap.fixed, { sign: '−' })}</dd></div>
+          <div><dt>احتياطي الطوارئ</dt><dd>${WR.money(cap.emergency, { sign: '−' })}</dd></div>
           <div class="total"><dt>القدرة الشهرية التقديرية</dt><dd>${WR.money(cap.capacity)}</dd></div>
         </dl>
-        <dl class="debt-mini">
+        <dl class="debt-mini" style="--len:${WR.fitLen(cap.availableNow, cap.isolated, result.months[0]?.required || 0)}">
           <div><dt>متاح فعلياً الآن</dt><dd>${WR.money(cap.availableNow)}</dd></div>
           <div><dt>معزول للديون</dt><dd>${WR.money(cap.isolated)}</dd></div>
           <div><dt>مستحق هالشهر</dt><dd>${WR.money(result.months[0]?.required || 0)}</dd></div>
@@ -363,9 +363,9 @@
   function planVsActual(app) {
     const cmp = P.compare(app.state, { today: app.today() });
     if (!cmp || !cmp.rows.length) return '';
-    return `<section class="card"><header class="card-head"><h2>الخطة مقابل التنفيذ</h2><small class="muted">اعتمدتها ${WR.safe(dateText(cmp.approved.at))}</small></header>
+    return `<section class="card"><header class="card-head"><h2>الخطة مقابل التنفيذ</h2><small class="muted">اعتمدتها ${WR.safe(dateText(cmp.approved.at))} · المبالغ بـ${WR.safe(WR.cur().unit)}</small></header>
       <div class="debt-schedule" role="table" aria-label="الخطة مقابل التنفيذ"><div role="row" class="head"><span role="columnheader">الشهر</span><span role="columnheader">المخطط</span><span role="columnheader">الفعلي</span><span role="columnheader">الفرق</span></div>
-      ${cmp.rows.map(r => `<div role="row"><span role="cell">${WR.safe(monthText(r.key))}</span><span role="cell">${WR.money(r.planned)}</span><span role="cell">${WR.money(r.actual)}</span><span role="cell" class="${r.gap < 0 ? 'neg' : 'pos'}">${WR.money(r.gap, { sign: r.gap > 0 ? '+' : '' })}</span></div>`).join('')}</div></section>`;
+      ${cmp.rows.map(r => `<div role="row"><span role="cell">${WR.safe(monthText(r.key))}</span><span role="cell">${cell(r.planned)}</span><span role="cell">${cell(r.actual)}</span><span role="cell" class="${r.gap < 0 ? 'neg' : 'pos'}">${cell(r.gap, r.gap > 0 ? '+' : '')}</span></div>`).join('')}</div></section>`;
   }
 
   function bindSim(root, app) {
@@ -436,12 +436,18 @@
     const panel = { people: () => listPanel(app, 'personal'), installments: () => listPanel(app, 'installment'), plan: () => planPanel(app),
       payments: () => paymentsPanel(app), paid: () => paidPanel(app, t) }[app.debtTab]();
     return head + `<div class="debt-layout">
-        <div class="debt-top">${hero(t, result)}<div class="debt-side">${nextCard(t)}${assistant(insights)}</div></div>
+        <div class="debt-top">${hero(t, P.freeDate(s, { today: app.today() }))}<div class="debt-side">${nextCard(t)}${assistant(insights)}</div></div>
         ${tabs(app.debtTab)}<div class="debt-panel" data-debt-panel>${panel}</div></div>`;
   }
 
   function bind(root, app) {
     if (app.debtTab === 'plan') bindSim(root, app);
+    // The row of tabs is redrawn with the page, so it would jump back to its start: keep the open tab in view.
+    const track = root.querySelector('.debt-tabs-track'), open = track?.querySelector('[aria-pressed="true"]');
+    if (open) {
+      const t = track.getBoundingClientRect(), o = open.getBoundingClientRect();
+      track.scrollLeft += (o.left + o.right) / 2 - (t.left + t.right) / 2;
+    }
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const el = root.querySelector('.debt-hero-amount[data-count] .num');
     if (!el || animated || reduce) return;
@@ -574,7 +580,7 @@
   async function removeDebt(id, close) {
     const app = WR.app, debt = D.find(app.state, id);
     const count = debt.payments.length, paid = debt.payments.reduce((n, p) => n + p.amount, 0);
-    const payText = count ? `${count === 1 ? 'تنحذف دفعة واحدة' : `تنحذف ${count} دفعات`} بمجموع ${WR.moneyText(paid)} مع حركاتها، ويرجع المبلغ لرصيدك. ` : '';
+    const payText = count ? `تنحذف ${WR.count(count, WR.NOUN.payment)} بمجموع ${WR.moneyText(paid)} مع حركاتها، ويرجع المبلغ لرصيدك. ` : '';
     const keepText = debt.receiptTxId ? 'حركة استلام مبلغ القرض تبقى في حركاتك.' : 'تنحذف الوعود أيضاً.';
     const ok = await WR.confirm({ title: `حذف دين ${debt.person}؟`, text: payText + keepText + (count ? ' إذا سددت فعلاً، خلّه مسجلاً بدل الحذف.' : ' رصيدك ما يتغير.'), confirmLabel: count ? 'حذف الدين ودفعاته' : 'حذف', danger: true });
     if (!ok) return;
@@ -682,7 +688,8 @@
           try { amount = WR.parseAmount(form.querySelector('input[name=amount]').value || '0', { allowZero: true }); } catch { /* shown on submit */ }
           const source = form.querySelector('input[name=source]:checked')?.value || 'available';
           const fromReserve = source === 'auto' ? Math.min(s.reserve, amount) : 0;
-          split.textContent = amount ? (fromReserve ? `${WR.moneyText(fromReserve)} من المعزول` + (amount - fromReserve ? ` + ${WR.moneyText(amount - fromReserve)} من المتاح` : '') : `${WR.moneyText(amount)} من المتاح للصرف`) : '';
+          split.textContent = amount ? (fromReserve ? `${WR.moneyText(fromReserve)} من المعزول` + (amount - fromReserve ? ` + ${WR.moneyText(amount - fromReserve)} من المتاح` : '') : `${WR.moneyText(amount)} من المتاح للصرف`) : source === 'auto' ? 'تنخصم من المعزول أولاً' : 'تنخصم من المتاح للصرف';
+          split.dataset.idle = String(!amount);
           form.querySelector('[data-pay-account]').hidden = amount > 0 && amount === fromReserve;
           save.textContent = 'سجّل الدفعة' + (amount ? ' · ' + WR.moneyText(amount) : '');
         };
@@ -723,7 +730,7 @@
     const s = D.summary(state, debt, { today });
     const commitments = s.commitments.map(c => {
       const plan = D.savingPlan(state, c, { today });
-      const save = plan.kind === 'plan' ? `يومياً ${WR.money(plan.daily)} · أسبوعياً ${WR.money(plan.weekly)}${plan.perPayday ? ` · من كل راتب ${WR.money(plan.perPayday)} (${n(plan.paydays)} رواتب)` : ' · ما في راتب قبل الموعد'}`
+      const save = plan.kind === 'plan' ? `يومياً ${WR.money(plan.daily)} · أسبوعياً ${WR.money(plan.weekly)}${plan.perPayday ? ` · من كل راتب ${WR.money(plan.perPayday)} (${WR.count(plan.paydays, WR.NOUN.payday)})` : ' · ما في راتب قبل الموعد'}`
         : plan.kind === 'ready' ? 'المبلغ معزول وجاهز' : 'مطلوب الآن';
       return `<li data-tone="${c.overdue ? 'over' : c.need ? '' : 'ok'}"><div><b>${COMMITMENT[c.type]} · ${WR.safe(dateText(c.date))}</b> <span class="muted">${WR.safe(whenText(c.days))}</span></div>
         <div class="debt-commit-nums"><span>المطلوب ${WR.money(c.amount)}</span><span>معزول ${WR.money(c.isolated)}</span><span>باقي ${WR.money(c.need)}</span></div><small>${save}</small>
@@ -731,14 +738,14 @@
     }).join('');
     const doneDate = (() => {
       if (s.remaining <= 0) return null;
-      const r = P.plan(state, { today }); const info = r.debts.find(d => d.id === id);
-      return info?.payoffKey ? monthText(info.payoffKey) : null;
+      const row = P.freeDate(state, { today })?.rows.find(r => r.id === id);
+      return row ? monthText(row.endKey) : null;
     })();
     const payments = [...debt.payments].sort((a, b) => b.date.localeCompare(a.date));
     const body = `<div class="debt-detail">
       <div class="debt-card-amount"><span>المتبقي</span><strong>${WR.money(s.remaining)}</strong></div>
       ${bar(s.progress)}
-      <dl class="debt-mini"><div><dt>الأصلي</dt><dd>${WR.money(s.principal)}</dd></div><div><dt>المسدد</dt><dd>${WR.money(s.paid)}</dd></div><div><dt>المعزول</dt><dd>${WR.money(s.reserve)}</dd></div></dl>
+      <dl class="debt-mini" style="--len:${WR.fitLen(s.principal, s.paid, s.reserve)}"><div><dt>الأصلي</dt><dd>${WR.money(s.principal)}</dd></div><div><dt>المسدد</dt><dd>${WR.money(s.paid)}</dd></div><div><dt>المعزول</dt><dd>${WR.money(s.reserve)}</dd></div></dl>
       <dl class="debt-ledger-lines">
         <div><dt>باقي توفيره</dt><dd>${WR.money(s.toSave)}</dd></div>
         <div><dt>الحالة</dt><dd>${statusPill(s.status)}</dd></div>
@@ -746,7 +753,7 @@
         <div><dt>الأولوية · المرونة</dt><dd>${WR.safe(D.PRIORITIES[debt.priority])} · ${WR.safe(D.FLEXIBILITY[debt.flexibility])}</dd></div>
         <div><dt>تاريخ الاستدانة</dt><dd>${WR.safe(dateText(debt.borrowedOn))}</dd></div>
         ${debt.minPayment ? `<div><dt>الدفعة الشهرية</dt><dd>${WR.money(debt.minPayment)}${debt.payDay ? ' · يوم ' + n(debt.payDay) : ''}</dd></div>` : ''}
-        ${debt.minPayment && s.remaining > 0 ? `<div><dt>دفعات متوقعة</dt><dd>${n(Math.ceil(s.remaining / debt.minPayment))}</dd></div>` : ''}
+        ${debt.minPayment && s.remaining > 0 ? `<div><dt>باقي عليه</dt><dd>${WR.count(Math.ceil(s.remaining / debt.minPayment), WR.NOUN.payment)}</dd></div>` : ''}
         <div><dt>الانتهاء المتوقع</dt><dd>${s.remaining <= 0 ? 'اكتمل ' + WR.safe(dateText(debt.paidOffAt)) : doneDate ? WR.safe(doneDate) : 'حسب توفر المبلغ الشهري'}</dd></div>
         ${debt.origin === 'received' ? `<div><dt>الاستلام</dt><dd>${debt.receiptTxId ? 'سُجّل كدخل يوم ' + WR.safe(dateText(debt.borrowedOn)) : '—'}</dd></div>` : ''}
       </dl>
@@ -825,7 +832,7 @@
     if (!g.total) return '';
     const pct = Math.min(100, Math.round(g.done / g.total * 100));
     return `<div class="debt-month-goal"><div><small>هالشهر وفّر للديون</small><b>${WR.money(g.total)}</b></div>
-      ${bar(pct, 'ok', 'ما أنجزته من توفير هالشهر')}
+      ${bar(pct, 'debt', 'ما أنجزته من توفير هالشهر')}
       <small class="muted">${g.left ? `أنجزت ${WR.safe(WR.moneyText(g.done))} · باقي ${WR.safe(WR.moneyText(g.left))}` : 'أنجزت مبلغ هالشهر كامل'}</small>
       <ul class="debt-month-people">${g.rows.filter(r => r.left).slice(0, 4).map(r => `<li><span>${WR.safe(r.person)}</span><b>${WR.money(r.left)}</b></li>`).join('')}</ul></div>`;
   }

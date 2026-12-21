@@ -36,15 +36,15 @@
     const max = Math.max(1, ...ranked.map(c => c.spent));
     return ranked.slice(0, limit).map(c => `<button type="button" class="bar-row" data-action="show-category" data-id="${WR.safe(c.id)}"
       aria-label="${WR.safe(c.name)}: ${WR.safe(WR.moneyText(c.spent))}، ${Math.round(c.share * 100)}%">
-      <span class="bar-head"><span class="bar-name"><i style="--c:${c.color}">${WR.icon(c.icon)}</i>${WR.safe(c.name)}</span>
-      <span class="bar-value">${WR.money(c.spent)}<small dir="ltr">${Math.round(c.share * 100)}%</small></span></span>
+      <span class="bar-head"><span class="bar-name"><i style="--c:${c.color}">${WR.icon(c.icon)}</i><span>${WR.safe(c.name)}</span></span>
+      <span class="bar-value">${WR.money(c.spent)}<small>${WR.pct(c.share * 100)}</small></span></span>
       <span class="bar-track"><span class="bar-fill" style="width:${Math.max(2, Math.round(c.spent / max * 100))}%"></span></span></button>`).join('');
   };
 
   /** Debt money kept apart from living expense and earned income, but always visible. */
   WR.debtFlowLine = m => m.debtPaid || m.loans ? `<p class="debt-flow-line">${m.debtPaid ? `<a href="#debts"><span>${WR.icon('check')}سددت ديون</span><b>${WR.money(m.debtPaid)}</b></a>` : ''}${m.loans ? `<a href="#debts"><span>${WR.icon('income')}استلمت قروض</span><b>${WR.money(m.loans)}</b></a>` : ''}</p>` : '';
   WR.debtBar = amount => amount ? `<a href="#debts" class="bar-row debt-bar" aria-label="${WR.safe('سداد ديون: ' + WR.moneyText(amount) + '، خارج مصروف المعيشة')}">
-      <span class="bar-head"><span class="bar-name"><i>${WR.icon('check')}</i>سداد ديون <small>خارج مصروف المعيشة</small></span><span class="bar-value">${WR.money(amount)}</span></span></a>` : '';
+      <span class="bar-head"><span class="bar-name"><i>${WR.icon('check')}</i><span>سداد ديون <small>خارج مصروف المعيشة</small></span></span><span class="bar-value">${WR.money(amount)}</span></span></a>` : '';
 
   function additionalIncomeRows(state, key) {
     const { total, groups } = L.additionalIncome(state, key);
@@ -62,13 +62,8 @@
   /** Days left in the current financial month, as plain words. */
   function daysLeftText(app) {
     const s = app.state, period = F.periodByKey(app.currentKey(), s.settings.monthStartDay), days = F.daysBetween(app.today(), period.end);
-    if (days < 0) return '';
-    const count = F.formatAmount(days, 0, s.settings.digits);
-    return days === 0 ? 'آخر يوم' : days === 1 ? 'باقيلك يوم واحد' : days === 2 ? 'باقيلك يومين' : `باقيلك ${count} ${days <= 10 ? 'أيام' : 'يوم'}`;
+    return days < 0 ? '' : days === 0 ? 'آخر يوم' : `باقيلك ${WR.count(days, WR.NOUN.day)}`;
   }
-  /** Digits + separators of a formatted amount: lets the CSS shrink very long numbers instead of clipping them. */
-  const fitLen = v => String(WR.fmt(Math.abs(v))).length + (v < 0 ? 1 : 0);
-
   /** Where «المتاح للصرف» came from this financial month, line by line, so the number never looks unexplained. */
   /** The month the opening balance was carried from, by name («تشرين الثاني 2026»). */
   const prevTitle = (s, key) => F.periodTitle(F.shiftKey(key, -1), s.settings.monthStartDay, s.settings.digits);
@@ -90,7 +85,7 @@
     ].filter(Boolean);
     if (rows.length < 2 && !f.start) return '';
     return `<details class="wallet-flow"><summary><span class="wallet-flow-q"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 20V5 M4 9l4-4 4 4 M16 4v15 M12 15l4 4 4-4"/></svg></span>شلون صارت هيج؟</summary><dl>
-      ${rows.map(([label, v, sign]) => `<div data-sign="${sign || '='}"><dt>${label}</dt><dd>${sign ? `<span aria-hidden="true">${sign}</span>` : ''}${WR.money(v)}</dd></div>`).join('')}
+      ${rows.map(([label, v, sign]) => `<div data-sign="${sign || '='}"><dt>${label}</dt><dd>${WR.money(v, { sign })}</dd></div>`).join('')}
       <div class="total"><dt>المتاح الآن</dt><dd>${WR.money(f.end)}</dd></div></dl></details>`;
   }
 
@@ -125,7 +120,7 @@
     const label = parts.map(x => `${x.label} ${WR.moneyText(x.v)}`).join('، ');
     return `<div class="st-flow">
       <div class="st-bar" role="img" aria-label="${WR.safe('وين راحت فلوس هالشهر: ' + label)}">${parts.map(x => `<i data-k="${x.k}" style="flex-grow:${x.v}"></i>`).join('')}</div>
-      <ul class="st-stats" style="--cols:${Math.min(parts.length, 3)}">${parts.map(x => `<li data-k="${x.k}"><span>${x.label}</span><b class="ds-fit" style="--len:${fitLen(x.v)}">${WR.safe(WR.fmt(x.v))}</b></li>`).join('')}</ul>
+      <ul class="st-stats" style="--cols:${Math.min(parts.length, 3)};--len:${WR.fitLen(...parts.map(x => x.v))}">${parts.map(x => `<li data-k="${x.k}"><span>${x.label}</span><b class="ds-fit">${WR.safe(WR.fmt(x.v))}</b></li>`).join('')}</ul>
       <p class="st-source">من ${WR.safe(sources.map(([n, v]) => n + ' ' + WR.fmt(v)).join(' + '))}</p>
     </div>`;
   }
@@ -136,12 +131,13 @@
     if (!D || !P || !D.list(app.state).length) return '';
     const g = P.perDebt(app.state, { today: app.today() });
     if (!g.rows.length) return '';
-    const sums = D.summaries(app.state, { today: app.today() }), digits = app.state.settings.digits;
+    const sums = D.summaries(app.state, { today: app.today() });
     return `<section class="ds-section" aria-labelledby="home-debts-title">
       <header class="ds-section-head"><h2 id="home-debts-title">التزامات هالشهر</h2><a href="#debts" class="link">الخطة${WR.icon('next')}</a></header>
       <div class="ds-list">${g.rows.map(r => {
         const next = sums.find(x => x.id === r.id)?.commitments[0];
-        const when = next ? (next.days < 0 ? `<span class="is-late">متأخر ${F.formatAmount(-next.days, 0, digits)} يوم</span>` : `موعده بعد ${F.formatAmount(next.days, 0, digits)} يوم`) : 'بدون موعد';
+        const when = !next ? 'بدون موعد' : next.days < 0 ? `<span class="is-late">متأخر ${WR.count(-next.days, WR.NOUN.day)}</span>`
+          : next.days === 0 ? 'موعده اليوم' : next.days === 1 ? 'موعده باچر' : `موعده بعد ${WR.count(next.days, WR.NOUN.day)}`;
         const pct = r.target ? Math.min(100, Math.round(r.done / r.target * 100)) : 100;
         return `<button type="button" class="ds-ob" data-action="debt-details" data-id="${WR.safe(r.id)}">
           <span class="ds-ob-text"><b>${WR.safe(r.person)}</b><small>باقي ${WR.safe(WR.moneyText(r.remaining))} · ${when}</small></span>
@@ -170,7 +166,7 @@
     // 1. Statement: the money you have now (always the current balance), and where this month's money went.
     const statement = `<section class="ds-statement ${shown < 0 ? 'is-negative' : ''}" aria-labelledby="st-label">
       <h1 class="st-label" id="st-label">${shown < 0 ? 'رصيدك بالسالب' : unified ? 'فلوسك المتاحة الآن' : 'مجموع أرصدتك'}</h1>
-      <strong class="st-amount ds-fit" style="--len:${fitLen(shown)}">${WR.money(shown)}</strong>
+      <strong class="st-amount ds-fit" style="--len:${WR.fitLen(shown)}">${WR.money(shown)}</strong>
       ${reserved || hasReserve ? `<p class="st-meta">${reserved ? `${unified ? 'المجموع ' + WR.safe(WR.moneyText(b.total)) + ' · ' : ''}معزول ${WR.safe(WR.moneyText(reserved))}` : ''}${hasReserve ? WR.reserveButton() : ''}</p>` : ''}
       ${unified ? carryLine(s, current, b) : ''}
       ${shown < 0 ? `<p class="st-negative">صرفت أكثر من فلوسك المسجلة بـ ${WR.safe(WR.moneyText(-shown))}. سجّل دخلاً ما سجلته بعد، أو صحّح حركة غلط.</p>` : ''}
@@ -192,10 +188,10 @@
       : isCurrent && m.budgetTotal && m.pace.status !== 'ok' ? PACE[m.pace.status][1] : '';
     const spent = `<section class="ds-metric" aria-labelledby="metric-spent">
       <h2 id="metric-spent">صرفت ${isCurrent ? 'هالشهر' : 'بهذا الشهر'}</h2>
-      <strong class="ds-metric-value ds-fit" style="--len:${fitLen(m.living)}">${WR.money(m.living)}</strong>
+      <strong class="ds-metric-value ds-fit" style="--len:${WR.fitLen(m.living)}">${WR.money(m.living)}</strong>
       ${m.budgetTotal ? `<div class="meter ds-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${usedPct}" aria-label="نسبة المصروف من الميزانية"><i style="width:${usedPct}%" data-level="${m.pace.status}"></i>${isCurrent ? `<em style="inset-inline-start:${Math.min(100, m.pace.elapsed)}%" title="مضى من الشهر"></em>` : ''}</div>
-        <p class="ds-metric-sub">${m.pace.used}% من الميزانية</p>${isCurrent ? `<p class="ds-metric-sub ds-pace-note">مضى ${m.pace.elapsed}% من الشهر</p>` : ''}
-        ${isCurrent && m.pace.status !== 'over' && !warning ? `<p class="ds-metric-sub">تقدر تصرف <span class="nowrap">${WR.safe(WR.moneyText(m.pace.daily))}</span> يومياً</p>` : ''}`
+        <p class="ds-metric-sub">${WR.pct(m.pace.used)} من الميزانية</p>${isCurrent ? `<p class="ds-metric-sub ds-pace-note"><span>مضى ${WR.pct(m.pace.elapsed)} من الشهر</span></p>` : ''}
+        ${isCurrent && m.pace.status !== 'over' && !warning ? `<p class="ds-metric-sub">تكدر تصرف <span class="nowrap">${WR.safe(WR.moneyText(m.pace.daily))}</span> يومياً</p>` : ''}`
         : `<a href="#budget" class="btn small ghost ds-metric-action">${WR.icon('plus')}حدد ميزانية</a>`}
       ${warning ? `<p class="ds-metric-sub is-over">${warning}</p>` : m.income ? `<p class="ds-metric-sub">من دخل <span class="nowrap">${WR.safe(WR.moneyText(m.ownIncome))}</span></p>` : `<p class="ds-metric-sub">بعدك ما سجّلت دخل ${isCurrent ? 'هالشهر' : 'بهذا الشهر'}</p>`}
     </section>`;
@@ -205,13 +201,13 @@
     const fit = g && g.total ? P.incomeFit(s, { today }) : null;
     const second = g && g.total ? `<a href="#debts" class="ds-metric is-link" aria-labelledby="metric-debts">
       <h2 id="metric-debts">للديون هالشهر</h2>
-      <strong class="ds-metric-value is-debt ds-fit" style="--len:${fitLen(g.left)}">${WR.money(g.left)}</strong>
+      <strong class="ds-metric-value is-debt ds-fit" style="--len:${WR.fitLen(g.left)}">${WR.money(g.left)}</strong>
       <div class="meter ds-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${gPct}" aria-label="ما أنجزته من توفير الديون"><i style="width:${gPct}%" data-level="debt"></i></div>
       <p class="ds-metric-sub">${g.left ? `باقي من <span class="nowrap">${WR.safe(WR.moneyText(g.total))}</span>` : 'أنجزت مبلغ هالشهر كامل'}</p>
       ${g.done ? `<p class="ds-metric-sub">أنجزت <span class="nowrap">${WR.safe(WR.moneyText(g.done))}</span></p>` : ''}
-      ${fit && fit.income ? `<p class="ds-metric-sub ${fit.fits ? 'is-ok' : 'is-over'}">${fit.fits ? 'ضمن دخلك' : 'أكبر من دخلك'}</p>` : ''}</a>`
+      ${fit && fit.income ? `<p class="ds-metric-sub ${fit.fits ? 'is-ok' : 'is-over'}">${fit.fits ? 'ضمن دخلك' : 'أكثر من الباقي من دخلك'}</p>` : ''}</a>`
       : `<section class="ds-metric" aria-labelledby="metric-income"><h2 id="metric-income">دخلك ${isCurrent ? 'هالشهر' : 'بهذا الشهر'}</h2>
-      <strong class="ds-metric-value is-in ds-fit" style="--len:${fitLen(m.ownIncome)}">${WR.money(m.ownIncome)}</strong>
+      <strong class="ds-metric-value is-in ds-fit" style="--len:${WR.fitLen(m.ownIncome)}">${WR.money(m.ownIncome)}</strong>
       ${m.loans ? `<p class="ds-metric-sub">وقروض استلمتها <span class="nowrap">${WR.safe(WR.moneyText(m.loans))}</span></p>` : ''}
       ${m.debtPaid ? `<p class="ds-metric-sub">سددت ديون <span class="nowrap">${WR.safe(WR.moneyText(m.debtPaid))}</span> خارج المعيشة</p>` : ''}</section>`;
 
@@ -221,7 +217,7 @@
     const extraNames = new Set(extraNow.groups.map(x => x.name));
     const payroll = L.incomeBySource(s, key, ownIn).filter(x => !extraNames.has(x.name));
     const incomeStrip = ownIn.length ? `<section class="ds-income" aria-labelledby="income-now-title">
-      <div class="ds-income-head"><h2 id="income-now-title">دخلك ${isCurrent ? 'هالشهر' : 'بهذا الشهر'}</h2><strong class="ds-fit" style="--len:${fitLen(m.ownIncome)}">${WR.money(m.ownIncome)}</strong></div>
+      <div class="ds-income-head"><h2 id="income-now-title">دخلك ${isCurrent ? 'هالشهر' : 'بهذا الشهر'}</h2><strong class="ds-fit" style="--len:${WR.fitLen(m.ownIncome)}">${WR.money(m.ownIncome)}</strong></div>
       <ul class="ds-income-parts">${payroll.map(x => `<li><span>${WR.safe(x.name)}</span><b>${WR.safe(WR.fmt(x.amount))}</b></li>`).join('')}
         ${extraNow.total ? `<li class="is-extra"><button type="button" data-action="scroll-extra"><span>دخل إضافي</span><b>${WR.safe(WR.fmt(extraNow.total))}</b></button></li>` : ''}</ul>
       ${m.loans ? `<p class="ds-metric-sub">وقروض استلمتها ${WR.safe(WR.moneyText(m.loans))} (ما تنحسب دخل)</p>` : ''}
