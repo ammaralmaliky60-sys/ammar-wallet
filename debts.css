@@ -205,9 +205,10 @@
 .debt-home { display: grid; gap: 8px; }
 .debt-home p { margin: 0; font-size: 13px; }
 
-/* Six destinations in the mobile dock: same rhythm, slightly tighter labels. */
+/* Five places in the mobile dock, «سجّل» in the middle. Reports sit in the top bar; the theme is chosen in settings. */
 @media (max-width: 899px) {
-  #tabbar { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  #tabbar { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  #themeBtn { display: none; }
   #tabbar .nav-item span, #tabbar .tab-add span { max-width: 100%; overflow: hidden; text-overflow: clip; white-space: nowrap; }
 }
 @media (max-width: 374px) {
@@ -299,3 +300,34 @@
 .debt-fit-paydays li > span > small,.debt-fit-now li > span > small{font-size:12px;color:var(--ds-muted)}
 .debt-fit-paydays li > b{color:var(--ds-debt);font-weight:600;white-space:nowrap}
 .debt-ledger-lines dd.neg{color:var(--ds-out)}
+
+/* ---- Plan: what is used every month stays open, the rest folds to one line ---- */
+.debt-goal-answer{padding:0;background:none;margin-bottom:4px}
+.debt-goal-answer{gap:6px}
+.debt-goal-answer > p{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0}
+.debt-fold-in > summary > em{margin-inline-start:auto;font-style:normal;font-size:var(--ds-fs-min)}
+.debt-goal-rows{gap:0;margin:8px 0 0}
+.debt-goal-row{gap:8px;padding:14px 0 4px;border-radius:0;background:none;border-top:1px solid var(--ds-line)}
+.debt-goal-row > header{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px}
+.debt-goal-who{display:grid;gap:2px;min-width:0}
+.debt-goal-who > b{font-weight:600}
+.debt-goal-row > header small{font-size:var(--ds-fs-min);color:var(--ds-muted)}
+.debt-goal-row > header small b{color:var(--ds-debt);font-weight:600}
+.debt-goal-row[data-tone="done"] > header small{color:var(--ds-in)}
+.debt-goal-row > header small .ic{width:14px;height:14px;vertical-align:-2px}
+.debt-fold-in > summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:var(--ds-target);font-size:var(--ds-fs-small);color:var(--ds-muted);cursor:pointer;list-style:none}
+.debt-fold-in[open] > summary{color:var(--ds-text);font-weight:600}
+.debt-fold-in > summary::-webkit-details-marker,.debt-fold > summary::-webkit-details-marker{display:none}
+.debt-fold-in > summary::after,.debt-fold > summary::after{content:"⌄";flex:none;font-size:18px;line-height:1;color:var(--ds-muted);translate:0 -3px}
+.debt-fold-in[open] > summary::after,.debt-fold[open] > summary::after{transform:rotate(180deg)}
+.debt-fold-in > .btn{margin:8px 0 10px}
+.debt-fit .debt-fold-in{margin-top:8px;border-top:1px solid var(--ds-line)}
+.debt-fit-paydays li{padding:8px 0}
+.debt-fit-paydays li > span{display:flex;align-items:baseline;gap:8px}
+details.debt-fold{display:block;padding-block:0}
+.debt-fold > summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px;padding:10px 0;cursor:pointer;list-style:none}
+.debt-fold > summary > span{display:grid;gap:2px}
+.debt-fold > summary b{font-size:var(--ds-fs-title);font-weight:700}
+.debt-fold > summary small{font-size:var(--ds-fs-min);color:var(--ds-muted)}
+.debt-fold[open]{padding-bottom:16px}
+.debt-sim-body{display:grid;gap:14px}

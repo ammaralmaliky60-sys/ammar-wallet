@@ -46,6 +46,14 @@
       ${t.action ? `<button type="button" class="btn small ghost" data-action="advisor-show" data-id="${WR.safe(t.action.id)}">${t.action.label}</button>` : ''}</div></li>`;
   }
 
+  /** The same finding as a fold: its title is always there, its text opens on tap. */
+  function fold(i, app, open) {
+    const t = say(i, app);
+    if (!t) return '';
+    return `<details class="adv-fold" data-tone="${i.tone}" ${open ? 'open' : ''}><summary><span class="adv-ic" aria-hidden="true">${WR.icon(ICON[i.tone] || 'spark')}</span><b>${t.title}</b></summary>
+      <div class="adv-text"><p>${t.text}</p>${t.action ? `<button type="button" class="link ds-link-btn" data-action="advisor-show" data-id="${WR.safe(t.action.id)}">${t.action.label}${WR.icon('next')}</button>` : ''}</div></details>`;
+  }
+
   /** The home card: the two most important findings and the way into the questions. */
   function card(app) {
     if (!A()) return '';
@@ -53,7 +61,7 @@
     return `<section class="ds-section adv-card" aria-labelledby="adv-title">
       <header class="ds-section-head"><h2 id="adv-title">محاسبك</h2>
         <button type="button" class="link ds-link-btn" data-action="advisor" aria-haspopup="dialog">اسأل محاسبك${WR.icon('next')}</button></header>
-      ${list.length ? `<ul class="adv-list">${list.map(i => row(i, app)).join('')}</ul>`
+      ${list.length ? `<div class="adv-list">${list.map((i, k) => fold(i, app, !k)).join('')}</div>`
         : `<p class="ds-quiet">ما عندي ملاحظات هسه. أول ما تسجّل مصاريف أكثر أكلك شلون ماشي صرفك.</p>`}
     </section>`;
   }

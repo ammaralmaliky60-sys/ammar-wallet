@@ -115,9 +115,10 @@
     dialog.classList.toggle('wide', wide);
     dialog.innerHTML = `<form class="sheet" method="dialog" novalidate>
       <header class="sheet-head"><div><h2>${WR.safe(title)}</h2>${subtitle ? `<p>${WR.safe(subtitle)}</p>` : ''}</div>
+      ${secondary?.danger ? `<button type="button" class="sheet-delete" data-secondary>${WR.icon('trash')}${WR.safe(secondary.label)}</button>` : ''}
       <button type="button" class="icon-btn" data-close aria-label="إغلاق">${WR.icon('close')}</button></header>
       <div class="sheet-body">${body}<p class="form-error" role="alert" hidden></p></div>
-      ${onSubmit || secondary ? `<footer class="sheet-foot">${secondary ? `<button type="button" class="btn ${secondary.danger ? 'danger' : 'ghost'}" data-secondary>${WR.safe(secondary.label)}</button>` : ''}
+      ${onSubmit || secondary && !secondary.danger ? `<footer class="sheet-foot">${secondary && !secondary.danger ? `<button type="button" class="btn ghost" data-secondary>${WR.safe(secondary.label)}</button>` : ''}
       ${onSubmit ? `<button type="submit" class="btn primary">${WR.safe(submitLabel)}</button>` : ''}</footer>` : ''}</form>`;
     const form = dialog.querySelector('form'), error = form.querySelector('.form-error');
     const close = () => { if (dialog.open) dialog.close(); };

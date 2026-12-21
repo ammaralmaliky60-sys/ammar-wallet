@@ -17,8 +17,7 @@ test('approved short income-overrun message is used in dashboard and reports', (
 });
 
 test('no recorded income is not mislabeled as overspending income', () => {
-  assert.match(home, /m\.income \? `<p class="ds-metric-sub/);
-  assert.match(home, /بعدك ما سجّلت دخل/);
+  assert.match(home, /m\.income \? '' : `<p class="ds-metric-sub">بعدك ما سجّلت دخل/);
   assert.match(reports, /!m\.income \? 'بعدك ما سجّلت دخل'/);
   assert.match(reports, /!m\.income \? 'muted'/);
 });

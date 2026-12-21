@@ -151,6 +151,9 @@ dialog#sheet { border-radius: var(--ds-r-card) var(--ds-r-card) 0 0 !important; 
 dialog#sheet .sheet-head { border-bottom-color: var(--ds-line); }
 dialog#sheet .sheet-head h2 { font-size: var(--ds-fs-title) !important; font-weight: 700 !important; }
 dialog#sheet .sheet-head > .icon-btn { flex: none; } /* a long subtitle squeezed it below 44px */
+/* Deleting: a quiet word in the head, far from «حفظ» under the thumb. The question that follows keeps its red button. */
+.sheet-head > .sheet-delete { display: inline-flex; align-items: center; gap: 6px; flex: none; margin-inline-start: auto; min-height: var(--ds-target); padding: 0 10px; border: 0; background: none; color: var(--ds-out); font: inherit; font-size: var(--ds-fs-small); font-weight: 600; white-space: nowrap; cursor: pointer; }
+.sheet-delete .ic { width: 17px; height: 17px; }
 dialog#sheet .sheet-foot { border: 0; border-top: 1px solid var(--ds-line); border-radius: 0; }
 .guide-item { background: var(--ds-soft) !important; border: 0 !important; border-radius: var(--ds-r-inner) !important; }
 .guide-item summary .ic { color: var(--ds-text) !important; }

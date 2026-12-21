@@ -4,7 +4,7 @@
   const L = window.WRLedger, F = window.WRFormat;
   const $ = sel => document.querySelector(sel);
   const systemAppearance = matchMedia('(prefers-color-scheme: dark)');
-  const settingsLink = $('#mobileSettings');
+  const topLinks = [$('#mobileReports'), $('#mobileSettings')];
 
   const NAV = [['home', 'home', 'الرئيسية'], ['transactions', 'list', 'الحركات'], ['debts', 'debt', 'ديوني'], ['budget', 'pie', 'الميزانية'], ['reports', 'chart', 'التقارير']];
   const PAGES = ['home', 'transactions', 'debts', 'budget', 'reports', 'settings'];
@@ -56,7 +56,7 @@
       tab.innerHTML = '<span class="liquid-indicator" aria-hidden="true"></span>' +
         NAV.slice(0, 2).map(link).join('') +
         `<button type="button" class="tab-add" data-action="add" aria-label="سجّل حركة">${WR.icon('plus')}<span>سجّل</span></button>` +
-        NAV.slice(2).map(link).join('');
+        NAV.slice(2).filter(([page]) => page !== 'reports').map(link).join('');
     }
     document.querySelectorAll('#sideNav .nav-item, #tabbar .nav-item').forEach(link => {
       const active = link.hash === '#' + app.page;
@@ -64,8 +64,7 @@
       if (active) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     });
-    if (app.page === 'settings') settingsLink.setAttribute('aria-current', 'page');
-    else settingsLink.removeAttribute('aria-current');
+    topLinks.forEach(link => link.hash === '#' + app.page ? link.setAttribute('aria-current', 'page') : link.removeAttribute('aria-current'));
     WR.motion?.syncTabIndicator();
   }
   function syncClosings() {
