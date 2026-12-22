@@ -22,6 +22,19 @@ test('amounts format with grouping, optional Arabic digits and a true minus sign
  assert.equal(F.amountInputValue(0),'');
 });
 
+test('an opening balance below zero opens in its field and comes back the same',()=>{
+ for(const [minor,dec,text] of [[-5000,0,'-5000'],[-1250,2,'-12.5'],[-5,2,'-0.05'],[1250,2,'12.5']]){
+  assert.equal(F.amountInputValue(minor,dec),text);
+  assert.equal(F.parseAmount(text,dec,{allowZero:true,signed:true}),minor);
+ }
+ assert.equal(F.parseAmount('−٥٬٠٠٠',0,{signed:true}),-5000);
+ assert.ok(Object.is(F.parseAmount('-0',0,{allowZero:true,signed:true}),0),'never minus zero');
+ assert.throws(()=>F.parseAmount('-5000'),/مبلغاً صحيحاً/,'every other amount stays positive');
+ const form=require('node:fs').readFileSync(require('node:path').join(__dirname,'../src/app/views/settings.js'),'utf8');
+ assert.match(form,/name: 'opening', value: F\.amountInputValue\(a\.opening, WR\.cur\(\)\.dec\), attrs: 'data-signed'/);
+ assert.match(form,/parseAmount\(d\.opening, \{ allowZero: true, signed: true \}\)/);
+});
+
 test('dates validate and move by days across month and year ends',()=>{
  assert.ok(F.isDate('2026-02-28'));assert.ok(!F.isDate('2026-02-30'));assert.ok(!F.isDate('2026-2-3'));
  assert.equal(F.addDays('2026-12-31',1),'2027-01-01');

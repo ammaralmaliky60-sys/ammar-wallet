@@ -28,16 +28,17 @@
       .replace(/٫/g, '.').replace(/٬/g, ',');
   }
 
-  /** "35,890" / "٣٥٨٩٠" / "12.5" -> integer minor units. Throws an Arabic message on bad input. */
-  function parseAmount(text, dec = 0, { allowZero = false } = {}) {
-    const clean = latinDigits(text).trim().replace(/\s/g, '');
+  /** "35,890" / "٣٥٨٩٠" / "12.5" -> integer minor units. Throws an Arabic message on bad input.
+   *  signed: also reads a leading minus (an opening balance can be below zero). */
+  function parseAmount(text, dec = 0, { allowZero = false, signed = false } = {}) {
+    const typed = latinDigits(text).trim().replace(/\s/g, ''), minus = signed && /^[-−]/.test(typed), clean = minus ? typed.slice(1) : typed;
     if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/.test(clean)) throw new Error('أدخل مبلغاً صحيحاً، مثل 35,000 أو 35000.');
     const [whole, fraction = ''] = clean.replace(/,/g, '').split('.');
     if (fraction.length > dec) throw new Error(dec ? `العملة تقبل ${dec} منازل عشرية فقط.` : 'هذه العملة لا تقبل كسوراً.');
     const value = Number(BigInt(whole) * 10n ** BigInt(dec) + BigInt(fraction.padEnd(dec, '0') || '0'));
     if (!Number.isSafeInteger(value)) throw new Error('المبلغ أكبر من المسموح.');
     if (value === 0 && !allowZero) throw new Error('أدخل مبلغاً أكبر من صفر.');
-    return value;
+    return minus && value ? -value : value;
   }
 
   /** Integer minor units -> grouped text, without the unit ("1,250,000" or "١٬٢٥٠٬٠٠٠"). */
@@ -52,8 +53,8 @@
   /** Value suitable for an <input> (no grouping, Latin digits). */
   function amountInputValue(minor, dec = 0) {
     if (!minor) return '';
-    const base = 10 ** dec, whole = Math.trunc(minor / base), frac = minor % base;
-    return dec && frac ? `${whole}.${String(frac).padStart(dec, '0').replace(/0+$/, '')}` : String(whole);
+    const abs = Math.abs(minor), base = 10 ** dec, whole = Math.trunc(abs / base), frac = abs % base;
+    return (minor < 0 ? '-' : '') + (dec && frac ? `${whole}.${String(frac).padStart(dec, '0').replace(/0+$/, '')}` : String(whole));
   }
 
   // ---- dates (local calendar days as "YYYY-MM-DD") ----

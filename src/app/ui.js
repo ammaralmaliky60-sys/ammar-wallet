@@ -158,13 +158,15 @@
   WR.wireAmounts = root => root.querySelectorAll('input[data-amount]').forEach(input => {
     if (input.dataset.wired) return;
     input.dataset.wired = '1';
+    // «data-signed» keeps a leading minus: only an opening balance can be below zero.
+    const minus = v => input.dataset.signed !== undefined && /^\s*[-−]/.test(v) ? '-' : '', group = v => minus(v) + groupTyping(v);
     // A saved amount opens grouped (850,000), the same as while typing it.
-    if (input.value) input.value = groupTyping(input.value);
+    if (input.value) input.value = group(input.value);
     input.addEventListener('input', () => {
       const before = input.value, caret = input.selectionStart ?? before.length;
       const digitsBefore = before.slice(0, caret).replace(/[^\d٠-٩.]/g, '').length;
-      input.value = groupTyping(before);
-      let seen = 0, pos = 0;
+      input.value = group(before);
+      let seen = 0, pos = caret && minus(before) ? 1 : 0;
       while (pos < input.value.length && seen < digitsBefore) { if (/[\d.]/.test(input.value[pos])) seen++; pos++; }
       try { input.setSelectionRange(pos, pos); } catch { /* some input types do not support selection */ }
     });
