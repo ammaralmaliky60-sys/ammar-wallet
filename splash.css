@@ -1,7 +1,7 @@
 /* Cinematic launch screen. Scoped to #splash. Timings scale with --k (1 = full, smaller = the short daily repeat). */
 @font-face{font-family:"Noto Sans Arabic Splash";src:url("./fonts/plex/IBMPlexSansArabic-Regular.woff2") format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"Noto Sans Arabic Splash";src:url("./fonts/plex/IBMPlexSansArabic-Bold.woff2") format("woff2");font-weight:500 900;font-display:swap}
-#splash.fc-launch{--k:1;--w:#f3eefb;--g:#ffc04d;position:fixed;inset:0;z-index:9999;overflow:hidden;cursor:pointer;color:var(--w);font-family:"Noto Sans Arabic Splash","IBM Plex Sans Arabic",Tahoma,sans-serif;-webkit-tap-highlight-color:transparent;background:radial-gradient(120% 80% at 50% 38%,#2c2140 0%,#1a1526 45%,#0c0a12 100%)!important}
+#splash.fc-launch{--k:1;--w:#f3eefb;--g:#ffc04d;position:fixed;inset:0;z-index:9999;overflow:hidden;cursor:pointer;color:var(--w);font-family:"Noto Sans Arabic Splash","IBM Plex Sans Arabic",Tahoma,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;background:radial-gradient(120% 80% at 50% 38%,#2c2140 0%,#1a1526 45%,#0c0a12 100%)!important}
 #splash.quick{--k:.6}
 #splash .fc-bg{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 #splash .fc-bg::before{content:"";position:absolute;inset:0;background:radial-gradient(60% 45% at 50% 40%,rgba(255,192,77,.10),transparent 70%)!important;opacity:0}
