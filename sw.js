@@ -59,7 +59,7 @@ const ASSETS = [
 
 
   // Core (order mirrors index.html)
-  './src/core/format.js?v=3.0.0',
+  './src/core/format.js?v=3.1.0',
   './src/core/ledger.js?v=1.22.0',
   './src/core/migrate.js?v=3.0.0',
   './src/core/debts.js?v=1.23.0',
@@ -69,7 +69,7 @@ const ASSETS = [
 
   // App
   './src/app/version.js',
-  './src/app/splash.js?v=2.0.2',
+  './src/app/splash.js?v=2.1.0',
   './src/app/icons.js?v=1.20.1',
   './src/app/ui.js?v=1.6.0',
   './src/app/store.js?v=3.2.0',

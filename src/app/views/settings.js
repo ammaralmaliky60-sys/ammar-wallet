@@ -91,7 +91,7 @@
         <p class="muted">اختيارية ومعطلة افتراضياً؛ لا تغيّر الحسابات أو النسخ الاحتياطية. تحترم تقليل الحركة في الجهاز.</p>
         <label class="motion-beta-setting"><span><b>صوت واهتزاز شاشة البداية</b><small>نغمة قصيرة واهتزاز خفيف عند ظهور الشعار</small></span>
           <input type="checkbox" role="switch" id="splashFeedbackToggle" ${splashFeedback() ? 'checked' : ''}></label>
-        <p class="muted">معطّل افتراضياً. قد يمنع المتصفح الصوت أو الاهتزاز عند فتح التطبيق قبل أي لمسة، والاهتزاز غير مدعوم في آيفون.</p></section>
+        <p class="muted">معطّل افتراضياً. الآيفون يمنع الصوت قبل اللمس: المس الشاشة مرة وقت الافتتاحية ويطلع، واللمسة الثانية تتخطاها. إذا الجهاز على الصامت ما ينسمع، والاهتزاز ما يشتغل على الآيفون.</p></section>
       </div></details></div>`;
   }
 
@@ -124,7 +124,7 @@
     WR.sheet({
       title: id ? `حساب «${a.name}»` : 'حساب جديد', subtitle: 'رصيد البداية هو المبلغ الموجود فعلاً في هذا الحساب قبل أول حركة سجلتها.',
       body: (a.pooled ? '' : WR.field({ label: 'اسم الحساب', name: 'name', value: a.name, attrs: 'required maxlength="40" placeholder="مثلاً: زين كاش"' })) +
-        WR.amountField({ label: 'رصيد البداية', name: 'opening', value: a.opening > 0 ? F.amountInputValue(a.opening, WR.cur().dec) : '', attrs: '' }),
+        WR.amountField({ label: 'رصيد البداية', name: 'opening', value: F.amountInputValue(a.opening, WR.cur().dec), attrs: 'data-signed' }),
       secondary: id && !a.pooled ? { label: used ? 'أرشفة الحساب' : 'حذف الحساب', danger: true, run: close => {
         if (s.accounts.filter(x => !x.archived && x.reserveTarget === undefined).length <= 1) throw new Error('يجب أن يبقى حساب عادي واحد على الأقل.');
         close(); WR.app.commit(L.removeAccount(s, id), used ? 'أُرشف الحساب وتبقى حركاته في السجل' : 'حُذف الحساب');
@@ -132,7 +132,7 @@
       onSubmit: (d, form, close) => {
         const name = a.pooled ? a.name : (d.name || '').trim();
         if (!name) throw new Error('اكتب اسم الحساب.');
-        const opening = d.opening ? WR.parseAmount(d.opening, { allowZero: true }) : 0;
+        const opening = d.opening ? WR.parseAmount(d.opening, { allowZero: true, signed: true }) : 0;
         close(); WR.app.commit(L.saveAccount(s, id ? { id, name, opening } : { name, opening, archived: false }), id ? 'تم حفظ الحساب' : `أُضيف حساب «${name}»`);
       }
     });
