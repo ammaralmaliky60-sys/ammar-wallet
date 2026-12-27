@@ -219,6 +219,27 @@
     checkDate(state, tx.date);
     return normaliseTx(tx);
   }
+  /**
+   * Several new transactions in one step: all of them are stored, or none (the error carries `index`, the wrong one).
+   * keepBalance: the money held today already allows for them (old entries written down late), so the opening
+   * balance of each account moves by the same amount and today's balances stay as they are.
+   */
+  function addTransactions(state, list, { today = F.today(), keepBalance = false } = {}) {
+    if (!Array.isArray(list) || !list.length) fail('القائمة فارغة.');
+    const entries = list.map((tx, index) => {
+      try { return prepareTransaction(state, tx, { today }); }
+      catch (error) { throw Object.assign(error, { index }); }
+    });
+    return { transactions: entries, state: withChange(state, s => {
+      s.transactions.push(...entries);
+      if (!keepBalance) return;
+      const move = (id, amount) => { const account = s.accounts.find(a => a.id === id); if (account) account.opening += amount; };
+      for (const t of entries) {
+        move(t.accountId, t.type === 'income' ? -t.amount : t.amount);
+        if (t.type === 'transfer') move(t.toAccountId, -t.amount);
+      }
+    }) };
+  }
   function updateTransaction(state, id, changes, { today = F.today() } = {}) {
     const index = state.transactions.findIndex(t => t.id === id);
     if (index < 0) fail('الحركة غير موجودة.');
@@ -331,6 +352,13 @@
   function transactionsIn(state, key) {
     const p = F.periodByKey(key, startDay(state));
     return state.transactions.filter(t => inPeriod(t, p));
+  }
+  /** Active categories, the ones used most in the last 90 expenses first. keep: a category that leads even if archived. */
+  function categoriesByUse(state, keep = '') {
+    const used = new Map();
+    for (const t of sortNewest(state.transactions).filter(t => t.type === 'expense').slice(0, 90)) used.set(t.categoryId, (used.get(t.categoryId) || 0) + 1);
+    return state.categories.filter(c => !c.archived || c.id === keep)
+      .sort((a, b) => Number(b.id === keep) - Number(a.id === keep) || (used.get(b.id) || 0) - (used.get(a.id) || 0));
   }
   /**
    * How «المتاح للصرف» moved inside a financial month, so the wallet number can be traced:
@@ -647,9 +675,9 @@
   }
 
   return { VERSION, TYPES, COLORS, ICONS, DEFAULT_CATEGORIES, DEFAULT_ACCOUNTS, uid, clone, createState, validate, registerValidator, checkDate, prepareTransaction,
-    addTransaction, updateTransaction, removeTransaction, saveCategory, saveAccount, saveIncomeSource,
+    addTransaction, addTransactions, updateTransaction, removeTransaction, saveCategory, saveAccount, saveIncomeSource,
     removeCategory, removeIncomeSource, removeAccount, updateSettings,
-    unifiedWallet, ensureWallet, walletTotals, walletFlow, moveReserve, balances, currentKey, transactionsIn, reserves, sortNewest,
+    unifiedWallet, ensureWallet, walletTotals, walletFlow, moveReserve, balances, currentKey, transactionsIn, reserves, sortNewest, categoriesByUse,
     debtFlows, rollMonths, pendingClosing, closeMonth, setMonthOpen, monthSummary, incomeStatus, incomeBySource, additionalIncome, resolveIncomeSource, incomeSourceName,
     SPOUSE_INCOME_NAME, isSpouseIncomeName, incomeEntryChoices, ensureIncomeEntrySource, monthlyIncomeSources, reminders, trend, dailyExpense, compare, budgetLevel, previousBudgetPlan, applyBudgetPlan, exceededBudgetRows };
 });

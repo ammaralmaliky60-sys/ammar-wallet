@@ -47,6 +47,7 @@ const ASSETS = [
   './design-system.css?v=1.2.0',
   './home.css?v=1.4.0',
   './pages.css?v=1.1.0',
+  './batch.css?v=1.0.0',
   './touch.css?v=1.0.1',
   './fonts/plex/IBMPlexSansArabic-Regular.woff2',
   './fonts/plex/IBMPlexSansArabic-Medium.woff2',
@@ -59,8 +60,8 @@ const ASSETS = [
 
 
   // Core (order mirrors index.html)
-  './src/core/format.js?v=3.1.0',
-  './src/core/ledger.js?v=1.22.0',
+  './src/core/format.js?v=3.2.0',
+  './src/core/ledger.js?v=1.23.0',
   './src/core/migrate.js?v=3.0.0',
   './src/core/debts.js?v=1.23.0',
   './src/core/debt-planner.js?v=1.24.0',
@@ -71,13 +72,14 @@ const ASSETS = [
   './src/app/version.js',
   './src/app/splash.js?v=2.1.0',
   './src/app/icons.js?v=1.20.1',
-  './src/app/ui.js?v=1.6.0',
-  './src/app/store.js?v=3.2.0',
-  './src/app/main.js?v=1.21.0',
-  './src/app/views/entry.js?v=1.7.0',
+  './src/app/ui.js?v=1.7.0',
+  './src/app/store.js?v=3.3.0',
+  './src/app/main.js?v=1.22.0',
+  './src/app/views/entry.js?v=1.8.0',
+  './src/app/views/batch.js?v=1.0.0',
   './src/app/views/advisor.js?v=1.1.0',
   './src/app/views/home.js?v=2.4.0',
-  './src/app/views/transactions.js?v=3.3.0',
+  './src/app/views/transactions.js?v=3.4.0',
   './src/app/section-shortcuts.js?v=1.5.13',
   './src/app/views/budget.js?v=1.21.0',
   './src/app/views/debts.js?v=1.24.0',
@@ -92,7 +94,7 @@ const ASSETS = [
   './src/app/broadcast.js?v=1.17.2',
   './src/core/schedule.js?v=1.10.11',
   './src/app/scheduled.js?v=1.10.11',
-  './src/app/guide.js?v=1.1.1',
+  './src/app/guide.js?v=1.2.0',
   './src/app/updates.js?v=1.0.0',
   './src/app/start.js?v=3.0.0'
 ];

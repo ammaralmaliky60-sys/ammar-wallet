@@ -7,6 +7,7 @@
   const L = window.WRLedger, M = window.WRMigrate, F = window.WRFormat;
   const KEY = 'weenrahat-v3';
   const SNAPSHOT_KEY = 'weenrahat-v3-snapshot';
+  const DRAFT_KEY = 'weenrahat-v3-batch'; // the unsaved list of «عدة حركات»
   const THEME_KEY = 'thukhr-appearance-v1'; // kept from earlier versions so the chosen appearance survives
   const LEGACY_BASE = 'mizan-finance-v2';
 
@@ -57,7 +58,12 @@
     write(KEY, JSON.stringify(state));
   }
   const snapshot = () => { try { return JSON.parse(read(SNAPSHOT_KEY) || 'null'); } catch { return null; } };
-  function clear() { try { localStorage.removeItem(KEY); localStorage.removeItem(SNAPSHOT_KEY); } catch { /* ignore */ } }
+  function clear() { try { localStorage.removeItem(KEY); localStorage.removeItem(SNAPSHOT_KEY); localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ } }
+  const draft = () => { try { return JSON.parse(read(DRAFT_KEY) || 'null'); } catch { return null; } };
+  function setDraft(value) {
+    try { value ? localStorage.setItem(DRAFT_KEY, JSON.stringify(value)) : localStorage.removeItem(DRAFT_KEY); }
+    catch { /* no room left: the open window still holds the list */ }
+  }
 
   function backupText(state) {
     return JSON.stringify({ app: 'weenrahat', format: 3, exportedAt: new Date().toISOString(), data: state }, null, 1);
@@ -75,5 +81,5 @@
   const theme = () => { const v = read(THEME_KEY); return v === 'classic' || v === 'night' ? v : null; };
   function setTheme(value) { try { value ? localStorage.setItem(THEME_KEY, value) : localStorage.removeItem(THEME_KEY); } catch { /* ignore */ } }
 
-  WR.store = { KEY, THEME_KEY, load, save, snapshot, clear, backupText, parseBackup, legacyKey, legacyRaw, theme, setTheme };
+  WR.store = { KEY, THEME_KEY, load, save, snapshot, clear, draft, setDraft, backupText, parseBackup, legacyKey, legacyRaw, theme, setTheme };
 })(window.WR = window.WR || {});

@@ -1,0 +1,120 @@
+/* دبّرها — batch.css: «عدة حركات», many entries in one window. Its number pad is the one in entry-hybrid.css.
+   The window keeps one height, so the day, the categories and the pad never move while the list grows. */
+#sheet:has(.batch) { height: min(95dvh, 880px); max-height: 95dvh; }
+#sheet:has(.batch) .sheet { height: 100%; min-height: 0; }
+#sheet:has(.batch) .sheet-head { flex: none; padding-bottom: 8px; border-bottom: 0; }
+#sheet:has(.batch) .sheet-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 6px; padding: 0 16px 4px; overflow: hidden auto; overscroll-behavior: contain; }
+#sheet:has(.batch) .sheet-foot { flex: none; border: 0; padding: 6px 16px max(12px, env(safe-area-inset-bottom, 0px)); }
+#sheet:has(.batch) .sheet-foot .btn.primary { min-height: 50px; padding-inline: 8px; font-weight: 700; }
+@media (min-width: 900px) { #sheet:has(.batch) { height: min(88vh, 800px); } }
+
+.batch { flex: 1 0 auto; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.batch > * { flex: none; }
+.batch-type { flex: 0 1 164px; margin-inline-start: auto; }
+.batch-type { padding: 2px; }
+.batch-type > label > span { min-height: var(--ds-target); font-size: var(--ds-fs-small); }
+
+/* The day: one tap opens the phone's calendar, the arrows move a day at a time */
+.batch-date { display: flex; align-items: center; gap: 4px; padding: 3px; border-radius: var(--ds-r-inner); background: var(--ds-soft); }
+.batch-date .icon-btn { flex: none; border: 0 !important; background: transparent !important; color: var(--ds-text); }
+.batch-date .icon-btn:disabled { opacity: .3; }
+.batch-date label { position: relative; flex: 1; min-width: 0; min-height: 46px; display: grid; place-content: center; text-align: center; border-radius: var(--ds-r-control); cursor: pointer; }
+.batch-date-text { display: grid; line-height: 1.45; }
+.batch-date-text b { font-size: var(--ds-fs-body); font-weight: 600; }
+.batch-date-text small { font-size: var(--ds-fs-min); color: var(--ds-muted); }
+.batch-date input { font-size: 16px; position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; padding: 0; opacity: 0; cursor: pointer; }
+.batch-date label:has(input:focus-visible) { outline: 2px solid var(--ds-gold); outline-offset: 1px; }
+.batch-accounts > legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* The list: the chosen day first, newest on top; other days under it */
+.batch-list { flex: 1 1 0; min-height: 84px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.batch:has(> .form-error:not([hidden])) > .batch-list { min-height: 0; }
+.batch > .form-error { margin: 0; }
+.batch-rows { margin: 0; padding: 0; list-style: none; }
+.batch-row { display: flex; align-items: center; border-bottom: 1px solid var(--ds-line); }
+.batch-item { flex: 1; min-width: 0; min-height: 48px; display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 4px 6px;
+  border: 0; border-radius: var(--ds-r-control); background: transparent; color: var(--ds-text); font: inherit; text-align: start; cursor: pointer; }
+.batch-item[aria-pressed="true"] { background: var(--ds-soft); }
+.batch-ic { display: grid; place-items: center; color: color-mix(in srgb, var(--c, var(--ds-text)) 60%, var(--ds-text)); }
+.batch-ic .ic { width: 20px; height: 20px; }
+.batch-text b, .batch-text small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.batch-text b { font-size: 14px; font-weight: 600; }
+.batch-text small { font-size: var(--ds-fs-min); color: var(--ds-muted); }
+.batch-amount { font-size: 14px; font-weight: 600; color: var(--ds-out); }
+.batch-amount[data-type="income"] { color: var(--ds-in); }
+.batch-row > .icon-btn { flex: none; border: 0 !important; background: transparent !important; color: var(--ds-muted); }
+.batch-row > .icon-btn .ic { width: 16px; height: 16px; }
+.batch-row.is-new { animation: batch-in var(--ds-dur-3) var(--ds-ease); }
+@keyframes batch-in { from { opacity: 0; transform: translateY(-10px); } }
+.batch-day > header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 14px 6px 4px; font-size: var(--ds-fs-small); }
+.batch-day > header span { color: var(--ds-muted); }
+.batch-steps { margin: 0; padding: 4px 6px 0; list-style-position: inside; font-size: var(--ds-fs-small); line-height: 1.8; color: var(--ds-muted); }
+.batch-hint { margin: 0; padding: 12px 6px; text-align: center; font-size: var(--ds-fs-small); }
+.batch-empty { display: grid; justify-items: center; gap: 8px; padding: 12px 6px; text-align: center; font-size: var(--ds-fs-small); color: var(--ds-muted); }
+.batch-list > .batch-move { display: block; margin-inline: auto; }
+.batch-move { min-height: var(--ds-target); padding: 0 8px; border: 0; background: transparent; color: var(--ds-text); font: inherit; font-size: var(--ds-fs-small); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.batch-before { padding: 0 6px; font-size: var(--ds-fs-small); color: var(--ds-muted); }
+.batch-before > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; cursor: pointer; list-style: none; }
+.batch-before > summary::-webkit-details-marker { display: none; }
+.batch-before > summary::after { content: ""; flex: none; width: 7px; height: 7px; margin-inline-end: 5px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
+.batch-before[open] > summary::after { transform: translateY(2px) rotate(225deg); }
+.batch-before ul { margin: 0; padding: 0 0 6px; list-style: none; }
+.batch-before li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; }
+.batch-before li > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* What is being written now */
+.batch-now { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 7fr); gap: 6px; }
+.batch-now input { width: 100%; min-height: 50px; margin: 0; border: 1px solid var(--ds-field); border-radius: var(--ds-r-control); background: var(--ds-surface); color: var(--ds-text); font: inherit; }
+.batch.is-long > .batch-now { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+.batch-now .amount-box { container-type: inline-size; }
+.batch-now .amount-box input { padding: 0 12px 0 40px; font-size: clamp(16px, calc((100cqi - 54px) / (var(--len, 1) * .6)), 22px); font-weight: 700; font-variant-numeric: tabular-nums; }
+.batch-now ::placeholder { color: var(--ds-muted); opacity: 1; }
+.batch-now > input { padding: 0 12px; font-size: 16px; } /* 16px: an iPhone zooms into anything smaller */
+.batch-now input:focus-visible { outline-offset: 0 !important; box-shadow: none !important; }
+
+/* Categories: two rows that slide sideways; the cut column shows there is more */
+.batch-cats { display: none; grid-auto-flow: column; grid-template-rows: repeat(2, 56px); grid-auto-columns: calc((100% - 24px) / 4.55); gap: 6px;
+  margin-inline: -16px; padding-inline: 16px; scroll-padding-inline: 16px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.batch-cats::-webkit-scrollbar { display: none; }
+.batch[data-type="expense"] > .when-expense, .batch[data-type="income"] > .when-income { display: grid; }
+.batch-cats > button { min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 2px 3px;
+  border: 1px solid var(--ds-outline); border-radius: var(--ds-r-control); background: var(--ds-surface); color: var(--ds-text); font: inherit; line-height: 1.2; cursor: pointer;
+  transition: transform var(--ds-dur-1) var(--ds-ease), background-color var(--ds-dur-2) var(--ds-ease); }
+.batch-cats > button b { max-width: 100%; font-size: var(--ds-fs-min); font-weight: 600; text-align: center; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.batch-cats > button .ic { flex: none; width: 18px; height: 18px; color: color-mix(in srgb, var(--c, var(--ds-text)) 60%, var(--ds-text)); }
+.batch-cats.when-income > button .ic { display: none; }
+.batch-cats > button:active { transform: scale(.96); background: color-mix(in srgb, var(--ds-gold) 28%, var(--ds-surface)); }
+.batch-cats > button[aria-pressed="true"] { background: var(--ds-selected); border-color: var(--ds-selected); color: var(--ds-on-selected); }
+.batch-cats > button[aria-pressed="true"] .ic { color: inherit; }
+@media (max-height: 740px) { .batch-cats { grid-template-rows: 56px; } }
+@media (max-height: 650px) { .batch-list { min-height: 71px; } .batch-steps { padding-top: 0; } }
+@media (max-width: 350px) { .batch-cats { grid-auto-columns: calc((100% - 18px) / 3.55); } }
+@media (min-width: 560px) { .batch-cats { grid-auto-columns: calc((100% - 36px) / 7); scrollbar-width: thin; } }
+
+/* «فلوسك الحالية»: two answers of equal weight */
+.batch-choices { display: grid; gap: 8px; }
+.batch-choices > button { display: grid; gap: 4px; min-height: 68px; padding: 12px 14px; border: 1px solid var(--ds-outline); border-radius: var(--ds-r-inner);
+  background: var(--ds-surface); color: var(--ds-text); font: inherit; text-align: start; cursor: pointer; }
+.batch-choices b { font-size: var(--ds-fs-body); font-weight: 600; }
+.batch-choices small { font-size: var(--ds-fs-small); color: var(--ds-muted); }
+.batch-choices > button:active { background: var(--ds-soft); }
+
+/* The way in: beside the title of «سجّل حركة», and on the transactions page */
+.head-link { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: var(--ds-target); margin-inline-start: auto; padding: 0 12px;
+  border: 1px solid var(--ds-outline); border-radius: var(--ds-r-control); background: transparent; color: var(--ds-text); font: inherit; font-size: var(--ds-fs-small); font-weight: 600; cursor: pointer; }
+.head-link .ic { width: 16px; height: 16px; }
+.batch-open .ic { width: 18px; height: 18px; }
+.batch-badge { min-width: 22px; padding: 1px 6px; border-radius: var(--ds-r-pill); background: var(--ds-gold); color: var(--ds-ink); font-size: var(--ds-fs-min); font-weight: 700; text-align: center; }
+
+#main .tx.is-fresh { background-color: color-mix(in srgb, var(--ds-gold) 22%, transparent) !important; }
+
+@media (hover: hover) {
+  .batch-item:hover, .batch-choices > button:hover, .head-link:hover { background: var(--ds-soft); }
+  .batch-cats > button:not([aria-pressed="true"]):hover { background: var(--ds-soft); }
+}
+@media (max-width: 370px) {
+  .batch-type { flex-basis: 128px; }
+  .batch-type > label > span { padding-inline: 4px; }
+  .head-link { padding-inline: 9px; }
+}
+@media (prefers-reduced-motion: reduce) { .batch-row.is-new { animation: none; } .batch-cats > button { transition: none; } .batch-cats > button:active { transform: none; } }

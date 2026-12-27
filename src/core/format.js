@@ -69,6 +69,8 @@
   const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return iso(d); };
   const daysBetween = (a, b) => Math.round((parse(b) - parse(a)) / 86400000);
   const monthLength = (y, m) => new Date(y, m, 0).getDate(); // m is 1-12
+  const AR_DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  const dayName = s => AR_DAYS[parse(s).getDay()];
 
   // ---- financial month ----
   // A month is identified by the calendar month in which it starts ("2026-10" starts on Oct <startDay>).
@@ -117,6 +119,6 @@
   }
 
   return { CURRENCIES, currency, latinDigits, parseAmount, formatAmount, amountInputValue,
-    today, isDate, addDays, daysBetween, monthLength, clampDay,
+    today, isDate, addDays, daysBetween, monthLength, dayName, clampDay,
     periodByKey, periodFor, shiftKey, periodLabel, periodTitle, dateLabel, AR_MONTHS };
 });

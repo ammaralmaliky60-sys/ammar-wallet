@@ -35,13 +35,7 @@
         <option value="">بدون تحديد</option>${cashOrCard.map(a =>
           `<option value="${WR.safe(a.id)}" ${a.id === accountId ? 'selected' : ''}>${WR.safe(a.name)}</option>`).join('')}
       </select></label>` : '') : WR.chips({ name: 'accountId', value: accountId, label: 'الحساب', options: regular.map(accountOption) });
-    const categories = s.categories.filter(c => !c.archived || c.id === v.categoryId);
-    // Rank actual active categories by frequency among recent expense entries.
-    const counts = new Map();
-    for (const item of L.sortNewest(s.transactions).filter(item => item.type === 'expense').slice(0, 90)) {
-      counts.set(item.categoryId, (counts.get(item.categoryId) || 0) + 1);
-    }
-    categories.sort((a, b) => Number(b.id === v.categoryId) - Number(a.id === v.categoryId) || (counts.get(b.id) || 0) - (counts.get(a.id) || 0));
+    const categories = L.categoriesByUse(s, v.categoryId);
     const frequent = categories.slice(0, 4);
     const remaining = categories.slice(4);
     const selectedMore = remaining.some(c => c.id === v.categoryId);
@@ -60,6 +54,7 @@
         </div>
       </section></div>` : '';
     const income = L.incomeEntryChoices(s, v);
+    const pickedDate = data => data.when === 'today' ? today : data.when === 'yesterday' ? F.addDays(today, -1) : data.date;
     const dateChoice = v.date === today ? 'today' : v.date === F.addDays(today, -1) ? 'yesterday' : 'other';
 
     const body = `<div class="entry entry-hybrid" data-type="${v.type}" data-entry-switch="${customKeys}">
@@ -89,7 +84,7 @@
       </div>
       <div class="entry-mode-area">
         <div id="entry-keys-panel" class="entry-mode-panel" data-entry-panel="keys">` : ''}
-      ${customKeys ? `<div class="entry-keypad" role="group" aria-label="لوحة إدخال المبلغ" dir="ltr">${['7','8','9','4','5','6','1','2','3','000','0','back'].map(key => `<button type="button" data-entry-key="${key}" ${key === 'back' ? 'aria-label="حذف آخر رقم"' : key === '000' ? 'aria-label="إضافة ثلاثة أصفار"' : ''}>${key === 'back' ? '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 5H21V19H8L2 12L8 5Z M12 9L18 15 M18 9L12 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>' : key}</button>`).join('')}</div>` : ''}
+      ${customKeys ? WR.keypad() : ''}
       ${customKeys ? `</div><div id="entry-details-panel" class="entry-mode-panel entry-details-panel" data-entry-panel="details" hidden inert>` : `<details class="entry-extra" ${v.note || (unified && selected && !selected.pooled) ? 'open' : ''}>
       <summary><span>تفاصيل إضافية <small>(اختياري)</small></span></summary>`}
       <div class="entry-extra-body">
@@ -100,7 +95,9 @@
     </div>`;
 
     WR.sheet({
-      title: tx ? 'تعديل الحركة' : 'سجّل حركة', body, submitLabel: tx ? 'حفظ التعديل' : 'حفظ',
+      title: tx ? 'تعديل الحركة' : 'سجّل حركة', body,
+      head: tx ? '' : `<button type="button" class="head-link" data-entry-many>${WR.icon('list')}عدة حركات</button>`,
+      submitLabel: tx ? 'حفظ التعديل' : 'حفظ',
       secondary: tx ? { label: 'حذف', danger: true, run: () => remove(tx) } : null,
       onOpen: form => {
         const root = form.querySelector('.entry'), date = form.querySelector('input[name=date]');
@@ -219,18 +216,19 @@
           }
           const key = e.target.closest('[data-entry-key]')?.dataset.entryKey;
           if (!key) return;
-          const raw = F.latinDigits(input.value).replace(/[^0-9]/g, '');
-          const next = (key === 'back' ? raw.slice(0, -1) : raw + key).replace(/^0+(?=\d)/, '');
-          if (next && !Number.isSafeInteger(Number(next))) {
-            error.textContent = 'المبلغ أكبر من المسموح.'; error.hidden = false; return;
-          }
-          setAmount(next);
+          try { setAmount(WR.keypadPress(input.value, key)); }
+          catch (ex) { error.textContent = ex.message; error.hidden = false; }
+        });
+        // Several entries at once: carry over what is already typed here.
+        form.querySelector('[data-entry-many]')?.addEventListener('click', () => {
+          const data = Object.fromEntries(new FormData(form));
+          WR.batch.open({ type: data.type, amount: data.amount, note: data.note, date: pickedDate(data) });
         });
         refreshSave();
       },
       onSubmit: (data, form, close) => {
         const t = lockedType ? v.type : data.type, amount = WR.parseAmount(data.amount || '');
-        const date = data.when === 'today' ? today : data.when === 'yesterday' ? F.addDays(today, -1) : data.date;
+        const date = pickedDate(data);
         if (!F.isDate(date)) throw new Error('اختر تاريخاً صحيحاً.');
         const entry = { type: t, amount, date, note: data.note || '' };
         let current = app.state;
@@ -254,17 +252,18 @@
           }
         }
         const next = tx ? L.updateTransaction(current, tx.id, entry, { today }) : L.addTransaction(current, entry, { today }).state;
-        const negative = warning(next, entry);
+        const negative = warning(next, [entry]);
         app.commit(next, message(entry, !!tx, negative), { tone: negative ? 'warn' : 'ok' });
         close();
       }
     });
   }
 
-  function warning(state, entry) {
+  /** What these entries left below zero, by name; empty when nothing did. */
+  function warning(state, entries) {
     const totals = L.balances(state);
     if (L.unifiedWallet(state)) return L.walletTotals(state, totals).available < 0 ? 'المتاح للصرف' : '';
-    const id = [entry.accountId, entry.toAccountId].find(a => totals.accounts[a] < 0);
+    const id = entries.flatMap(t => [t.accountId, t.toAccountId]).find(a => totals.accounts[a] < 0);
     return id ? 'رصيد «' + state.accounts.find(a => a.id === id).name + '»' : '';
   }
 
@@ -282,7 +281,7 @@
     catch (error) { WR.toast(error.message, { tone: 'error' }); }
   }
 
-  WR.entry = { open };
+  WR.entry = { open, warning, lastAccount };
   WR.actions = Object.assign(WR.actions || {}, {
     add: d => open({ type: d.type || 'expense', preset: d.category ? { categoryId: d.category } : {} }),
     'edit-tx': d => { const tx = WR.app.state.transactions.find(t => t.id === d.id); if (tx) open({ tx }); }

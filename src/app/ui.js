@@ -106,15 +106,16 @@
 
   // ---- sheet: a modal dialog that slides up on phones ----
   /**
-   * WR.sheet({title, subtitle, body, submitLabel, onSubmit(data, form, close), secondary, onOpen(root)})
+   * WR.sheet({title, subtitle, head, body, submitLabel, onSubmit(data, form, close), secondary, onOpen(root)})
    * onSubmit may throw; the message is shown inside the sheet and the sheet stays open.
+   * head: ready markup for one control beside the title.
    */
-  WR.sheet = ({ title, subtitle = '', body, submitLabel = 'حفظ', onSubmit, secondary, onOpen, wide = false }) => {
+  WR.sheet = ({ title, subtitle = '', head = '', body, submitLabel = 'حفظ', onSubmit, secondary, onOpen, wide = false }) => {
     const dialog = $('#sheet');
     const wasOpen = dialog.open;
     dialog.classList.toggle('wide', wide);
     dialog.innerHTML = `<form class="sheet" method="dialog" novalidate>
-      <header class="sheet-head"><div><h2>${WR.safe(title)}</h2>${subtitle ? `<p>${WR.safe(subtitle)}</p>` : ''}</div>
+      <header class="sheet-head"><div><h2>${WR.safe(title)}</h2>${subtitle ? `<p>${WR.safe(subtitle)}</p>` : ''}</div>${head}
       <button type="button" class="icon-btn" data-close aria-label="إغلاق">${WR.icon('close')}</button></header>
       <div class="sheet-body">${body}<p class="form-error" role="alert" hidden></p></div>
       ${onSubmit || secondary ? `<footer class="sheet-foot">${secondary ? `<button type="button" class="btn ${secondary.danger ? 'danger' : 'ghost'}" data-secondary>${WR.safe(secondary.label)}</button>` : ''}
@@ -171,6 +172,17 @@
       try { input.setSelectionRange(pos, pos); } catch { /* some input types do not support selection */ }
     });
   });
+
+  /** The app's own number pad, so the phone keyboard never covers the window. decimal: a currency with fractions. */
+  WR.keypad = ({ decimal = false } = {}) => `<div class="entry-keypad" role="group" aria-label="لوحة إدخال المبلغ" dir="ltr">${['7', '8', '9', '4', '5', '6', '1', '2', '3', decimal ? '.' : '000', '0', 'back'].map(key =>
+    `<button type="button" data-entry-key="${key}" ${key === 'back' ? 'aria-label="حذف آخر رقم"' : key === '000' ? 'aria-label="إضافة ثلاثة أصفار"' : key === '.' ? 'aria-label="فاصلة عشرية"' : ''}>${key === 'back' ? '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 5H21V19H8L2 12L8 5Z M12 9L18 15 M18 9L12 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>' : key}</button>`).join('')}</div>`;
+  /** What the amount reads after a key of the pad. Throws when the number is too big to keep. */
+  WR.keypadPress = (value, key) => {
+    const { dec } = WR.cur(), raw = F.latinDigits(value).replace(/[^\d.]/g, '');
+    const [whole, ...rest] = (key === 'back' ? raw.slice(0, -1) : raw + key).replace(/^0+(?=\d)/, '').replace(/^\./, '0.').split('.');
+    if (!Number.isSafeInteger(Number(whole) * 10 ** dec)) throw new Error('المبلغ أكبر من المسموح.');
+    return dec && rest.length ? `${whole}.${rest.join('').slice(0, dec)}` : whole;
+  };
 
   WR.download = (filename, text, type = 'application/json') => {
     const url = URL.createObjectURL(new Blob([text], { type }));

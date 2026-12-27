@@ -41,7 +41,7 @@
     const types = TYPES.filter(([id]) => transfers || id !== 'transfer');
     const usedCats = new Set(L.transactionsIn(s, app.monthKey).filter(t => t.type === 'expense').map(t => t.categoryId));
     const cats = s.categories.filter(c => usedCats.has(c.id) || c.id === f.categoryId);
-    return WR.pageHead('الحركات', 'كل ما دخل وطلع، مرتب حسب اليوم.', '<button type="button" class="btn spend desktop-only" data-action="add">' + WR.icon('plus') + 'سجّل</button>') +
+    return WR.pageHead('الحركات', 'كل ما دخل وطلع، مرتب حسب اليوم.', WR.batch.button() + '<button type="button" class="btn spend desktop-only" data-action="add">' + WR.icon('plus') + 'سجّل</button>') +
       WR.monthBar() +
       `<section class="card filters">
         <label class="search">${WR.icon('search')}<input type="search" id="txSearch" value="${WR.safe(f.q)}" placeholder="ابحث بالملاحظة أو الفئة أو المبلغ…" aria-label="بحث في الحركات" autocomplete="off"></label>
@@ -57,6 +57,15 @@
   function bind(root, app) {
     const input = root.querySelector('#txSearch');
     input.addEventListener('input', () => { filter().q = input.value; root.querySelector('#txResults').innerHTML = results(app); });
+    // Just saved together in «عدة حركات»: bring them into view and mark them for a moment.
+    const fresh = new Set(app.fresh);
+    app.fresh = null;
+    if (fresh.size) setTimeout(() => {
+      const added = [...root.querySelectorAll('#txResults [data-id]')].filter(row => fresh.has(row.dataset.id));
+      added.forEach(row => row.classList.add('is-fresh'));
+      added[0]?.scrollIntoView({ block: 'center' });
+      setTimeout(() => added.forEach(row => row.classList.remove('is-fresh')), 2600);
+    });
   }
 
   WR.views = WR.views || {};
